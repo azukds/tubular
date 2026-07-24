@@ -33,6 +33,7 @@ Changed
 ^^^^^^^
 - feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
+- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
 
 7.0.0 (03/12/2026)
 -------------------
