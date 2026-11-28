@@ -34,6 +34,7 @@ Changed
 - feat: added benchmark speed tests for the imputers file
 - feat: added benchmark speed tests for the aggregations file
 - feat: added benchmark speed tests for the capping file
+- fix: get_transform_exprs now always returns a list of expressions (CompareTwoColumnsTransformer, DateDifferenceTransformer, BetweenDatesTransformer, DifferenceTransformer, RatioTransformer)
 
 6.2.0 (27/11/2026)
 -------------------
