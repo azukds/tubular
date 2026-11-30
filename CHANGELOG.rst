@@ -38,6 +38,7 @@ Changed
 - feat: added benchmark speed tests for the comparison file
 - feat: added benchmark speed tests for the numeric file
 - chore: enabled e501 ruff rule for dates.py
+- feat: added benchmark speed tests for the strings file
 
 6.2.0 (27/11/2026)
 -------------------
