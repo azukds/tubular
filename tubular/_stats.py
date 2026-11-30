@@ -186,10 +186,6 @@ def _weighted_quantile_expr(
     ```
 
     """
-    order_by = (
-        [values_column, weights_column]
-        if values_column != weights_column
-        else [values_column]
-    )
-    weights_expr = nw.col(weights_column).cast(nw.Float64)
-    return (weights_expr.cum_sum().over(order_by=order_by)) / weights_expr.sum()
+    return (nw.col(weights_column).cum_sum().over(order_by=values_column)) / nw.col(
+        weights_column
+    ).sum()

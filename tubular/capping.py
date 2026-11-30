@@ -9,7 +9,6 @@ import narwhals as nw
 import numpy as np
 from beartype import beartype
 
-from tubular._stats import _weighted_quantile_expr
 from tubular._utils import (
     _collect_frame,
     _convert_dataframe_to_narwhals,
@@ -432,10 +431,10 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
         X_temp = X.filter(combined_filter).sort(by=sort_by, descending=False)
 
         values_expr = nw.col(values_column)
-
-        weighted_quantiles_expr = _weighted_quantile_expr(
-            weights_column=weights_column, values_column=values_column
-        )
+        weights_expr = nw.col(weights_column).cast(nw.Float64)
+        weighted_quantiles_expr = (
+            weights_expr.cum_sum().over(order_by=sort_by)
+        ) / weights_expr.sum()
         results_dict = _collect_frame(
             X_temp.select(weighted_quantiles_expr, values_expr)
         ).to_dict()
