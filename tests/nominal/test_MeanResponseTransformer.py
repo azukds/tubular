@@ -1446,7 +1446,7 @@ class TestTransform(GenericTransformTests):
     def test_fitted_mapping_matches_transformed_values(
         self, library, return_type, from_json
     ):
-        """Fractional fitted encodings match the values emitted by transform."""
+        """Check that learnt encodings are stored in the same format as they are applied."""
         df = dataframe_init_dispatch(
             dataframe_dict={"category": ["a", "a", "a", "b"], "y": [0, 0, 1, 1]},
             library=library,
