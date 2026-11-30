@@ -445,12 +445,14 @@ class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
     Examples
     --------
     ```pycon
-    >>> GroupRareStringLevelsTransformer(
+    >>> import polars as pl
+    >>> transformer = GroupRareStringLevelsTransformer(
     ...     columns="a",
-    ...     cut_off_percent=0.02,
+    ...     cut_off_percent=0.4,
     ...     rare_level_name="rare_level",
     ... )
-    GroupRareStringLevelsTransformer(columns=['a'], cut_off_percent=0.02,
+    >>> transformer
+    GroupRareStringLevelsTransformer(columns=['a'], cut_off_percent=0.4,
                                      rare_level_name='rare_level')
 
     >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
@@ -541,12 +543,14 @@ class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
     Examples
     --------
     ```pycon
-    >>> GroupRareCategoricalLevelsTransformer(
+    >>> import polars as pl
+    >>> transformer = GroupRareCategoricalLevelsTransformer(
     ...     columns="a",
-    ...     cut_off_percent=0.02,
+    ...     cut_off_percent=0.4,
     ...     rare_level_name="rare_level",
     ... )
-    GroupRareCategoricalLevelsTransformer(columns=['a'], cut_off_percent=0.02,
+    >>> transformer
+    GroupRareCategoricalLevelsTransformer(columns=['a'], cut_off_percent=0.4,
                                           rare_level_name='rare_level')
 
     >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})

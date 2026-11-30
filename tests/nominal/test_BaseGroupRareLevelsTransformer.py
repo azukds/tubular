@@ -123,10 +123,10 @@ class BaseGroupRareLevelsTransformerFitTests(
     ):
         """Test that the levels present in the training data are stored if unseen_levels_to_rare is false"""
         df = minimal_dataframe_lookup[self.transformer_name]
+        df = nw.from_native(df)
+        nulls_filtered_df = df.filter(~nw.col("b").is_null()).to_native()
 
-        expected_training_data_levels = {
-            "b": sorted(set(df["b"])),
-        }
+        expected_training_data_levels = {"b": sorted(set(nulls_filtered_df["b"]))}
 
         transformer = uninitialized_transformers[self.transformer_name](
             columns=["b"], unseen_levels_to_rare=False

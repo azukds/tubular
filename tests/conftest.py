@@ -12,7 +12,6 @@ from tests.test_data import (
     create_aggregate_over_rows_test_df,
     create_bool_df,
     create_categorical_df,
-    create_categorical_df_no_nulls,
     create_is_between_dates_df_1,
     create_numeric_df_1,
     create_object_df,
@@ -342,8 +341,8 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     min_df_dict["StringImputer"] = object_df
     min_df_dict["CategoricalImputer"] = categorical_df
     # rare level grouping does not support nulls
-    min_df_dict["GroupRareCategoricalLevelsTransformer"] = (
-        create_categorical_df_no_nulls(library=library)
+    min_df_dict["GroupRareCategoricalLevelsTransformer"] = create_categorical_df(
+        library=library
     )
     min_df_dict["BooleanImputer"] = bool_df
 
