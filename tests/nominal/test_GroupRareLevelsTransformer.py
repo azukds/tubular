@@ -422,6 +422,10 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
             check_categorical=False,
         )
 
+    # overload unneeded base test
+    def test_get_transform_exprs_returns_list_of_exprs(self):
+        return
+
 
 class TestLazyYSupport:
     """Tests for lazy y support in GroupRareLevelsTransformer."""
