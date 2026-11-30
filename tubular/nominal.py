@@ -362,6 +362,58 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         X : DataFrame
             Transformed input X with rare levels grouped for into a new rare level.
 
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+
+        >>> transformer = GroupRareStringLevelsTransformer(
+        ...     columns="a",
+        ...     cut_off_percent=0.5,
+        ...     rare_level_name="rare_level",
+        ... )
+
+        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
+
+        >>> _ = transformer.fit(test_df)
+
+        >>> transformer.transform(test_df)
+        shape: (3, 2)
+        ┌────────────┬─────┐
+        │ a          ┆ b   │
+        │ ---        ┆ --- │
+        │ str        ┆ str │
+        ╞════════════╪═════╡
+        │ x          ┆ w   │
+        │ x          ┆ z   │
+        │ rare_level ┆ z   │
+        └────────────┴─────┘
+
+        >>> transformer = GroupRareCategoricalLevelsTransformer(
+        ...     columns="a",
+        ...     cut_off_percent=0.5,
+        ...     rare_level_name="rare_level",
+        ... )
+
+        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
+        >>> test_df = test_df.with_columns(pl.col("a").cast(pl.Categorical))
+
+        >>> _ = transformer.fit(test_df)
+
+        >>> transformer.transform(test_df)
+        shape: (3, 2)
+        ┌────────────┬─────┐
+        │ a          ┆ b   │
+        │ ---        ┆ --- │
+        │ cat        ┆ str │
+        ╞════════════╪═════╡
+        │ x          ┆ w   │
+        │ x          ┆ z   │
+        │ rare_level ┆ z   │
+        └────────────┴─────┘
+
+        ```
+
         """
         X = BaseTransformer.transform(self, X, return_native_override=False)
         X = _convert_dataframe_to_narwhals(X)
@@ -467,52 +519,6 @@ class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
             rare_level_name=self.rare_level_name,
         )
 
-    @beartype
-    def transform(self, X: DataFrame) -> DataFrame:
-        """Group rare levels together into a new 'rare' level.
-
-        Parameters
-        ----------
-        X : DataFrame
-            Data with string columns to apply rare level grouping to.
-
-        Returns
-        -------
-        X : DataFrame
-            Transformed input X with rare levels grouped for into a new rare level.
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-
-        >>> transformer = GroupRareStringLevelsTransformer(
-        ...     columns="a",
-        ...     cut_off_percent=0.5,
-        ...     rare_level_name="rare_level",
-        ... )
-
-        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
-
-        >>> _ = transformer.fit(test_df)
-
-        >>> transformer.transform(test_df)
-        shape: (3, 2)
-        ┌────────────┬─────┐
-        │ a          ┆ b   │
-        │ ---        ┆ --- │
-        │ str        ┆ str │
-        ╞════════════╪═════╡
-        │ x          ┆ w   │
-        │ x          ┆ z   │
-        │ rare_level ┆ z   │
-        └────────────┴─────┘
-
-        ```
-
-        """
-        return super().transform(X)
-
 
 @register
 class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
@@ -606,53 +612,6 @@ class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
             training_data_levels=self.training_data_levels,
             rare_level_name=self.rare_level_name,
         )
-
-    @beartype
-    def transform(self, X: DataFrame) -> DataFrame:
-        """Group rare levels together into a new 'rare' level.
-
-        Parameters
-        ----------
-        X : DataFrame
-            Data with categorical columns to apply rare level grouping to.
-
-        Returns
-        -------
-        X : DataFrame
-            Transformed input X with rare levels grouped for into a new rare level.
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-
-        >>> transformer = GroupRareCategoricalLevelsTransformer(
-        ...     columns="a",
-        ...     cut_off_percent=0.5,
-        ...     rare_level_name="rare_level",
-        ... )
-
-        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
-        >>> test_df = test_df.with_columns(pl.col("a").cast(pl.Categorical))
-
-        >>> _ = transformer.fit(test_df)
-
-        >>> transformer.transform(test_df)
-        shape: (3, 2)
-        ┌────────────┬─────┐
-        │ a          ┆ b   │
-        │ ---        ┆ --- │
-        │ cat        ┆ str │
-        ╞════════════╪═════╡
-        │ x          ┆ w   │
-        │ x          ┆ z   │
-        │ rare_level ┆ z   │
-        └────────────┴─────┘
-
-        ```
-
-        """
-        return super().transform(X)
 
 
 @register
