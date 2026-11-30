@@ -22,8 +22,13 @@ class SupportsBuiltFromJson(Protocol):
     built_from_json: bool
 
 
+# Create a type variable that can be used to annotate an object. This
+# will tell the type checker that the object has a built_from_json
+# attribute.
 _T = TypeVar("_T", bound=SupportsBuiltFromJson)
+# Represents the parameters of a function
 _P = ParamSpec("_P")
+# Represents the return type of a function
 _R = TypeVar("_R")
 
 
@@ -269,6 +274,8 @@ def block_from_json(
     """Block `method` if the transformer was initialised from json.
 
     Raises a runtime error if the built_from_json attribute is True.
+    Does not change the input parameters or the return type of the
+    wrapped method.
 
     Returns
     -------
