@@ -31,6 +31,7 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- fix: cast weights to float64 and break ties deterministically in weighted quantile calculations so ``CappingTransformer`` produces consistent results across pandas, polars, and row orderings
 - feat: added benchmark speed tests for the imputers file
 - feat: added benchmark speed tests for the aggregations file
 - feat: added benchmark speed tests for the capping file

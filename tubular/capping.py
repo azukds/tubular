@@ -424,7 +424,12 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
         nonzero_weight_expr = ~(nw.col(weights_column) == 0)
         combined_filter = not_null_expr & nonzero_weight_expr
 
-        X_temp = X.sort(by=values_column, descending=False).filter(combined_filter)
+        sort_by = (
+            [values_column, weights_column]
+            if values_column != weights_column
+            else [values_column]
+        )
+        X_temp = X.filter(combined_filter).sort(by=sort_by, descending=False)
 
         values_expr = nw.col(values_column)
 
