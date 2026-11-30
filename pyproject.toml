@@ -199,7 +199,6 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 "nominal.py"=["E501"]
 "mapping.py"=["E501"]
 "imputers.py"=["E501"]
-"dates.py"=["E501"]
 "capping.py"=["E501"]
 
 [tool.ruff.lint.pyupgrade]
