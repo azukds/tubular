@@ -873,7 +873,7 @@ class MeanResponseTransformer(
                         * nw.lit(self.prior)
                     )
                 )
-                / (nw.col("weight_sum") + nw.lit(self.prior)).cast(return_dtype)
+                / (nw.col("weight_sum") + nw.lit(self.prior))
             )
             .cast(return_dtype)
             .alias(encoded_column + "_mapped")
