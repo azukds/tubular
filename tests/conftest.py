@@ -340,7 +340,6 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     min_df_dict["WhenThenOtherwiseTransformer"] = when_then_df
     min_df_dict["StringImputer"] = object_df
     min_df_dict["CategoricalImputer"] = categorical_df
-    # rare level grouping does not support nulls
     min_df_dict["GroupRareCategoricalLevelsTransformer"] = create_categorical_df(
         library=library
     )
