@@ -27,7 +27,21 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-6.2.0 (unreleased)
+6.3.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: added benchmark speed tests for the imputers file
+- feat: added benchmark speed tests for the aggregations file
+- feat: added benchmark speed tests for the capping file
+- fix: get_transform_exprs now always returns a list of expressions (CompareTwoColumnsTransformer, DateDifferenceTransformer, BetweenDatesTransformer, DifferenceTransformer, RatioTransformer)
+- feat: added benchmark speed tests for the comparison file
+- feat: added benchmark speed tests for the numeric file
+- chore: enabled e501 ruff rule for mixins.py and _utils.py
+- chore: enabled e501 ruff rule for dates.py
+- feat: added benchmark speed tests for the misc file
+
+6.2.0 (27/11/2026)
 -------------------
 Changed
 ^^^^^^^
