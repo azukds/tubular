@@ -114,6 +114,9 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
     # nw dtypes that subclasses can run on, to be set by subclasses
     allowed_types: tuple = ()
 
+    # function used at transform
+    transform_function: callable
+
     @beartype
     def __init__(  # noqa: PLR0917, PLR0913
         self,
@@ -232,17 +235,6 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
             msg = f"{self.classname()}: transformer can only handle {allowed} type columns but got columns with types {bad_types}"
             raise TypeError(msg)
 
-    def get_transform_exprs(self) -> list[nw.Expr]:
-        """Get transform expressions, to be implemented by type specific subclasses.
-
-        Raises
-        ------
-        NotImplementedError: always, for the base class
-
-        """
-        msg = f"{self.classname()}: get_transform_exprs is not implemented for the base class, use a type specific subclass"
-        raise NotImplementedError(msg)
-
     @block_from_json
     @beartype
     def fit(
@@ -347,6 +339,22 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         self.is_fitted_ = True
 
         return self
+
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions.
+
+        Returns
+        -------
+        list[nw.Expr]: transform expressions for class
+
+        """
+        return self.transform_function(
+            cols=self.columns,
+            non_rare_levels=self.non_rare_levels,
+            unseen_levels_to_rare=self.unseen_levels_to_rare,
+            training_data_levels=self.training_data_levels,
+            rare_level_name=self.rare_level_name,
+        )
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
@@ -503,21 +511,7 @@ class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     allowed_types = (nw.String,)
 
-    def get_transform_exprs(self) -> list[nw.Expr]:
-        """Get transform expressions.
-
-        Returns
-        -------
-        list[nw.Expr]: transform expressions for class
-
-        """
-        return rare_encode_str_columns(
-            cols=self.columns,
-            non_rare_levels=self.non_rare_levels,
-            unseen_levels_to_rare=self.unseen_levels_to_rare,
-            training_data_levels=self.training_data_levels,
-            rare_level_name=self.rare_level_name,
-        )
+    transform_function = staticmethod(rare_encode_str_columns)
 
 
 @register
@@ -597,21 +591,7 @@ class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     allowed_types = (nw.Categorical, nw.Enum)
 
-    def get_transform_exprs(self) -> list[nw.Expr]:
-        """Get transform expressions.
-
-        Returns
-        -------
-        list[nw.Expr]: transform expressions for class
-
-        """
-        return rare_encode_categorical_or_enum_columns(
-            cols=self.columns,
-            non_rare_levels=self.non_rare_levels,
-            unseen_levels_to_rare=self.unseen_levels_to_rare,
-            training_data_levels=self.training_data_levels,
-            rare_level_name=self.rare_level_name,
-        )
+    transform_function = staticmethod(rare_encode_categorical_or_enum_columns)
 
 
 @register
@@ -2028,6 +2008,19 @@ class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     # preserves legacy behaviour of accepting a mix of str-like column types
     allowed_types = (nw.String, nw.Categorical, nw.Enum)
+
+    transform_function = None
+
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions, not implemented for this class.
+
+        Raises
+        ------
+        NotImplementedError: always, for this class
+
+        """
+        msg = f"{self.classname()}: get_transform_exprs is not implemented for this class, use a type specific subclass"
+        raise NotImplementedError(msg)
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:

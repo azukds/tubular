@@ -484,3 +484,12 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "GroupRareLevelsTransformer"
+
+    def test_errors_for_get_transform_exprs(self):
+        "test error is raised is user tries to call get_transform_exprs."
+
+        transformer = GroupRareLevelsTransformer(columns="c")
+
+        msg = f"{transformer.classname()}: get_transform_exprs is not implemented for this class, use a type specific subclass"
+        with pytest.raises(NotImplementedError, match=msg):
+            transformer.get_transform_exprs()
