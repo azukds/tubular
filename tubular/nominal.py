@@ -1093,14 +1093,6 @@ class MeanResponseTransformer(
         ]
         self.encoded_columns.sort()
 
-        # start by creating new columns as clones
-        encoded_column_exprs = {
-            encoded_column: nw.col(
-                self.encoded_columns_to_columns[encoded_column],
-            ).alias(encoded_column)
-            for encoded_column in self.encoded_columns
-        }
-
         # then setup binary response expressions for each level
         response_exprs = {
             response_column + "_" + level if self.MULTI_LEVEL else response_column: (
@@ -1195,7 +1187,7 @@ class MeanResponseTransformer(
         self.mappings_from_null = base_mapping_transformer.mappings_from_null
         self.return_dtypes = base_mapping_transformer.return_dtypes
 
-        self._fit_unseen_level_handling_dict(X_y, encoded_column_exprs, weights_column)
+        self._fit_unseen_level_handling_dict(X_y, weights_column)
 
         self._check_for_failed_fit()
         self.is_fitted_ = True
@@ -1207,7 +1199,6 @@ class MeanResponseTransformer(
     def _fit_unseen_level_handling_dict(
         self,
         X_y: DataFrame,
-        encoded_column_exprs: dict[str, nw.Expr],
         weights_column: str,
     ) -> None:
         """Learn values for unseen levels to be mapped to.
@@ -1223,10 +1214,6 @@ class MeanResponseTransformer(
         X_y : DataFrame
             Data to with categorical variable columns to transform and also containing response_column
             column.
-
-        encoded_column_exprs: dict[str, nw.Expr]
-            dict of format str: expression for creating initial encoded columns. Needed for Median
-            unseen level option which requires intermediate materialisations.
 
         weights_column : str
             name of weights column
@@ -1273,13 +1260,13 @@ class MeanResponseTransformer(
                         ).is_null()
 
                         X_temp = (
-                            X_y.with_columns(**encoded_column_exprs)
-                            .filter(null_filter_expr)
+                            X_y.filter(null_filter_expr)
+                            .with_columns(mapping_expressions[c].alias(c))
                             .sort(c)
                         )
 
                         median_expr = _get_median_calculation_expression(
-                            values_column=self.encoded_columns_to_response_columns[c],
+                            values_column=c,
                             weights_column=weights_column,
                         )
 

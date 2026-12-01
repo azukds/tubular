@@ -1464,6 +1464,71 @@ class TestTransform(GenericTransformTests):
         assert encoded.to_list() == [mapping["a"]] * 3 + [mapping["b"]]
 
     @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_median_unseen_level_uses_encoded_values(self, library, lazy):
+        """Test that unseen_level_handling='median' computes the median of encoded values."""
+        df = dataframe_init_dispatch(
+            dataframe_dict={
+                "cat": ["a", "a", "b", "b", "c", "c"],
+                "w": [1.0, 1.0, 3.0, 3.0, 1.0, 1.0],
+                "y": [0, 0, 0, 1, 1, 1],
+            },
+            library=library,
+        )
+        transformer = MeanResponseTransformer(
+            columns="cat",
+            weights_column="w",
+            unseen_level_handling="median",
+        )
+        if _check_if_skip_test(transformer, df, lazy=lazy):
+            return
+
+        transformer.fit(_convert_to_lazy(df[["cat", "w"]], lazy=lazy), df["y"])
+        assert transformer.unseen_levels_encoding_dict["cat"] == pytest.approx(0.5)
+
+        unseen_df = dataframe_init_dispatch(
+            dataframe_dict={"cat": ["unseen"]},
+            library=library,
+        )
+        transformed = _collect_frame(
+            transformer.transform(_convert_to_lazy(unseen_df, lazy=lazy)),
+            lazy=lazy,
+        )
+        assert nw.from_native(transformed)["cat"].to_list() == [pytest.approx(0.5)]
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_median_unseen_level_multi_level_response(self, library, lazy):
+        """Test unseen_level_handling='median' with a multi-level categorical response."""
+        df = dataframe_init_dispatch(
+            dataframe_dict={
+                "cat": ["a", "a", "b", "b", "c", "c"],
+                "y": ["r", "r", "r", "g", "g", "g"],
+            },
+            library=library,
+        )
+        transformer = MeanResponseTransformer(
+            columns="cat",
+            level=["g"],
+            unseen_level_handling="median",
+        )
+        if _check_if_skip_test(transformer, df, lazy=lazy):
+            return
+
+        transformer.fit(_convert_to_lazy(df[["cat"]], lazy=lazy), df["y"])
+        assert transformer.unseen_levels_encoding_dict["cat_g"] == pytest.approx(0.5)
+
+        unseen_df = dataframe_init_dispatch(
+            dataframe_dict={"cat": ["unseen"]},
+            library=library,
+        )
+        transformed = _collect_frame(
+            transformer.transform(_convert_to_lazy(unseen_df, lazy=lazy)),
+            lazy=lazy,
+        )
+        assert nw.from_native(transformed)["cat_g"].to_list() == [pytest.approx(0.5)]
+
+    @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])
     @pytest.mark.parametrize("library", ["pandas", "polars"])
     def test_learnt_values_not_modified(self, library, from_json, lazy):
