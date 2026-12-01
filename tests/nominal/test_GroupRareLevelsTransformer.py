@@ -15,7 +15,6 @@ from tests.nominal.test_BaseGroupRareLevelsTransformer import (
     BaseGroupRareLevelsTransformerInitTests,
     BaseGroupRareLevelsTransformerTransformTests,
     create_group_rare_levels_test_df,
-    create_group_rare_levels_test_df_with_invalid_weights,
 )
 from tests.utils import (
     _check_if_skip_test,
@@ -63,88 +62,6 @@ class TestFit(BaseGroupRareLevelsTransformerFitTests):
             match=msg,
         ):
             transformer.fit(_convert_to_lazy(df, lazy=lazy))
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_learnt_values_weight_2(self, library, lazy, uninitialized_transformers):
-        """Test that the impute values learnt during fit, using a weight, are expected."""
-        df = create_group_rare_levels_test_df_with_invalid_weights(library=library)
-
-        # handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(nw.col("c").fill_null("f")).to_native()
-
-        transformer = uninitialized_transformers[self.transformer_name](
-            columns=["c"],
-            cut_off_percent=0.2,
-            weights_column="a",
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy):
-            return
-
-        transformer.fit(_convert_to_lazy(df, lazy=lazy))
-
-        expected = {"c": ["f", "g"]}
-        actual = transformer.non_rare_levels
-        assert actual == expected, (
-            f"non_rare_levels attribute not fit as expected, expected {expected} but got {actual}"
-        )
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_learnt_values_no_weight(self, library, lazy, uninitialized_transformers):
-        """Test that the impute values learnt during fit, without using a weight, are expected."""
-        df = d.create_df_5(library=library)
-
-        # first handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.col("b").fill_null("a"),
-            nw.col("c").fill_null("c"),
-        ).to_native()
-
-        transformer = uninitialized_transformers[self.transformer_name](
-            columns=["b", "c"], cut_off_percent=0.2
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy):
-            return
-
-        transformer.fit(_convert_to_lazy(df, lazy=lazy))
-
-        expected = {"b": ["a"], "c": ["a", "c", "e"]}
-        actual = transformer.non_rare_levels
-        assert actual == expected, (
-            f"non_rare_levels attribute not fit as expected, expected {expected} but got {actual}"
-        )
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_learnt_values_weight(self, library, lazy, uninitialized_transformers):
-        """Test that the impute values learnt during fit, using a weight, are expected."""
-        df = create_group_rare_levels_test_df_with_invalid_weights(library=library)
-
-        # first handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(nw.col("b").fill_null("a")).to_native()
-
-        transformer = uninitialized_transformers[self.transformer_name](
-            columns=["b"],
-            cut_off_percent=0.3,
-            weights_column="a",
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy):
-            return
-
-        transformer.fit(_convert_to_lazy(df, lazy=lazy))
-
-        expected = {"b": ["a"]}
-        actual = transformer.non_rare_levels
-        assert actual == expected, (
-            f"non_rare_levels attribute not fit as expected, expected {expected} but got {actual}"
-        )
 
 
 class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
