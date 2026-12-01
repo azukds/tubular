@@ -40,6 +40,7 @@ Changed
 - chore: enabled e501 ruff rule for mixins.py and _utils.py
 - chore: enabled e501 ruff rule for dates.py
 - feat: added benchmark speed tests for the misc file
+- feat: added benchmark speed tests for the nominal file
 - chore: deprecated OneDKmeansTransformer
 
 6.2.0 (27/11/2026)
