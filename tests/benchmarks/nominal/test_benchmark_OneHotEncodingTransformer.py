@@ -28,6 +28,7 @@ def get_single_row_nominal_df(request):
 
     return nw.from_native(df)
 
+
 def _fitted_transformer(df: nw.DataFrame) -> OneHotEncodingTransformer:
     """Set up transformer instance ready to transform.
 

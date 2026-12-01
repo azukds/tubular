@@ -12,7 +12,7 @@ import pytest
 
 from tests.benchmarks.utils import transform_with_exprs
 from tests.utils import dataframe_init_dispatch
-from tubular.nominal import MeanResponseTransformer 
+from tubular.nominal import MeanResponseTransformer
 
 
 @pytest.fixture(scope="module", params=["pandas", "polars"])
@@ -21,18 +21,19 @@ def get_single_row_nominal_df(request):
 
     library = request.param
 
-    # numeric columns whose values will be overwritten with a fixed value
+    # categorical column to encode, plus a numeric response column to fit on
     nominal_dict = {"a": ["x"], "response": [1]}
 
     df = dataframe_init_dispatch(nominal_dict, library=library)
 
     return nw.from_native(df)
 
+
 def _fitted_transformer(df: nw.DataFrame) -> MeanResponseTransformer:
-    """This transformer learns a level-to-mean-response mapping in fit, 
-    
-       so fit it on the single row dataframe first, 
-       with the response column as y.
+    """This transformer learns a level-to-mean-response mapping in fit,
+
+    so fit it on the single row dataframe first,
+    with the response column as y.
     """
     transformer = MeanResponseTransformer(columns=["a"])
     transformer.fit(df, df["response"])
