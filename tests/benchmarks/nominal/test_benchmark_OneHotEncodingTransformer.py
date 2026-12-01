@@ -21,7 +21,7 @@ def get_single_row_nominal_df(request):
 
     library = request.param
 
-    # numeric columns whose values will be overwritten with a fixed value
+    # categorical columns whose levels will be encoded into dummy columns
     nominal_dict = {"a": ["x"], "b": ["w"]}
 
     df = dataframe_init_dispatch(nominal_dict, library=library)
@@ -29,14 +29,13 @@ def get_single_row_nominal_df(request):
     return nw.from_native(df)
 
 
-def _fitted_transformer(df: nw.DataFrame) -> OneHotEncodingTransformer:
+def _fitted_transformer() -> OneHotEncodingTransformer:
     """Set up transformer instance ready to transform.
 
-    This transformer learns the column levels in fit, so fit it on the
-    single row dataframe first.
+    Fit attributes are set directly, instead of fitting on dummy data.
     """
     transformer = OneHotEncodingTransformer(columns=["a", "b"])
-    transformer.fit(df)
+    transformer.categories_ = {"a": ["x", "y"], "b": ["w", "bla", "blabla"]}
     return transformer
 
 
@@ -45,6 +44,6 @@ def test_transform_single_row(benchmark, get_single_row_nominal_df):
 
     (using exprs, as this is recommended fast approach).
     """
-    transformer = _fitted_transformer(get_single_row_nominal_df)
+    transformer = _fitted_transformer()
     transform_exprs = transformer.get_transform_exprs()
     benchmark(transform_with_exprs, transform_exprs, get_single_row_nominal_df)

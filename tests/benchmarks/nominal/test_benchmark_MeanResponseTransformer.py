@@ -1,4 +1,4 @@
-"""Speed benchmarks for MeanResponseTransformer .
+"""Speed benchmarks for MeanResponseTransformer.
 
 Run with: pytest tests/benchmarks --benchmark-only
 
@@ -21,7 +21,7 @@ def get_single_row_nominal_df(request):
 
     library = request.param
 
-    # categorical column to encode, plus a numeric response column to fit on
+    # categorical column to encode (no response column needed)
     nominal_dict = {"a": ["x"], "response": [1]}
 
     df = dataframe_init_dispatch(nominal_dict, library=library)
@@ -29,14 +29,15 @@ def get_single_row_nominal_df(request):
     return nw.from_native(df)
 
 
-def _fitted_transformer(df: nw.DataFrame) -> MeanResponseTransformer:
-    """This transformer learns a level-to-mean-response mapping in fit,
+def _fitted_transformer() -> MeanResponseTransformer:
+    """Set up transformer instance ready to transform.
 
-    so fit it on the single row dataframe first,
-    with the response column as y.
+    Fit attributes are set directly, instead of fitting on dummy data.
     """
     transformer = MeanResponseTransformer(columns=["a"])
-    transformer.fit(df, df["response"])
+    transformer.mappings = {"a": {"x": 0.5, "y": 0.2}}
+    transformer.column_to_encoded_columns = {"a": ["a"]}
+    transformer.return_dtypes = {"a": "Float32"}
     return transformer
 
 
@@ -45,6 +46,6 @@ def test_transform_single_row(benchmark, get_single_row_nominal_df):
 
     (using exprs, as this is recommended fast approach).
     """
-    transformer = _fitted_transformer(get_single_row_nominal_df)
+    transformer = _fitted_transformer()
     transform_exprs = transformer.get_transform_exprs()
     benchmark(transform_with_exprs, transform_exprs, get_single_row_nominal_df)
