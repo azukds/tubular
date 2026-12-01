@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from contextlib import suppress
 from functools import wraps
 from importlib.metadata import version
-from typing import Any, Literal
+from typing import Any, Concatenate, Literal, ParamSpec, Protocol, TypeVar
 
 import narwhals as nw
 import pandas as pd
@@ -13,18 +14,35 @@ from numpy.typing import ArrayLike
 from tubular.types import DataFrame, LazyFrame, NarwhalsFrame, Series
 
 
+class SupportsBuiltFromJson(Protocol):
+    """Protocol that implies that a class has a `built_from_json` attribute."""
+
+    built_from_json: bool
+
+
+# Create a type variable that can be used to annotate an object. This
+# will tell the type checker that the object has a built_from_json
+# attribute.
+_T = TypeVar("_T", bound=SupportsBuiltFromJson)
+# Represents the parameters of a function
+_P = ParamSpec("_P")
+# Represents the return type of a function
+_R = TypeVar("_R")
+
+
 @beartype
 def _collect_frame(X: DataFrame) -> NarwhalsFrame:
     """Collect lazyframes, or return inputs if eager.
 
     Parameters
     ----------
-    X: DataFrame
-        DataFrame to be collected if lazy
+    X : DataFrame
+        DataFrame to be collected if lazy.
 
     Returns
     -------
-    nw.DataFrame: collected frame
+    nw.DataFrame
+        Collected frame.
 
     """
     if isinstance(X, nw.LazyFrame):
@@ -39,12 +57,13 @@ def _convert_dataframe_to_narwhals(X: DataFrame) -> NarwhalsFrame:
 
     Parameters
     ----------
-    X: DataFrame
-        DataFrame to narwhalify if pd/pl type
+    X : DataFrame
+        DataFrame to narwhalify if pd/pl type.
 
     Returns
     -------
-    NarwhalsFrame: narwhalified dataframe
+    NarwhalsFrame
+        Narwhalified dataframe.
 
     """
     if not isinstance(X, (nw.DataFrame, nw.LazyFrame)):
@@ -59,12 +78,13 @@ def _collect_series(y: nw.Series | nw.LazyFrame | None = None) -> nw.Series | No
 
     Parameters
     ----------
-    y: nw.Series or nw.LazyFrame
-        Series or LazyFrame to be collected if lazy
+    y : nw.Series or nw.LazyFrame, optional
+        Series or LazyFrame to be collected if lazy.
 
     Returns
     -------
-    nw.Series: collected series
+    nw.Series or None
+        Collected series if `y` is not None.
 
     """
     if y is None:
@@ -88,12 +108,13 @@ def _convert_series_to_narwhals(
 
     Parameters
     ----------
-    y: Series
-        series to narwhalify if pd/pl type
+    y : Series or LazyFrame, optional
+        Series to narwhalify if pd/pl type.
 
     Returns
     -------
-    nw.Series: narwhalified series
+    nw.Series or nw.LazyFrame or None
+        Narwhalified series if `y` is not None.
 
     """
     if y is not None and not isinstance(y, (nw.Series, nw.LazyFrame)):
@@ -111,15 +132,15 @@ def _return_narwhals_or_native_dataframe(
 
     Parameters
     ----------
-    X: DataFrame
-        DataFrame to process and return
-
-    return_native: bool
-        whether to return narwhals or native dataframe/lazyframe
+    X : DataFrame
+        DataFrame to process and return.
+    return_native : bool
+        Whether to return narwhals or native dataframe/lazyframe.
 
     Returns
     -------
-    DataFrame: processed dataframe in correct type
+    DataFrame
+        Processed dataframe in correct type.
 
     """
     if return_native:
@@ -143,30 +164,27 @@ def _assess_pandas_object_column(pandas_df: pd.DataFrame, col: str) -> tuple[str
 
     Parameters
     ----------
-    pandas_df: pd.DataFrame
-        pandas df to assess
-
-    col: str
-        column to assess
+    pandas_df : pd.DataFrame
+        Pandas df to assess.
+    col : str
+        Column to assess.
 
     Returns
     -------
-    pandas_col_type: str
-        deduced pandas col type
-
-    polars_col_type: str
-        deduced polars col type
+    pandas_col_type : str
+        Deduced pandas col type.
+    polars_col_type : str
+        Deduced polars col type.
 
     Raises
     ------
-    TypeError: if provided column is not object type
+    TypeError
+        If provided column is not object type.
 
     """
     if pandas_df[col].dtype.name != "object":
         msg = "_assess_pandas_object_column only works with object dtype columns"
-        raise TypeError(
-            msg,
-        )
+        raise TypeError(msg)
 
     pandas_col_type = "object"
     polars_col_type = "Object"
@@ -195,25 +213,26 @@ def new_narwhals_series_with_optimal_pandas_types(
     backend: Literal["pandas", "polars"],
     dtype: IntoDType,
 ) -> nw.Series:
-    """Wrap around nw.new_series to ensure that pandas doesn't default to non-nullable types.
+    """Create new narwhals series from `values` with optimal types.
+
+    Pandas may default to non-nullable types so ensure that we cast to a
+    better type.
 
     Parameters
     ----------
-    name:
-        name of new series
-
-    values:
-        values for new series
-
-    backend:
-        data processing package to use (pandas or polars)
-
-    dtype:
-        wanted narwhals dtype for output
+    name : str
+        Name of new series.
+    values : ArrayLike
+        Values for new series.
+    backend : {'pandas', 'polars'}
+        Data processing package to use.
+    dtype : IntoDType
+        Wanted narwhals dtype for output.
 
     Returns
     -------
-    nw.Series: new narwhals series
+    nw.Series
+        New narwhals series.
 
     """
     if backend == "pandas":
@@ -237,7 +256,8 @@ def _get_version() -> str:
 
     Returns
     -------
-        str: package version
+    str
+        Package version.
 
     """
     with suppress(ModuleNotFoundError):
@@ -246,24 +266,30 @@ def _get_version() -> str:
     return "dev"
 
 
-def block_from_json(method):  # noqa: ANN202, ANN001,  no annotations for generic decorator
-    """Intercept method and raise a runtime error if the transformer has been initialised from_json.
+def block_from_json(
+    method: Callable[Concatenate[_T, _P], _R],
+) -> Callable[Concatenate[_T, _P], _R]:
+    """Block `method` if the transformer was initialised from json.
 
-    i.e. if the built_from_json attr is True.
+    Raises a runtime error if the built_from_json attribute is True.
+    Does not change the input parameters or the return type of the
+    wrapped method.
 
     Returns
     -------
-        Callable: wrapped method
+    Callable
+        Wrapped method.
 
     """
 
     @wraps(method)
-    def wrapper(self, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN202, no annotations for generic decorator
+    def wrapper(self: _T, *args: _P.args, **kwargs: _P.kwargs) -> _R:
         if self.built_from_json:
-            msg = "Transformers that are reconstructed from json only support .transform functionality, reinitialise a new transformer to use this method"
-            raise RuntimeError(
-                msg,
+            msg = (
+                "Transformers that are reconstructed from json only support .transform "
+                "functionality, reinitialise a new transformer to use this method"
             )
+            raise RuntimeError(msg)
 
         return method(self, *args, **kwargs)
 
@@ -275,8 +301,8 @@ def _is_null(value: Any) -> bool:  # noqa: ANN401
 
     Returns
     -------
-        bool
-            True if value is None/NaN.
+    bool
+        True if value is None/NaN.
 
     """
     return value is None or (pd.isna(value))
@@ -287,12 +313,13 @@ def _sort_dict(dictionary: dict) -> dict:
 
     Parameters
     ----------
-    dictionary:
-        dictionary to sort
+    dictionary : dict
+        Dictionary to sort.
 
     Returns
     -------
-        dict: sorted dictionary
+    dict
+        Sorted dictionary.
 
     """
     return {k: dictionary[k] for k in sorted(dictionary, key=lambda x: (x is None, x))}
@@ -303,12 +330,13 @@ def _sort_nested_dict(dictionary: dict) -> dict:
 
     Parameters
     ----------
-    dictionary:
-        dictionary to sort
+    dictionary : dict
+        Dictionary to sort.
 
     Returns
     -------
-        dict: sorted dictionary
+    dict
+        Sorted dictionary.
 
     """
     return {
@@ -326,15 +354,15 @@ def _filter_column_dict(
 
     Parameters
     ----------
-    dictionary:
-        dictionary to filter
-
-    columns:
-        list of columns to filter for.
+    dictionary : dict of {str: Any}
+        Dictionary to filter.
+    columns : list of str
+        List of columns to filter for.
 
     Returns
     -------
-    dict: filtered dictionary
+    dict of {str: Any}
+        Filtered dictionary.
 
     """
     return {key: dictionary[key] for key in dictionary if key in columns}
@@ -345,16 +373,16 @@ def _null_safe_string_cast(input_expr: nw.Expr, handle_nans: bool = False) -> nw
 
     Parameters
     ----------
-    input_expr:
-        expression to cast
-
-    handle_nans:
-        indicates whether expression needs to handle nan values
-    (i.e. for float columns).
+    input_expr : nw.Expr
+        Expression to cast.
+    handle_nans : bool, default=False
+        Indicates whether expression needs to handle nan values (i.e.
+        for float columns).
 
     Returns
     -------
-    nw.Expr: expression for safely casting to string
+    nw.Expr
+        Expression for safely casting to string.
 
     """
     filter_expr = ~input_expr.is_null()
