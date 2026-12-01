@@ -186,7 +186,10 @@ class BaseGroupRareLevelsTransformerFitTests(
 
         # first handle nulls
         df = nw.from_native(df)
-        df = df.with_columns(nw.col("b").fill_null("a")).to_native()
+        df = df.with_columns(
+            nw.col("b").fill_null("a"),
+            nw.col("c").fill_null("a"),
+        )
 
         if self.transformer_name == "GroupRareCategoricalLevelsTransformer":
             categories = df["c"].unique()
@@ -194,6 +197,14 @@ class BaseGroupRareLevelsTransformerFitTests(
                 nw.col("b").cast(nw.Categorical),
                 nw.col("c").cast(nw.Enum(categories=categories)),
             )
+
+        elif self.transformer_name == "GroupRareStringLevelsTransformer":
+            df = df.with_columns(
+                nw.col("b").cast(nw.String),
+                nw.col("c").cast(nw.String),
+            )
+
+        df = df.to_native()
 
         transformer = uninitialized_transformers[self.transformer_name](
             columns=["b", "c"],
@@ -206,7 +217,7 @@ class BaseGroupRareLevelsTransformerFitTests(
 
         transformer.fit(_convert_to_lazy(df, lazy=lazy))
 
-        expected = {"b": ["a"]}
+        expected = {"b": ["a"], "c": []}
         actual = transformer.non_rare_levels
         assert actual == expected, (
             f"non_rare_levels attribute not fit as expected, expected {expected} but got {actual}"
@@ -223,7 +234,7 @@ class BaseGroupRareLevelsTransformerFitTests(
         df = df.with_columns(
             nw.col("b").fill_null("a"),
             nw.col("c").fill_null("c"),
-        ).to_native()
+        )
 
         if self.transformer_name == "GroupRareCategoricalLevelsTransformer":
             categories = df["c"].unique()
@@ -231,6 +242,14 @@ class BaseGroupRareLevelsTransformerFitTests(
                 nw.col("b").cast(nw.Categorical),
                 nw.col("c").cast(nw.Enum(categories=categories)),
             )
+
+        elif self.transformer_name == "GroupRareStringLevelsTransformer":
+            df = df.with_columns(
+                nw.col("b").cast(nw.String),
+                nw.col("c").cast(nw.String),
+            )
+
+        df = df.to_native()
 
         transformer = uninitialized_transformers[self.transformer_name](
             columns=["b", "c"], cut_off_percent=0.2
