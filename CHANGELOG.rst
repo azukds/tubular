@@ -27,12 +27,31 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-6.2.0 (unreleased)
+6.3.0 (unreleased)
 -------------------
 Changed
 ^^^^^^^
-- feat: added `extractable_exprs` attr to track progress with adding `get_transform_exprs` methods.
+- feat: added benchmark speed tests for the imputers file
+- feat: added benchmark speed tests for the aggregations file
+- feat: added benchmark speed tests for the capping file
+- fix: get_transform_exprs now always returns a list of expressions (CompareTwoColumnsTransformer, DateDifferenceTransformer, BetweenDatesTransformer, DifferenceTransformer, RatioTransformer)
+- feat: added benchmark speed tests for the comparison file
+- feat: added benchmark speed tests for the numeric file
+- chore: enabled e501 ruff rule for mixins.py and _utils.py
+- chore: enabled e501 ruff rule for dates.py
+- feat: added benchmark speed tests for the misc file
 - chore: deprecated OneDKmeansTransformer
+
+6.2.0 (27/11/2026)
+-------------------
+Changed
+^^^^^^^
+- bug: match fitted mean response mappings to the configured output precision (`#805 <https://github.com/azukds/tubular/pull/805>`_)
+- feat: setup codecov in CI and readme
+- feat: added blocking CI check for changelog edits on PRs
+- chore: enabled E501 ruff rule on numeric.py and strings.py
+- chore: deprecated DatetimeInfoExtractor
+- feat: allow bool columns in aggregation transformers
 
 6.1.0 (23/11/2026)
 -------------------
@@ -41,7 +60,7 @@ Changed
 - chore: tidied up github actions workflow
 - feat: added github actions step to check that uv.lock is in sync with repo
 - feat: turned off pandas<3 version cap
-- chore: removed  test-aide from the env
+- chore: removed test-aide from the env
 
 6.0.0 (20/11/2026)
 -------------------
