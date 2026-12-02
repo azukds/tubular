@@ -1594,14 +1594,14 @@ class OneHotEncodingTransformer(
     {'tubular_version': ...,
      'classname': 'OneHotEncodingTransformer',
      'init': {'columns': ['a'],
-     'copy': False,
-     'verbose': False,
-     'return_native': True,
-     'wanted_values': None,
-     'separator': '_'},
+              'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'wanted_values': None,
+              'separator': '_'},
      'fit': {'is_fitted_': True,
-     'categories_': {'a': ['x', 'y']},
-     'new_feature_names_': {'a': ['a_x', 'a_y']}}}
+             'categories_': {'a': ['x', 'y']},
+            'new_feature_names_': {'a': ['a_x', 'a_y']}}}
 
     >>> OneHotEncodingTransformer.from_json(json_dump)
     OneHotEncodingTransformer(columns=['a'])
@@ -1635,7 +1635,7 @@ class OneHotEncodingTransformer(
         columns : str or list of str, optional
             Names of columns to transform. If the default of None is
             supplied all object and category columns in X are used.
-        wanted_values: dict of {str: list of str}, optional
+        wanted_values : dict of {str: list of str}, optional
             Optional parameter to select specific column levels to be
             transformed. If it is None, all levels in the categorical
             column will be encoded. It will take the format
