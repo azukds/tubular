@@ -20,21 +20,19 @@ def _get_non_rare_condition_expression(
 
     Parameters
     ----------
-    col:
-        column to map
-
-    non_rare_levels :
-        dict of non rare levels per column
-
-    unseen_levels_to_rare:
-        whether to map unseen levels to rare
-
-    training_data_levels:
-        dict of training data levels per column
+    col : str
+        Column to map.
+    non_rare_levels : dict of {str: list of str}
+        Dict of non rare levels per column.
+    unseen_levels_to_rare : bool
+        Whether to map unseen levels to rare.
+    training_data_levels : dict of {str: list of str} or None
+        Dict of training data levels per column.
 
     Returns
     -------
-    nw.Expr: expression for non rare condition
+    nw.Expr
+        Expression for non rare condition.
 
     """
     return (
@@ -62,21 +60,19 @@ def _get_rare_grouping_expr(
 
     Parameters
     ----------
-    col:
-        column to map
-
-    rare_level_name:
-        name to use for rare levels
-
-    non_rare_condition_expression
-        expression for non rare condition
-
-    pre_grouping_expr:
-        expression to apply before rare grouping
+    col : str
+        Column to map.
+    rare_level_name : str or list of str
+        Name to use for rare levels.
+    non_rare_condition_expression : nw.Expr
+        Expression for non rare condition.
+    pre_grouping_expr : nw.Expr
+        Expression to apply before rare grouping.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     return (
@@ -98,24 +94,21 @@ def rare_encode_categorical_or_enum_columns(
 
     Parameters
     ----------
-    cols:
-        columns to map
-
-    non_rare_levels :
-        dict of non rare levels per column
-
-    unseen_levels_to_rare:
-        whether to map unseen levels to rare
-
-    training_data_levels:
-        dict of training data levels per column
-
-    rare_level_name:
-        name to use for rare levels
+    cols : list of str
+        Columns to map.
+    non_rare_levels : dict of {str: list of str}
+        Dict of non rare levels per column.
+    unseen_levels_to_rare : bool
+        Whether to map unseen levels to rare.
+    training_data_levels : dict of {str: list of str} or None
+        Dict of training data levels per column.
+    rare_level_name : str or list of str
+        Name to use for rare levels.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     grouped_expressions = []
@@ -140,35 +133,33 @@ def rare_encode_categorical_or_enum_columns(
     return grouped_expressions
 
 
+@beartype
 def rare_encode_str_columns(
     cols: list[str],
-    non_rare_levels: dict,
+    non_rare_levels: dict[str, ListOfStrs],
     unseen_levels_to_rare: bool,
-    training_data_levels: dict[set] | None,
+    training_data_levels: dict[str, ListOfStrs] | None,
     rare_level_name: str | ListOfStrs,
 ) -> list[nw.Expr]:
     """Get expression for applying rare grouping to string columns.
 
     Parameters
     ----------
-    cols:
-        columns to map
-
-    non_rare_levels :
-        dict of non rare levels per column
-
-    unseen_levels_to_rare:
-        whether to map unseen levels to rare
-
-    training_data_levels:
-        dict of training data levels per column
-
-    rare_level_name:
-        name to use for rare levels
+    cols : list of str
+        Columns to map.
+    non_rare_levels : dict of {str: list of str}
+        Dict of non rare levels per column.
+    unseen_levels_to_rare : bool
+        Whether to map unseen levels to rare.
+    training_data_levels : dict of {str: list of str} or None
+        Dict of training data levels per column.
+    rare_level_name : str or list of str
+        Name to use for rare levels.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     grouped_expressions = []
@@ -198,18 +189,18 @@ def one_hot_encode_columns(
 
     Parameters
     ----------
-    columns:
-        columns to set to provided value
-
-    categories:
-        dict of categories to look for per column (column:categories)
-
-    separator:
-        character to separate col name and category name in output columns
+    columns : list of str
+        Columns to set to provided value.
+    categories : dict of {str: list}
+        Dict of categories to look for per column (column:categories).
+    separator : str
+        Character to separate col name and category name in output
+        columns.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [
@@ -235,27 +226,23 @@ def numerically_encode_columns(  # noqa: PLR0917, PLR0913
 
     Parameters
     ----------
-    columns:
-        columns to set to provided value
-
-    mappings:
-        mappings per level for each column (column:level:value)
-
-    unseen_levels_encodings:
-        mapping values for unseen levels per encoded column
-
-    unseen_level_handling:
-        controls whether to use unseen level handling
-
-    return_dtypes:
-        return types for each encoded column
-
-    column_to_encoded_columns:
-        dict mapping columns to the output columns they produce
+    columns : list of str
+        Columns to set to provided value.
+    mappings : dict of {str: dict of {str: float or int}}
+        Mappings per level for each column (column:level:value).
+    unseen_levels_encodings : dict of {str: float or int}
+        Mapping values for unseen levels per encoded column.
+    unseen_level_handling : bool, str, int, float or None
+        Controls whether to use unseen level handling.
+    return_dtypes : dict of {str: {"Float64", "Float32"}}
+        Return types for each encoded column.
+    column_to_encoded_columns : dict of {str: list of str}
+        Dict mapping columns to the output columns they produce.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [
