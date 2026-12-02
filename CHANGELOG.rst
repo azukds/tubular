@@ -47,6 +47,7 @@ to handle in the new function based setup.
 - feat: added benchmark speed tests for the misc file
 - feat: added benchmark speed tests for the nominal file
 - chore: deprecated OneDKmeansTransformer
+- feat: CompareTwoColumnsTransformer now supports string column comparisons
 
 6.2.0 (27/11/2026)
 -------------------
