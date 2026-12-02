@@ -176,7 +176,16 @@ def minimal_attribute_dict():
             "by": "@",
             "return_n_components": 1,
         },
+        "BaseGroupRareLevelsTransformer": {
+            "columns": ["b"],
+        },
+        "GroupRareCategoricalLevelsTransformer": {
+            "columns": ["b"],
+        },
         "GroupRareLevelsTransformer": {
+            "columns": ["b"],
+        },
+        "GroupRareStringLevelsTransformer": {
             "columns": ["b"],
         },
         "LowerCaseTransformer": {"columns": ["b"]},
@@ -331,6 +340,9 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     min_df_dict["WhenThenOtherwiseTransformer"] = when_then_df
     min_df_dict["StringImputer"] = object_df
     min_df_dict["CategoricalImputer"] = categorical_df
+    min_df_dict["GroupRareCategoricalLevelsTransformer"] = create_categorical_df(
+        library=library
+    )
     min_df_dict["BooleanImputer"] = bool_df
 
     pyarrow_transformers = ["ExtractStringComponentsTransformer"]

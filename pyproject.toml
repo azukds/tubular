@@ -197,11 +197,9 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 # too much to turn on D/DOC and E501 lints in one go,
 # will tackle individual modules at a time
 "nominal.py"=["E501"]
-"mixins.py"=["E501"]
 "mapping.py"=["E501"]
 "imputers.py"=["E501"]
 "capping.py"=["E501"]
-"_utils.py"=["E501"]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing=true
