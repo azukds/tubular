@@ -33,6 +33,16 @@ def create_compare_test_df(library="pandas"):
     return df
 
 
+def create_compare_str_test_df(library="pandas"):
+    """Create a string test dataframe for CompareTwoColumnsTransformer tests."""
+    df_dict = {
+        "a": ["apple", "banana", "cherry", None, "date"],
+        "b": ["cherry", "banana", "apple", "egg", None],
+    }
+
+    return u.dataframe_init_dispatch(df_dict, library=library)
+
+
 class TestCompareTwoColumnsTransformerInit(
     ColumnStrListInitTests, EmptyColumnsFailTests
 ):
@@ -70,20 +80,20 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
         cls.transformer_name = "CompareTwoColumnsTransformer"
 
     @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_transform_raises_error_on_non_numeric_column_type(
+    def test_transform_raises_error_on_unsupported_column_type(
         self,
         library,
         minimal_attribute_dict,
         uninitialized_transformers,
     ):
-        """Test transform method raises TypeError if columns are not numeric."""
+        """Test transform method raises TypeError if columns are not numeric or string."""
         args = copy.deepcopy(minimal_attribute_dict[self.transformer_name])
         args["condition"] = ConditionEnum.GREATER_THAN.value
 
-        # DataFrame with non-numeric types
+        # DataFrame with unsupported (boolean) types
         df_dict = {
-            "a": ["x", "y", "z"],  # String type
-            "b": ["a", "b", "c"],  # String type
+            "a": [True, False, True],  # Boolean type
+            "b": [False, False, True],  # Boolean type
         }
         df = u.dataframe_init_dispatch(df_dict, library=library)
 
@@ -91,7 +101,7 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
 
         with pytest.raises(
             TypeError,
-            match=r"Columns must be of a numeric type, but the following are not: \['a', 'b'\]",
+            match=r"Columns must both be numeric or both be string",
         ):
             transformer.transform(df)
 
@@ -117,7 +127,7 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
 
         with pytest.raises(
             TypeError,
-            match=r"Columns must be of a numeric type, but the following are not: \['b'\]",
+            match=r"Columns must both be numeric or both be string",
         ):
             transformer.transform(df)
 
@@ -218,6 +228,112 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
         transformed_df = transformer.transform(u._convert_to_lazy(df, lazy))
 
         # Expected output for single-row comparison
+        expected_data = {
+            "a": [a_value],
+            "b": [b_value],
+            f"a{condition.value}b": expected_result,
+        }
+        expected_df = u.dataframe_init_dispatch(expected_data, library)
+
+        u.assert_frame_equal_dispatch(
+            u._collect_frame(transformed_df, lazy),
+            expected_df,
+        )
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    @pytest.mark.parametrize("from_json", [True, False])
+    @pytest.mark.parametrize(
+        ("condition", "expected_result"),
+        [
+            (ConditionEnum.GREATER_THAN, [False, False, True, None, None]),
+            (ConditionEnum.LESS_THAN, [True, False, False, None, None]),
+            (ConditionEnum.EQUAL_TO, [False, True, False, None, None]),
+            (ConditionEnum.NOT_EQUAL_TO, [True, False, True, None, None]),
+        ],
+    )
+    def test_transform_string_columns(
+        self,
+        library,
+        minimal_attribute_dict,
+        uninitialized_transformers,
+        from_json,
+        lazy,
+        condition,
+        expected_result,
+    ):
+        """Test transform method compares string columns correctly."""
+        args = copy.deepcopy(minimal_attribute_dict[self.transformer_name])
+        args["condition"] = condition.value
+
+        df = create_compare_str_test_df(library=library)
+
+        transformer = uninitialized_transformers[self.transformer_name](**args)
+
+        if u._check_if_skip_test(transformer, df, lazy, from_json):
+            return
+
+        # Handle JSON serialization/deserialization
+        transformer = u._handle_from_json(transformer, from_json)
+        transformed_df = transformer.transform(u._convert_to_lazy(df, lazy))
+
+        # in pandas, nulls in the boolean output are nans
+        if library == "pandas":
+            expected_result = [
+                value if not pd.isna(value) else np.nan for value in expected_result
+            ]
+        df_nw = nw.from_native(df).clone()
+        expected_df = df_nw.with_columns(
+            nw.new_series(
+                name=f"a{condition.value}b", values=expected_result, backend=library
+            )
+        ).to_native()
+
+        u.assert_frame_equal_dispatch(
+            u._collect_frame(transformed_df, lazy),
+            expected_df,
+        )
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    @pytest.mark.parametrize("from_json", [True, False])
+    @pytest.mark.parametrize(
+        ("condition", "a_value", "b_value", "expected_result"),
+        [
+            (ConditionEnum.GREATER_THAN, "a", "b", [False]),
+            (ConditionEnum.LESS_THAN, "a", "b", [True]),
+            (ConditionEnum.EQUAL_TO, "a", "a", [True]),
+            (ConditionEnum.NOT_EQUAL_TO, "a", "a", [False]),
+        ],
+    )
+    def test_single_row_string_columns(
+        self,
+        library,
+        minimal_attribute_dict,
+        uninitialized_transformers,
+        from_json,
+        lazy,
+        condition,
+        a_value,
+        b_value,
+        expected_result,
+    ):
+        """Test transform method performs string comparison on single-row inputs."""
+        args = copy.deepcopy(minimal_attribute_dict[self.transformer_name])
+        args["condition"] = condition.value
+
+        df_dict = {"a": [a_value], "b": [b_value]}
+        df = u.dataframe_init_dispatch(df_dict, library=library)
+
+        transformer = uninitialized_transformers[self.transformer_name](**args)
+
+        if u._check_if_skip_test(transformer, df, lazy, from_json):
+            return
+
+        # Handle JSON serialization/deserialization
+        transformer = u._handle_from_json(transformer, from_json)
+        transformed_df = transformer.transform(u._convert_to_lazy(df, lazy))
+
         expected_data = {
             "a": [a_value],
             "b": [b_value],
