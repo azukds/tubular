@@ -1,3 +1,5 @@
+import re
+
 import narwhals as nw
 import pandas as pd
 import polars as pl
@@ -64,6 +66,17 @@ class BaseGroupRareLevelsTransformerInitTests(
 ):
     """Tests for GroupRareLevelsTransformer.init()."""
 
+    @pytest.mark.parametrize("cut_off_percent", [0.1, {"a": 0.1, "b": 0.1}])
+    def test_cut_off_percent_float_dict(
+        self, uninitialized_transformers, cut_off_percent
+    ):
+        """Test that either way of supplying cut_off_percent works."""
+        transformer = uninitialized_transformers[self.transformer_name](
+            columns=["a", "b"], cut_off_percent=cut_off_percent
+        )
+        expected = {"a": 0.1, "b": 0.1}
+        assert transformer.cut_off_percent == expected
+
     def test_cut_off_percent_not_float_error(self, uninitialized_transformers):
         """Test that an exception is raised if cut_off_percent is not an float."""
         with pytest.raises(
@@ -71,6 +84,27 @@ class BaseGroupRareLevelsTransformerInitTests(
         ):
             uninitialized_transformers[self.transformer_name](
                 columns="a", cut_off_percent="a"
+            )
+
+    @pytest.mark.parametrize(
+        ("cut_off_percent", "error_msg"),
+        [
+            (
+                {"a": 0.1, "b": 0.1, "non_existent": 0.1},
+                "remove unselected columns ['non_existent']",
+            ),
+            ({"a": 0.1}, "missing columns ['b']"),
+        ],
+    )
+    def test_cut_off_percent_dict_not_matching_columns(
+        self, uninitialized_transformers, cut_off_percent, error_msg
+    ):
+        """Test that an exception is raised if cut_off_percent does not match columns."""
+        with pytest.raises(
+            ValueError, match=re.escape(f"invalid cut_off_percent; {error_msg}")
+        ):
+            uninitialized_transformers[self.transformer_name](
+                columns=["a", "b"], cut_off_percent=cut_off_percent
             )
 
     def test_cut_off_percent_negative_error(self, uninitialized_transformers):

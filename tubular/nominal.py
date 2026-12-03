@@ -53,9 +53,10 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
     Attributes
     ----------
-    cut_off_percent : float, default=0.01
+    cut_off_percent : dict of {str: float}
         Cut off percentage (either in terms of number of rows or sum of
-        weight) for a given nominal level to be considered rare.
+        weight) for a given nominal level to be considered rare per
+        column.
     non_rare_levels : dict of {str: list}
         Created in fit. A dict of non-rare levels (i.e. levels with more
         than `cut_off_percent` weight or rows) per column that is used
@@ -118,7 +119,7 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
     def __init__(  # noqa: PLR0917, PLR0913
         self,
         columns: str | ListOfStrs | None = None,
-        cut_off_percent: FloatBetweenZeroOne = 0.01,
+        cut_off_percent: FloatBetweenZeroOne | dict[str, FloatBetweenZeroOne] = 0.01,
         weights_column: str | None = None,
         rare_level_name: str | ListOfStrs = "rare",
         record_rare_levels: bool = True,
@@ -132,9 +133,13 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         columns : str or list of str, optional
             Columns to transform, if the default of None is supplied all
             object and category columns in X are used.
-        cut_off_percent : float, default=0.01
+        cut_off_percent : float or dict of {str: float}, default=0.01
             Cut off for the percent of rows or percent of weight for a
             level, levels below this value will be grouped.
+            - If float, this cut_off_percent will apply to all
+            `columns`.
+            - If dict, expects a cut_off_percent per column in
+            `columns`.
         weights_column : str, optional
             Name of weights column that should be used so
             `cut_off_percent` applies to sum of weights rather than
@@ -157,10 +162,37 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
             Arbitrary bool keyword arguments passed onto
             BaseTransformer.init method.
 
+        Raises
+        ------
+        ValueError
+            If `cut_off_percent` is a dict and the keys don't match
+            `columns`.
+
         """
         super().__init__(columns=columns, **kwargs)
 
-        self.cut_off_percent = cut_off_percent
+        if isinstance(cut_off_percent, dict):
+            # Check that columns in dict match provided columns
+            dict_cols = set(cut_off_percent.keys())
+            provided_cols = set(self.columns)
+            missing = provided_cols - dict_cols
+            incorrect = dict_cols - provided_cols
+
+            problems = []
+            if missing:
+                problems.append(f"missing columns {sorted(missing)}")
+            if incorrect:
+                problems.append(f"remove unselected columns {sorted(incorrect)}")
+
+            if problems:
+                msg = f"{self.classname()}: invalid cut_off_percent; " + "; ".join(
+                    problems
+                )
+                raise ValueError(msg)
+
+            self.cut_off_percent = cut_off_percent
+        else:
+            self.cut_off_percent = dict.fromkeys(self.columns, cut_off_percent)
 
         self.weights_column = weights_column
 
@@ -309,7 +341,7 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
             group = X.group_by(c).agg(nw.col(weights_column).sum())
 
             non_rare_levels_expr = (
-                nw.when(level_weights_expr >= self.cut_off_percent)
+                nw.when(level_weights_expr >= self.cut_off_percent[c])
                 .then(nw.col(c))
                 .otherwise(None)
                 .alias(f"{c}_non_rare_levels")
