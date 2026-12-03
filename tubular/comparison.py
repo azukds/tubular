@@ -454,15 +454,11 @@ class CompareTwoColumnsTransformer(BaseTransformer):
 
         numeric_cols = [col for col in self.columns if schema[col] in NumericTypes]
         string_cols = [col for col in self.columns if schema[col] == nw.String]
-        # columns inferred as Unknown contain only nulls (e.g. a single-row
-        # input containing None); they are compatible with either type, as
-        # comparisons against nulls produce null
-        null_cols = [col for col in self.columns if schema[col] == nw.Unknown]
 
         # both columns must be numeric, or both must be string
-        if len(numeric_cols) + len(null_cols) != len(self.columns) and len(
-            string_cols,
-        ) + len(null_cols) != len(self.columns):
+        if len(numeric_cols) != len(self.columns) and len(string_cols) != len(
+            self.columns,
+        ):
             col_types = {col: str(schema[col]) for col in self.columns}
             message = (
                 f"Columns must both be numeric or both be string, but got: {col_types}"

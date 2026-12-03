@@ -329,6 +329,12 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
 
         df_dict = {"a": [a_value], "b": [b_value]}
         df = u.dataframe_init_dispatch(df_dict, library=library)
+        # single-row all-None infers as unknown type so cast explicitly
+        df = (
+            nw.from_native(df)
+            .with_columns(nw.col("a", "b").cast(nw.String))
+            .to_native()
+        )
 
         transformer = uninitialized_transformers[self.transformer_name](**args)
 

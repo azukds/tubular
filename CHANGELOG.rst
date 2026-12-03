@@ -49,7 +49,6 @@ to handle in the new function based setup.
 - feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
 - chore: deprecated OneDKmeansTransformer
 - feat: CompareTwoColumnsTransformer now supports string column comparisons
-- bugfix: CompareTwoColumnsTransformer now treats null-typed (Unknown) columns as compatible with both numeric and string comparisons, so single-row inputs containing nulls return a null comparison result instead of raising a TypeError (`#819 <https://github.com/azukds/tubular/pull/819>`_)
 - chore: enabled e501 ruff rule for nominal.py
 
 6.2.0 (27/11/2026)
