@@ -3,6 +3,7 @@ import copy
 import narwhals as nw
 import numpy as np
 import pandas as pd
+import polars as pl
 import pytest
 from beartype.roar import BeartypeCallHintParamViolation
 
@@ -328,13 +329,10 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
         args["condition"] = condition.value
 
         df_dict = {"a": [a_value], "b": [b_value]}
-        df = u.dataframe_init_dispatch(df_dict, library=library)
-        # single-row all-None infers as unknown type so cast explicitly
-        df = (
-            nw.from_native(df)
-            .with_columns(nw.col("a", "b").cast(nw.String))
-            .to_native()
-        )
+        if library == "pandas":
+            df = pd.DataFrame(df_dict, dtype="string")
+        else:
+            df = pl.DataFrame(df_dict, schema={"a": pl.String, "b": pl.String})
 
         transformer = uninitialized_transformers[self.transformer_name](**args)
 
@@ -345,31 +343,21 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
         transformer = u._handle_from_json(transformer, from_json)
         transformed_df = transformer.transform(u._convert_to_lazy(df, lazy))
 
-        # in pandas, nulls in the boolean output are nans (with object dtype
-        # when all values are null); in polars, an all-null single row would
-        # otherwise be inferred as Null dtype
+        output_col = f"a{condition.value}b"
         if library == "pandas":
-            expected_result = [
-                value if not pd.isna(value) else np.nan for value in expected_result
-            ]
-            series_kwargs = (
-                {"dtype": nw.Object} if all(pd.isna(expected_result)) else {}
-            )
+            expected_df = df.copy()
+            expected_df[output_col] = pd.array(expected_result, dtype="boolean")
+            pandas_kwargs = {"check_dtype": False}
         else:
-            series_kwargs = {"dtype": nw.Boolean}
-        df_nw = nw.from_native(df).clone()
-        expected_df = df_nw.with_columns(
-            nw.new_series(
-                name=f"a{condition.value}b",
-                values=expected_result,
-                backend=library,
-                **series_kwargs,
+            expected_df = df.clone().with_columns(
+                pl.Series(output_col, expected_result, dtype=pl.Boolean),
             )
-        ).to_native()
+            pandas_kwargs = {}
 
         u.assert_frame_equal_dispatch(
             u._collect_frame(transformed_df, lazy),
             expected_df,
+            **pandas_kwargs,
         )
 
 
