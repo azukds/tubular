@@ -46,6 +46,7 @@ to handle in the new function based setup.
 - chore: enabled e501 ruff rule for dates.py
 - feat: added benchmark speed tests for the misc file
 - feat: added benchmark speed tests for the nominal file
+- feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
 - chore: deprecated OneDKmeansTransformer
 - chore: enabled e501 ruff rule for nominal.py
 
