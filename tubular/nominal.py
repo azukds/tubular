@@ -433,9 +433,10 @@ class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     Attributes
     ----------
-    cut_off_percent : float, default=0.01
+    cut_off_percent : dict of {str: float}
         Cut off percentage (either in terms of number of rows or sum of
-        weight) for a given nominal level to be considered rare.
+        weight) for a given nominal level to be considered rare per
+        column.
     non_rare_levels : dict of {str: list}
         Created in fit. A dict of non-rare levels (i.e. levels with more
         than `cut_off_percent` weight or rows) per column that is used
@@ -488,7 +489,7 @@ class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
     ...     rare_level_name="rare_level",
     ... )
     >>> transformer
-    GroupRareStringLevelsTransformer(columns=['a'], cut_off_percent=0.4,
+    GroupRareStringLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.4},
                                      rare_level_name='rare_level')
 
     >>> test_df = pl.DataFrame(
@@ -531,9 +532,10 @@ class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     Attributes
     ----------
-    cut_off_percent : float, default=0.01
+    cut_off_percent : dict of {str: float}
         Cut off percentage (either in terms of number of rows or sum of
-        weight) for a given nominal level to be considered rare.
+        weight) for a given nominal level to be considered rare per
+        column.
     non_rare_levels : dict of {str: list}
         Created in fit. A dict of non-rare levels (i.e. levels with more
         than `cut_off_percent` weight or rows) per column that is used
@@ -586,7 +588,7 @@ class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
     ...     rare_level_name="rare_level",
     ... )
     >>> transformer
-    GroupRareCategoricalLevelsTransformer(columns=['a'], cut_off_percent=0.4,
+    GroupRareCategoricalLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.4},
                                           rare_level_name='rare_level')
 
     >>> test_df = pl.DataFrame(
@@ -2045,9 +2047,10 @@ class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     Attributes
     ----------
-    cut_off_percent : float
-        Cut off percentage (either in terms of number of rows or sum of weight) for a given
-        nominal level to be considered rare.
+    cut_off_percent : dict of {str: float}
+        Cut off percentage (either in terms of number of rows or sum of
+        weight) for a given nominal level to be considered rare per
+        column.
 
     non_rare_levels : dict
         Created in fit. A dict of non-rare levels (i.e. levels with more than cut_off_percent weight or rows)
@@ -2101,7 +2104,7 @@ class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
     ...     cut_off_percent=0.02,
     ...     rare_level_name="rare_level",
     ... )
-    GroupRareLevelsTransformer(columns=['a'], cut_off_percent=0.02,
+    GroupRareLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.02},
                                rare_level_name='rare_level')
 
     ```
