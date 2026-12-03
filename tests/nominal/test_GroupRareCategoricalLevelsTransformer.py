@@ -1,3 +1,5 @@
+import re
+
 import narwhals as nw
 import polars as pl
 import pytest
@@ -249,6 +251,38 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
         df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
         assert_frame_equal_dispatch(_collect_frame(df_transformed, lazy=lazy), expected)
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_column_cat_enum_error(self, library, lazy):
+        """Test that checks error is raised if transform is run on non-cat/enum columns."""
+        df = d.create_df_10(library=library)
+        fit_column = "b"
+        # get column into suitable format
+        df = nw.from_native(df)
+        df = df.with_columns(
+            nw.col(fit_column).fill_null("a").cast(nw.Categorical)
+        ).to_native()
+
+        transformer = GroupRareCategoricalLevelsTransformer(
+            columns=[fit_column], rare_level_name="bla"
+        )
+
+        if _check_if_skip_test(transformer, df, lazy=lazy):
+            return
+
+        transformer.fit(df)
+        # overwrite columns to non str-like before transform, to trigger error
+        transformer.columns = ["a"]
+
+        msg = re.escape(
+            "GroupRareCategoricalLevelsTransformer: transformer can only handle Categorical/Enum type columns but got columns with types {'a': Float64}",
+        )
+        with pytest.raises(
+            TypeError,
+            match=msg,
+        ):
+            transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])
