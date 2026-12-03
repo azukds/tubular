@@ -27,7 +27,13 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-7.0.0 (unreleased)
+7.1.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
+
+7.0.0 (03/12/2026)
 -------------------
 Changed
 ^^^^^^^
