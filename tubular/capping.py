@@ -435,7 +435,7 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
             X_temp.select(weighted_quantiles_expr, values_expr)
         ).to_dict()
 
-        # TODO - once narwhals implements interpolate, replace this with nw
+        # NOTE - once narwhals implements interpolate, replace this with nw
         # syntax
         weighted_quantiles = results_dict[weights_column].to_numpy()
         values = results_dict[values_column].to_numpy()
