@@ -4,6 +4,9 @@ name: Ruff PR checks
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   ruff-pr-rules:
     runs-on: ubuntu-latest
