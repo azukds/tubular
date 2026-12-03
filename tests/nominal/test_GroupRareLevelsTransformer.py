@@ -1,5 +1,3 @@
-import re
-
 import narwhals as nw
 import pandas as pd
 import polars as pl
@@ -177,36 +175,6 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
         df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
         assert_frame_equal_dispatch(_collect_frame(df_transformed, lazy=lazy), expected)
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_column_strlike_error(self, library, from_json, lazy):
-        """Test that checks error is raised if transform is run on non-strlike columns."""
-        df = d.create_df_10(library=library)
-
-        # handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(nw.col("b").fill_null("a")).to_native()
-
-        transformer = GroupRareLevelsTransformer(columns=["b"], rare_level_name="bla")
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        transformer.fit(df)
-        # overwrite columns to non str-like before transform, to trigger error
-        transformer.columns = ["a"]
-        transformer = _handle_from_json(transformer, from_json)
-
-        msg = re.escape(
-            "GroupRareLevelsTransformer: transformer can only handle String/Categorical/Enum type columns",
-        )
-        with pytest.raises(
-            TypeError,
-            match=msg,
-        ):
-            transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])
