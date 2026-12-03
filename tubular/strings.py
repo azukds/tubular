@@ -5,9 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import narwhals as nw
-import pandas as pd
 from beartype import beartype
-from typing_extensions import deprecated
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
@@ -23,8 +21,6 @@ from tubular.functions.strings import (
 )
 from tubular.types import (
     DataFrame,
-    GenericKwargs,
-    ListOfOneStr,
     ListOfStrs,
     StrictlyPositiveInt,
 )
@@ -36,24 +32,24 @@ class LowerCaseTransformer(BaseTransformer):
 
     Attributes
     ----------
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native : bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -100,11 +96,11 @@ class LowerCaseTransformer(BaseTransformer):
 
         Parameters
         ----------
-        columns: Union[str, ListOfStrings]
-            columns where values are to be lowercased.
-
+        columns : str or list of str
+            Columns where values are to be lowercased.
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -114,7 +110,8 @@ class LowerCaseTransformer(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return convert_string_columns_to_lowercase(columns=self.columns)
@@ -166,34 +163,32 @@ class LowerCaseTransformer(BaseTransformer):
 
 @register
 class ExtractStringComponentsTransformer(BaseTransformer):
-    r"""Transformer class to extract components from string columns, split by given character.
+    """Transformer to extract components from string columns, split by given character.
 
     Attributes
     ----------
-    by: str
-        character to split on
-
-    return_n_components: int
-        number of components to return
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    by : str
+        Character to split on.
+    return_n_components : int
+        Number of components to return.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native : bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -244,17 +239,15 @@ class ExtractStringComponentsTransformer(BaseTransformer):
 
         Parameters
         ----------
-        columns: Union[str, ListOfStrings]
-            columns containing string values to split into components.
-
-        by: str
-            character to split strings by
-
-        return_n_components:
-            number of components to return
-
+        columns : str or list of str
+            Columns containing string values to split into components.
+        by : str
+            Character to split strings by.
+        return_n_components : StrictlyPositiveInt
+            Number of components to return.
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -267,8 +260,8 @@ class ExtractStringComponentsTransformer(BaseTransformer):
 
         Returns
         -------
-        list[str]:
-            list of features modified/created by the transformer
+        list of str
+            List of features modified/created by the transformer.
 
         Examples
         --------
@@ -356,9 +349,9 @@ class ExtractStringComponentsTransformer(BaseTransformer):
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Examples
         --------
@@ -394,7 +387,8 @@ class ExtractStringComponentsTransformer(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return extract_string_components(
@@ -404,7 +398,7 @@ class ExtractStringComponentsTransformer(BaseTransformer):
         )
 
     def transform(self, X: DataFrame) -> DataFrame:
-        r"""Extract components from string columns, split by given character.
+        """Extract components from string columns, split by given character.
 
         Parameters
         ----------
@@ -414,7 +408,8 @@ class ExtractStringComponentsTransformer(BaseTransformer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with string components extracted from columns.
+            Transformed input X with string components extracted from
+            columns.
 
         Examples
         --------
@@ -455,36 +450,36 @@ class RemoveCharactersTransformer(BaseTransformer):
 
     Attributes
     ----------
-    characters: list[str]
-        list of characters to remove from text columns.
-
-    characters_formatted: str
-        characters attr formatted into regex string.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    characters : list of str
+        List of characters to remove from text columns.
+    characters_formatted : str
+        Characters attr formatted into regex string.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native : bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
     ```pycon
     >>> from pprint import pprint
-    >>> transformer = RemoveCharactersTransformer(columns=["a"], characters=["\\d"])
+    >>> transformer = RemoveCharactersTransformer(
+    ...     columns=["a"], characters=["\\d"]
+    ... )
     >>> transformer
     RemoveCharactersTransformer(characters=['\\d'], columns=['a'])
 
@@ -525,14 +520,13 @@ class RemoveCharactersTransformer(BaseTransformer):
 
         Parameters
         ----------
-        columns: Union[str, ListOfStrings]
-            columns to remove characters from.
-
-        characters: list[str]
-            characters to remove from specified columns.
-
+        columns : str or list of str
+            Columns to remove characters from.
+        characters : list of str
+            Characters to remove from specified columns.
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -546,15 +540,17 @@ class RemoveCharactersTransformer(BaseTransformer):
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Examples
         --------
         ```pycon
         >>> from pprint import pprint
-        >>> transformer = RemoveCharactersTransformer(columns=["a", "b"], characters=["a"])
+        >>> transformer = RemoveCharactersTransformer(
+        ...     columns=["a", "b"], characters=["a"]
+        ... )
 
         >>> pprint(transformer.to_json())
         {'classname': 'RemoveCharactersTransformer',
@@ -580,7 +576,8 @@ class RemoveCharactersTransformer(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return remove_characters_from_string_columns(
@@ -598,14 +595,19 @@ class RemoveCharactersTransformer(BaseTransformer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with characters stripped from specified columns.
+            Transformed input X with characters stripped from specified
+            columns.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": ["  8hi!", None, "9999hello  "]})
-        >>> transformer = RemoveCharactersTransformer(columns=["a"], characters=["\W", "\s"])
+        >>> test_df = pl.DataFrame(
+        ...     {"a": ["  8hi!", None, "9999hello  "]}
+        ... )
+        >>> transformer = RemoveCharactersTransformer(
+        ...     columns=["a"], characters=["\W", "\s"]
+        ... )
         >>> transformer.transform(test_df)
         shape: (3, 1)
         ┌───────────┐
@@ -638,35 +640,33 @@ class StringContainsTransformer(BaseTransformer):
 
     Attributes
     ----------
-    reference: str
-        column or value to compare against, e.g.
-        look for values of reference='a' in columns ['b', 'c'].
-
-    reference_as_column: bool
-        indicates whether reference represents a column (or value).
-        Note, reference_as_column=True is not supported for pandas backend.
-
-    characters_formatted: str
-        characters attr formatted into regex string.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    reference : str
+        Column or value to compare against, e.g. look for values of
+        reference='a' in columns ['b', 'c'].
+    reference_as_column : bool, default=False
+        Indicates whether reference represents a column (or value).
+        Note, reference_as_column=True is not supported for pandas
+        backend.
+    characters_formatted : str
+        Characters attr formatted into regex string.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native : bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -719,17 +719,15 @@ class StringContainsTransformer(BaseTransformer):
 
         Parameters
         ----------
-        columns: Union[str, ListOfStrings]
-            columns to remove characters from.
-
-        reference: str
-            reference value to search for
-
-        reference_as_column: bool
-            whether to treat reference as a column or a literal
-
+        columns : str or list of str
+            Columns to remove characters from.
+        reference : str
+            Reference value to search for.
+        reference_as_column : bool, default=False
+            Whether to treat reference as a column or a literal.
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -742,13 +740,15 @@ class StringContainsTransformer(BaseTransformer):
 
         Returns
         -------
-        list[str]:
-            list of features modified/created by the transformer
+        list of str
+            List of features modified/created by the transformer.
 
         Examples
         --------
         ```pycon
-        >>> transformer = StringContainsTransformer(columns=["a", "b"], reference="c")
+        >>> transformer = StringContainsTransformer(
+        ...     columns=["a", "b"], reference="c"
+        ... )
 
         >>> transformer.get_feature_names_out()
         ['a_contains_c', 'b_contains_c']
@@ -819,9 +819,9 @@ class StringContainsTransformer(BaseTransformer):
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Examples
         --------
@@ -857,7 +857,8 @@ class StringContainsTransformer(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return indicate_if_string_columns_contain_reference(
@@ -877,18 +878,21 @@ class StringContainsTransformer(BaseTransformer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with characters stripped from specified columns.
+            Transformed input X with characters stripped from specified
+            columns.
 
         Raises
         ------
-        TypeError: if called on pandas df when reference_as_column=True
+        TypeError
+            If called on pandas df when reference_as_column=True.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
         >>> test_df = pl.DataFrame(
-        ...     {"a": ["cat", "dog", None, "mouse"], "b": ["cat", "rat", None, "mouse"]}
+        ...     {"a": ["cat", "dog", None, "mouse"],
+        ...      "b": ["cat", "rat", None, "mouse"]}
         ... )
         >>> transformer = StringContainsTransformer(
         ...     columns=["a"], reference="b", reference_as_column=True
@@ -916,7 +920,10 @@ class StringContainsTransformer(BaseTransformer):
         backend = nw.get_native_namespace(X).__name__
 
         if backend == "pandas" and self.reference_as_column:
-            msg = f"{self.classname()}: reference_as_column=True is only supported for polars backend"
+            msg = (
+                f"{self.classname()}: reference_as_column=True is only supported for "
+                "polars backend"
+            )
             raise TypeError(msg)
 
         transform_exprs = self.get_transform_exprs()
@@ -924,250 +931,3 @@ class StringContainsTransformer(BaseTransformer):
         X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
-
-
-# DEPRECATED TRANSFORMERS
-@deprecated(
-    """This transformer has not been selected for conversion to polars/narwhals,
-    and so has been deprecated. If aspects of it have been useful to you, please raise an issue
-    for it to be replaced with more specific transformers
-    """,
-)
-class SeriesStrMethodTransformer(BaseTransformer):
-    """Transformer that applies a pandas.Series.str method.
-
-    Transformer assigns the output of the method to a new column. It is possible to
-    supply other key word arguments to the transform method, which will be passed to the
-    pandas.Series.str method being called.
-
-    Be aware it is possible to supply incompatible arguments to init that will only be
-    identified when transform is run. This is because there are many combinations of method, input
-    and output sizes. Additionally some methods may only work as expected when called in
-    transform with specific key word arguments.
-
-    Attributes
-    ----------
-    new_column_name : str
-        The name of the column or columns to be assigned to the output of running the
-        pd.Series.str in transform.
-
-    pd_method_name : str
-        The name of the pd.Series.str method to call.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    deprecated: bool
-        indicates if class has been deprecated
-
-    """
-
-    polars_compatible = False
-
-    lazyframe_compatible = False
-
-    jsonable = False
-
-    deprecated = True
-
-    @beartype
-    def __init__(
-        self,
-        new_column_name: str,
-        pd_method_name: str,
-        columns: ListOfOneStr,
-        copy: bool = False,
-        pd_method_kwargs: GenericKwargs | None = None,
-        **kwargs: bool | None,
-    ) -> None:
-        """Initialise class.
-
-        Parameters
-        ----------
-        new_column_name : str
-            The name of the column to be assigned to the output of running the pd.Series.str in transform.
-
-        pd_method_name : str
-            The name of the pandas.Series.str method to call e.g. 'split' or 'replace'
-
-        columns : list
-            Name of column to apply the transformer to. This needs to be passed as a list of length 1. Value passed
-            in columns is saved in the columns attribute of the object. Note this has no default value so
-            the user has to specify the column when initialising the transformer. This is to avoid all columns
-            being picked up when super transform runs if the user forgets an input.
-
-        pd_method_kwargs : dict, default = {}
-            A dictionary of keyword arguments to be passed to the pd.Series.str method when it is called.
-
-        copy: bool
-            Perform transform on copy of df?
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.__init__().
-
-
-        Raises
-        ------
-        AttributeError: if pd_method_name is not pd.Series method
-
-        """
-        super().__init__(columns=columns, copy=copy, **kwargs)
-
-        if pd_method_kwargs is None:
-            pd_method_kwargs = {}
-
-        self.new_column_name = new_column_name
-        self.pd_method_name = pd_method_name
-        self.pd_method_kwargs = pd_method_kwargs
-
-        try:
-            ser = pd.Series(["a"])
-            getattr(ser.str, pd_method_name)
-
-        except Exception as err:
-            msg = f'{self.classname()}: error accessing "str.{pd_method_name}" method on pd.Series object - pd_method_name should be a pd.Series.str method'
-            raise AttributeError(msg) from err
-
-    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Apply given pandas.Series.str method to given column.
-
-        Any keyword arguments set in the pd_method_kwargs attribute are passed onto the pd.Series.str method
-        when calling it.
-
-        Parameters
-        ----------
-        X : pd.DataFrame
-            Data to transform.
-
-        Returns
-        -------
-        X : pd.DataFrame
-            Input X with additional column (self.new_column_name) added. These contain the output of
-            running the pd.Series.str method.
-
-        """
-        X = super().transform(X)
-
-        X[self.new_column_name] = getattr(X[self.columns[0]].str, self.pd_method_name)(
-            **self.pd_method_kwargs,
-        )
-
-        return X
-
-
-@deprecated(
-    """This transformer has not been selected for conversion to polars/narwhals,
-    and so has been deprecated. If it is useful to you, please raise an issue
-    for it to be modernised
-    """,
-)
-class StringConcatenator(BaseTransformer):
-    """Transformer to combine data from specified columns, of mixed datatypes, into a new column containing one string.
-
-    Parameters
-    ----------
-    columns : str or list of str
-        Columns to concatenate.
-    new_column_name : str, default = "new_column"
-        New column name
-    separator : str, default = " "
-        Separator for the new string value
-
-    Attributes
-    ----------
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    deprecated: bool
-        indicates if class has been deprecated
-
-    """
-
-    polars_compatible = False
-
-    lazyframe_compatible = False
-
-    jsonable = False
-
-    deprecated = True
-
-    @beartype
-    def __init__(
-        self,
-        columns: str | ListOfStrs,
-        new_column_name: str = "new_column",
-        separator: str = " ",
-        **kwargs: bool,
-    ) -> None:
-        """Initialise class.
-
-        Parameters
-        ----------
-        columns : str or list of str
-            Columns to concatenate.
-        new_column_name : str, default = "new_column"
-            New column name
-        separator : str, default = " "
-            Separator for the new string value
-        **kwargs:
-            arguments for base class
-
-        """
-        super().__init__(columns=columns, **kwargs)
-
-        self.new_column_name = new_column_name
-        self.separator = separator
-
-    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Combine data from specified columns, of mixed datatypes, into a new column containing one string.
-
-        Parameters
-        ----------
-        X : df
-            Data to concatenate values on.
-
-        Returns
-        -------
-        X : df
-            Returns a dataframe with concatenated values.
-
-        """
-        X = super().transform(X)
-
-        # quick fix for empty frames, not spending much
-        # time on this as transformer is deprecated
-        if X.empty:
-            X[self.new_column_name] = pd.Series(dtype=str)
-
-        else:
-            X[self.new_column_name] = (
-                X[self.columns].astype(str).apply(self.separator.join, axis=1)
-            )
-
-        return X

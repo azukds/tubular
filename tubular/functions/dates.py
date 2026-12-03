@@ -70,18 +70,20 @@ def diff_two_dates(
 
     Parameters
     ----------
-    columns:
-        columns to difference, will calculate columns[1]-columns[0]
-    units:
-            Accepted values are "week", "fortnight", "lunar_month", "common_year", "custom_days", 'D', 'h', 'm', 's'
-    custom_days_divider:
-        Integer value for the "custom_days" unit
-    new_column_name:
-        name for output column
+    columns : ListOfTwoStrs
+        Columns to difference, will calculate columns[1]-columns[0].
+    units : str
+        Accepted values are 'week', 'fortnight', 'lunar_month',
+        'common_year', 'custom_days', 'D', 'h', 'm', 's'.
+    new_column_name : str
+        Name for output column.
+    custom_days_divider : int, optional
+        Integer value for the "custom_days" unit.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    nw.Expr
+        Expressions for transformation.
 
     """
     start_date_col = nw.col(columns[0])
@@ -110,15 +112,15 @@ def convert_columns_to_datetime(
 
     Parameters
     ----------
-    columns:
+    columns : list of str
         List of names of the column to convert to datetime.
-
-    time_format:
-        str indicating format of time to parse, e.g. '%d/%m/%Y'
+    time_format : str, optional
+        String indicating format of time to parse, e.g. '%d/%m/%Y'.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     return [nw.col(col).str.to_datetime(format=time_format) for col in columns]
@@ -135,23 +137,23 @@ def check_if_three_date_columns_are_sequential(
 
     Parameters
     ----------
-    columns:
+    columns : ListOfThreeStrs
         List of names of the column to convert to datetime.
-
-    lower_inclusive:
-        If lower_inclusive is True the comparison to column_lower will be column_lower <=
-        column_between, otherwise the comparison will be column_lower < column_between.
-
-    upper_inclusive:
-        If upper_inclusive is True the comparison to column_upper will be column_between <=
-        column_upper, otherwise the comparison will be column_between < column_upper.
-
-    new_column_name:
-        name for output column.
+    lower_inclusive : bool
+        If `lower_inclusive` is True the comparison to column_lower will
+        be column_lower <= column_between, otherwise the comparison will
+        be column_lower < column_between.
+    upper_inclusive : bool
+        If `upper_inclusive` is True the comparison to column_upper will
+        be column_between <= column_upper, otherwise the comparison will
+        be column_between < column_upper.
+    new_column_name : str
+        Name for output column.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    nw.Expr
+        Expression for transformation.
 
     """
     lower_comparison = (
@@ -247,8 +249,8 @@ DATETIME_ATTR = {
 @beartype
 def extract_datetime_info(
     columns: list[str],
-    datetime_mappings: dict[DatetimeInfoOptionStr, dict[int, str]] | None = None,
     include: DatetimeInfoOptionList | DatetimeInfoOptionStr | None = None,
+    datetime_mappings: dict[DatetimeInfoOptionStr, dict[int, str]] | None = None,
 ) -> list[nw.Expr]:
     """Get expression for extracting below components from datetime columns.
 
@@ -259,30 +261,30 @@ def extract_datetime_info(
 
     Parameters
     ----------
-    columns:
+    columns : list of str
         List of names of the column to convert to datetime.
-
-
-    include:
-        Which datetime categorical information to extract
-
-    datetime_mappings:
+    include : str or list of str, optional
+        Which datetime categorical information to extract.
+    datetime_mappings : dict of {str: dict of {int: str}}, optional
         Optional argument to define custom mappings for datetime values.
         Keys of the dictionary must be contained in `include`.
-        All possible values of each feature must be included in the mappings,
-        ie, a mapping for `dayofweek` must include all values 1-7;
+        All possible values of each feature must be included in the
+        mappings, i.e., a mapping for `dayofweek` must include all
+        values 1-7:
+        ```
         datetime_mappings = {
-                            "dayofweek": {
-                                        **{i: "week" for i in range(1,6)},
-                                        **{i: "week" for i in range(6,8)}
-                                        }
-                            }
+            "dayofweek": {
+                **{i: "week" for i in range(1,6)},
+                **{i: "week" for i in range(6,8)}
+            }
+        }
+        ```
 
         The required ranges for each mapping are:
-            timeofday: 0-23
-            timeofmonth: 1-31
-            timeofyear: 1-12
-            dayofweek: 1-7
+        - timeofday: 0-23
+        - timeofmonth: 1-31
+        - timeofyear: 1-12
+        - dayofweek: 1-7
 
         If an option is present in 'include' but no mappings are provided,
         then default values from DEFAULT_MAPPINGS will be used for this
@@ -290,12 +292,12 @@ def extract_datetime_info(
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
-    # initialise mappings with defaults,
-    # and overwrite with user provided mappings
-    # where possible
+    # initialise mappings with defaults, and overwrite with user
+    # provided mappings where possible
     final_datetime_mappings = copy.deepcopy(DEFAULT_MAPPINGS)
     for key in datetime_mappings:
         final_datetime_mappings[key] = copy.deepcopy(
@@ -374,15 +376,15 @@ def extract_datetime_components(
 
     Parameters
     ----------
-    columns:
+    columns : list of str
         List of names of the column to convert to datetime.
-
-    include:
-        Which datetime categorical information to extract
+    include : str or list of str
+        Which datetime categorical information to extract.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     return [
@@ -454,34 +456,60 @@ NumberNotBool = Annotated[
 
 
 @beartype
+def get_datetime_sinusoid_transformed_col_name(
+    method: MethodOptionStr,
+    unit: DatetimeSinusoidUnitsOptionStr,
+    column: str,
+) -> str:
+    """Get name of output column.
+
+    Parameters
+    ----------
+    method : {'sin', 'cos'}
+        Trigonometric method to apply.
+    unit : str
+        Datetime unit to use.
+    column : str
+        Name of column function applied to.
+
+    Returns
+    -------
+    str
+        Name of output column.
+
+    """
+    return f"{method}_{unit}_{column}"
+
+
+@beartype
 def extract_datetime_sinusoid_components(
     columns: list[str],
-    period_dict: dict[str, NumberNotBool],
     units_dict: dict[str, DatetimeSinusoidUnitsOptionStr],
+    period_dict: dict[str, NumberNotBool],
     method: MethodOptionStr | MethodOptionList,
 ) -> list[nw.Expr]:
     """Extract trig components from given units of datetime columns (e.g. month).
 
     Parameters
     ----------
-    columns:
-        Columns to take the sine or cosine of. Must be a datetime[64] column.
-
-    method:
-        Argument to specify which function is to be calculated. Accepted values are 'sin', 'cos' or a list containing both.
-
-    units_dict:
-        Which time unit the calculation is to be carried out on. Accepted values are 'year', 'month',
-        'day', 'hour', 'minute', 'second', 'microsecond'. dict containing key-value pairs of column
-        name and units to be used for that column.
-
-    period_dict:
-        The period of the output in the units specified above. To leave the period of the sinusoid output as 2 pi, specify 2*np.pi (or leave as default).
-        dict containing key-value pairs of column name and period to be used for that column.
+    columns : list of str
+        Columns to take the sine or cosine of. Must be a datetime[64]
+        column.
+    units_dict : dict of {str: str}
+        dict containing key-value pairs of column name and units to be
+        used for that column. Accepted values are 'year', 'month',
+        'day', 'hour', 'minute', 'second', 'microsecond'.
+    period_dict : dict of {str: int or float}
+        dict containing key-value pairs of column name and period of the
+        sinusoid output for that column.
+    method : str or list of str
+        Argument to specify which function is to be calculated. Accepted
+        values are 'sin', 'cos' or a list containing both.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     # first convert to desired units
@@ -493,7 +521,13 @@ def extract_datetime_sinusoid_components(
             )()
             * (2 * np.pi / period_dict[column]),
             trig_method,
-        )().alias(f"{trig_method}_{period_dict[column]}_{units_dict[column]}_{column}")
+        )().alias(
+            get_datetime_sinusoid_transformed_col_name(
+                method=trig_method,
+                unit=units_dict[column],
+                column=column,
+            )
+        )
         for column in columns
         for trig_method in method
     ]

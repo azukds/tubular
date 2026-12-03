@@ -20,11 +20,13 @@ from tubular.dates import (
 )
 from tubular.imputers import (
     ArbitraryImputer,
+    CategoricalImputer,
     MeanImputer,
     MedianImputer,
     ModeImputer,
     NullIndicator,
     NumberImputer,
+    StringImputer,
 )
 from tubular.mapping import MappingTransformer
 from tubular.misc import (
@@ -33,7 +35,9 @@ from tubular.misc import (
     SetValueTransformer,
 )
 from tubular.nominal import (
+    GroupRareCategoricalLevelsTransformer,
     GroupRareLevelsTransformer,
+    GroupRareStringLevelsTransformer,
     MeanResponseTransformer,
     OneHotEncodingTransformer,
 )
@@ -50,6 +54,7 @@ __all__ = [
     "ArbitraryImputer",
     "BetweenDatesTransformer",
     "CappingTransformer",
+    "CategoricalImputer",
     "ColumnDtypeSetter",
     "CompareTwoColumnsTransformer",
     "DateDifferenceTransformer",
@@ -57,7 +62,9 @@ __all__ = [
     "DatetimeInfoExtractor",
     "DatetimeSinusoidCalculator",
     "DifferenceTransformer",
+    "GroupRareCategoricalLevelsTransformer",
     "GroupRareLevelsTransformer",
+    "GroupRareStringLevelsTransformer",
     "LowerCaseTransformer",
     "MappingTransformer",
     "MeanImputer",
@@ -73,6 +80,7 @@ __all__ = [
     "RemoveCharactersTransformer",
     "RenameColumnsTransformer",
     "SetValueTransformer",
+    "StringImputer",
     "ToDatetimeTransformer",
     "WhenThenOtherwiseTransformer",
 ]

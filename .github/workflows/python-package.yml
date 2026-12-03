@@ -7,58 +7,151 @@ permissions:
 
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
-    branches:
-      - main
+    branches: [main]
   schedule:
-    # * is a special character in YAML so you have to quote this string
-    - cron:  '30 7 * * 1' # 7:30 on monday morning
+    - cron: '30 7 * * 1' # monday morning
+  workflow_dispatch:
+
+# Only one run per workflow and branch/PR at a time. A new push to the same ref
+# cancels the run still in progress, except on main, where every run finishes
+# so each merged commit gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build:
-    runs-on: "ubuntu-22.04"
+  test:
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 20
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
-        sklearn-version: ["1.7", "1.8"]
-        exclude:
-          - python-version: "3.10"
-            sklearn-version: "1.8"
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        resolution: ["highest"]
+        include:
+          - python-version: "3.11"
+            resolution: "lowest-direct"
 
     steps:
 
-      - uses: actions/checkout@v3
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v7
         with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: pyproject.toml
           python-version: ${{ matrix.python-version }}
-          
+          enable-cache: true
       - name: Install dependencies
         run: |
-          python -m pip install uv
-          uv venv -p  ${{ matrix.python-version }} ${{ matrix.python-version }}
-          source ${{ matrix.python-version }}/bin/activate
-          uv pip install .[dev]
-          uv pip install "scikit-learn==${{ matrix.sklearn-version }}.*"
-
+          uv venv
+          uv pip install . --resolution ${{ matrix.resolution }}
+          uv pip install --group test
       - name: Test with pytest
-        if: always()
-        run: |
-          source ${{ matrix.python-version }}/bin/activate
-          pytest . --cov=tubular/ --cov-report=html --cov-config=.coveragerc
+        run: uv run --no-sync pytest . --ignore=tests/benchmarks --cov=tubular/ --cov-report=term-missing --cov-report=xml --cov-config=.coveragerc
 
-      - name: Upload coverage pytest html test results to github
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.11' && matrix.resolution == 'highest'
+        uses: codecov/codecov-action@v5
         with:
-          name: coverage-html-pytest-results-${{ matrix.python-version }}-sklearn-${{ matrix.sklearn-version }}
-          path: htmlcov
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+  benchmark:
+    # Gates PRs on speed: runs the PR's benchmarks against the base branch's
+    # code and then the PR's code, on the same runner in the same job, and
+    # fails if any benchmark's min slows down by more than the threshold.
+    if: github.event_name == 'pull_request'
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 20
+    env:
+      # mean/med are quite influenced by noise
+      # when we are testing many transformers we will almost
+      # certainly get noisy failures
+      # instead fail based on min, which will
+      # be harder to trigger
+      BENCHMARK_THRESHOLD: "min:5%"
+      VENV_PYTHON: ${{ github.workspace }}/.venv/bin/python
+      BENCH_STORAGE: file://${{ github.workspace }}/.benchmarks
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Fetch base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --depth=1 origin "$BASE_SHA"
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: pyproject.toml
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install .
+          uv pip install --group benchmark
+
+      - name: Benchmark base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # checkout main
+          git worktree add ../base "$BASE_SHA"
+          # copy latest benchmark tests over
+          cp -r tests/benchmarks ../base/tests/
+          cd ../base
+          # print versions for log
+          PYTHONPATH="$PWD" "$VENV_PYTHON" -c "import tubular; print(tubular.__file__)"
+          # run benchmarks on main and store
+          PYTHONPATH="$PWD" "$VENV_PYTHON" -m pytest tests/benchmarks --benchmark-only \
+            --benchmark-storage="$BENCH_STORAGE" --benchmark-save=base \
+            -p no:cacheprovider
+
+      - name: Benchmark PR and compare to base
+        run: |
+          PYTHONPATH="$PWD" "$VENV_PYTHON" -m pytest tests/benchmarks --benchmark-only \
+            --benchmark-storage="$BENCH_STORAGE" \
+            --benchmark-compare=0001 \
+            --benchmark-compare-fail="$BENCHMARK_THRESHOLD" \
+            --benchmark-columns=min,median,rounds \
+            --benchmark-group-by=fullname \
+            --benchmark-sort=name \
+            -q
+
+  feature_table:
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+
+    steps:
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: 3.11
+          version-file: pyproject.toml
+          enable-cache: true
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install .
+          uv pip install --group feature_table
 
       - name: Update feature table
         run: |
-          source ${{ matrix.python-version }}/bin/activate
-          python utils/feature_table.py
+          uv run utils/feature_table.py
 
       - name: Fail if update feature table produced changes
         run: |
@@ -71,46 +164,42 @@ jobs:
           fi
 
   lint:
-    runs-on: "ubuntu-22.04"
-    strategy:
-      matrix:
-        python-version: ["3.10"]
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
 
     steps:
-        - uses: actions/checkout@v3
-
-        - name: Set up Python ${{ matrix.python-version }}
-          uses: actions/setup-python@v4
+        - uses: actions/checkout@v7
           with:
-            python-version: ${{ matrix.python-version }}
+            persist-credentials: false
+
+        - uses: astral-sh/setup-uv@v10.4.0
+          with:
+            python-version: 3.11
+            version-file: pyproject.toml
+            enable-cache: true
 
         - name: Install linters
-          run: |
-            python -m pip install uv
-            uv venv -p ${{ matrix.python-version }} $HOME/lints
-            source $HOME/lints/bin/activate
-            uv pip install -r requirements-dev.txt
-          
-        - name: Lint with ruff
-          run: |
-            source $HOME/lints/bin/activate
-            ruff --version
-            ruff check --output-format github .
+          run: uv venv && uv pip install --group lint
 
-        - name: Check for typos with codespell
-          run: |
-            source $HOME/lints/bin/activate
-            codespell --version
-            codespell .
+        - name: Ruff
+          run: uv run --no-sync ruff check --output-format github .
 
-        - name: Check for typos with typos
-          run: |
-            source $HOME/lints/bin/activate
-            typos --version
-            typos .
+        - name: Ruff format
+          if: ${{ !cancelled() }}
+          run: uv run --no-sync ruff format --check --diff .
 
-        - name: lint code examples in docs
-          run: |
-            source $HOME/lints/bin/activate
-            prek run blacken-docs --all-files
-            
+        - name: codespell
+          if: ${{ !cancelled() }}
+          run: uv run --no-sync codespell .
+
+        - name: typos
+          if: ${{ !cancelled() }}
+          run: uv run --no-sync typos .
+
+        - name: Lint code examples in docs
+          if: ${{ !cancelled() }}
+          run: uv run --no-sync prek run blacken-docs --all-files
+
+        - name: Check uv.lock is up to date
+          if: ${{ !cancelled() }}
+          run: uv lock --check

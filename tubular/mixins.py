@@ -6,7 +6,6 @@ import warnings
 
 import narwhals as nw
 from beartype import beartype
-from narwhals.dtypes import DType  # noqa: F401 - required for nw.Schema see #455
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
@@ -23,8 +22,8 @@ class CheckNumericMixin:
 
         Returns
         -------
-            str:
-                name of class
+        str
+            Name of class.
 
         """
         return type(self).__name__
@@ -39,21 +38,20 @@ class CheckNumericMixin:
 
         Parameters
         ----------
-        X: DataFrame
+        X : DataFrame
             Data containing columns to check.
-
-        return_native: bool
-            indicates whether to return nw or pd/pl dataframe
+        return_native : bool, default=True
+            Indicates whether to return nw or pd/pl dataframe.
 
         Returns
         -------
-        DataFrame:
-            validated dataframe
+        DataFrame
+            Validated dataframe.
 
         Raises
         ------
-        TypeError:
-            if provided columns are non-numeric
+        TypeError
+            If provided columns are non-numeric.
 
         """
         X = _convert_dataframe_to_narwhals(X)
@@ -66,7 +64,10 @@ class CheckNumericMixin:
         # sort as set ordering can be inconsistent
         non_numeric_columns.sort()
         if len(non_numeric_columns) > 0:
-            msg = f"{self.classname()}: The following columns are not numeric in X; {non_numeric_columns}"
+            msg = (
+                f"{self.classname()}: The following columns are not numeric in X; "
+                f"{non_numeric_columns}"
+            )
             raise TypeError(msg)
 
         return _return_narwhals_or_native_dataframe(X, return_native)
@@ -80,8 +81,8 @@ class WeightColumnMixin:
 
         Returns
         -------
-            str:
-                name of class
+        str
+            Name of class.
 
         """
         return type(self).__name__
@@ -98,8 +99,8 @@ class WeightColumnMixin:
         avoids branches for weights/non-weights.
 
         Function will check:
-        - does 'unit_weights_column' already exist in data? (unlikely but
-        check to be thorough)
+        - does 'unit_weights_column' already exist in data? (unlikely
+        but check to be thorough)
         - if it does not, create unit weight 'unit_weights_column'
         - if it does, then reuse column
         - is it valid for our purposes? i.e. all unit weights
@@ -107,23 +108,23 @@ class WeightColumnMixin:
 
         Parameters
         ----------
-        X: DataFrame
-            pandas, polars, or narwhals df
-
-        return_native: bool
-            controls whether to return nw or pd/pl dataframe
-
-        verbose:
-            controls verbosity
+        X : DataFrame
+            Pandas, polars, or narwhals df.
+        return_native : bool, default=True
+            Controls whether to return nw or pd/pl dataframe.
+        verbose : bool, default=False
+            Controls verbosity.
 
         Returns
         -------
-        DataFrame:
-            DataFrame with added 'unit_weights_column'
+        DataFrame
+            DataFrame with added 'unit_weights_column'.
 
         Raises
         ------
-        TypeError: if unit_weights_column already exists and is non numeric.
+        TypeError
+            If 'unit_weights_column' already exists in `X` and is
+            non-numeric.
 
         """
         X = _convert_dataframe_to_narwhals(X)
@@ -132,13 +133,17 @@ class WeightColumnMixin:
 
         if unit_weights_column in X.collect_schema().names():
             if X.schema[unit_weights_column] not in NumericTypes:
-                error_msg = f"{unit_weights_column} is present in X and non-numeric, transformer logic requires this to be an all 1 value column."
-                raise TypeError(
-                    error_msg,
+                error_msg = (
+                    f"{unit_weights_column} is present in X and non-numeric, "
+                    "transformer logic requires this to be an all 1 value column."
                 )
+                raise TypeError(error_msg)
 
             if verbose:
-                warn_msg = f"column {unit_weights_column} is present in X, transformer logic will assume this column contains all 1 values."
+                warn_msg = (
+                    f"column {unit_weights_column} is present in X, transformer logic "
+                    "will assume this column contains all 1 values."
+                )
                 warnings.warn(warn_msg, stacklevel=2)
 
         else:
@@ -156,25 +161,25 @@ class WeightColumnMixin:
 
         Parameters
         ----------
-        X: DataFrame
-            input data
-        weights_column: str
-            name of weight column
+        X : DataFrame
+            Input data.
+        weights_column : str
+            Name of weight column.
 
         Raises
         ------
-        ValueError:
-            if weights_column is missing from data
-
-        ValueError:
-            if weights_column is non-numeric
+        ValueError
+            If `weights_column` is missing from `X` or is non-numeric.
 
         """
         X = _convert_dataframe_to_narwhals(X)
 
         # check if given weight is in columns
         if weights_column not in X.collect_schema().names():
-            msg = f"{self.classname()}: weight col ({weights_column}) is not present in columns of data"
+            msg = (
+                f"{self.classname()}: weight col ({weights_column}) is not present in "
+                "columns of data"
+            )
             raise ValueError(msg)
 
         # check weight is numeric
@@ -192,21 +197,24 @@ class WeightColumnMixin:
 
         Parameters
         ----------
-        weights_column: str
-            name of weight column
-        verbose: bool
-            control verbosity of method
+        weights_column : str
+            Name of weight column.
+        verbose : bool, default=False
+            Control verbosity of method.
 
         Returns
         -------
-            nw.Expr: expression to be used for filtering down to valid weights rows
+        nw.Expr
+            Expression to be used for filtering down to valid weights
+            rows.
 
         """
         if verbose:
-            warnings.warn(
-                "Weights must be strictly positive, non-null, and finite - rows failing this will be filtered out.",
-                stacklevel=2,
+            msg = (
+                "Weights must be strictly positive, non-null, and finite - rows "
+                "failing this will be filtered out."
             )
+            warnings.warn(msg, stacklevel=2)
 
         expr_ge_0 = nw.col(weights_column) > 0
         expr_not_null = ~nw.col(weights_column).is_null()
