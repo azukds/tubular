@@ -27,7 +27,13 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-7.0.0 (unreleased)
+7.1.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: added extra ruff checks for PRs in CI
+
+7.0.0 (03/12/2026)
 -------------------
 Changed
 ^^^^^^^
