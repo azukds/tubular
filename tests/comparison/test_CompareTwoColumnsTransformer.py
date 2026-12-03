@@ -304,6 +304,11 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
             (ConditionEnum.LESS_THAN, "a", "b", [True]),
             (ConditionEnum.EQUAL_TO, "a", "a", [True]),
             (ConditionEnum.NOT_EQUAL_TO, "a", "a", [False]),
+            # null inputs propagate to a null comparison result
+            (ConditionEnum.GREATER_THAN, None, "b", [None]),
+            (ConditionEnum.LESS_THAN, "a", None, [None]),
+            (ConditionEnum.EQUAL_TO, None, None, [None]),
+            (ConditionEnum.NOT_EQUAL_TO, None, None, [None]),
         ],
     )
     def test_single_row_string_columns(
@@ -334,12 +339,27 @@ class TestCompareTwoColumnsTransformerTransform(GenericTransformTests):
         transformer = u._handle_from_json(transformer, from_json)
         transformed_df = transformer.transform(u._convert_to_lazy(df, lazy))
 
-        expected_data = {
-            "a": [a_value],
-            "b": [b_value],
-            f"a{condition.value}b": expected_result,
-        }
-        expected_df = u.dataframe_init_dispatch(expected_data, library)
+        # in pandas, nulls in the boolean output are nans (with object dtype
+        # when all values are null); in polars, an all-null single row would
+        # otherwise be inferred as Null dtype
+        if library == "pandas":
+            expected_result = [
+                value if not pd.isna(value) else np.nan for value in expected_result
+            ]
+            series_kwargs = (
+                {"dtype": nw.Object} if all(pd.isna(expected_result)) else {}
+            )
+        else:
+            series_kwargs = {"dtype": nw.Boolean}
+        df_nw = nw.from_native(df).clone()
+        expected_df = df_nw.with_columns(
+            nw.new_series(
+                name=f"a{condition.value}b",
+                values=expected_result,
+                backend=library,
+                **series_kwargs,
+            )
+        ).to_native()
 
         u.assert_frame_equal_dispatch(
             u._collect_frame(transformed_df, lazy),
