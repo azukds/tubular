@@ -34,6 +34,8 @@ Changed
 - feat: added type specific mapping transformers MapStringColumnsTransformer,
 MapIntegerColumnsTransformer, MapFloatColumnsTransformer, MapBooleanColumnsTransformer,
 MapCategoricalColumnsTransformer. MappingTransformer is retained for backwards compatibility
+- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
+instead of bool
 
 6.2.0 (27/11/2026)
 -------------------

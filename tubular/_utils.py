@@ -182,7 +182,7 @@ def _assess_pandas_object_column(pandas_df: pd.DataFrame, col: str) -> tuple[str
         polars_col_type = "Unknown"
 
     # check if all non-null values are bool
-    elif sum(isinstance(value, bool) for value in pandas_df[col] if value):
+    elif sum(isinstance(value, bool) for value in pandas_df[col] if not pd.isna(value)):
         pandas_col_type = "bool"
         polars_col_type = "Boolean"
 
