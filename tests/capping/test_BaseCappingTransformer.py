@@ -826,3 +826,67 @@ class TestWeightedQuantile:
         assert actual_rounded_1_dp == expected_quantiles, (
             "unexpected weighted quantiles calculated"
         )
+
+    @pytest.mark.parametrize("lazy", [False, True])
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_float32_weights_match_float64_across_backends(self, library, lazy):
+        """Test float32 weights do not lose cumulative-sum precision vs float64."""
+        if library == "pandas" and lazy:
+            return
+
+        x = BaseCappingTransformer(capping_values={"a": [2, 10]})
+        values = np.concatenate([[0.0], np.full(1000, 10.0), np.full(1000, 20.0)])
+        weights_f32 = np.concatenate([[1e7], np.full(2000, 0.5)]).astype(np.float32)
+        weights_f64 = weights_f32.astype(np.float64)
+
+        df_f32 = _convert_to_lazy(
+            dataframe_init_dispatch({"values": values, "weight": weights_f32}, library),
+            lazy,
+        )
+        df_f64 = _convert_to_lazy(
+            dataframe_init_dispatch({"values": values, "weight": weights_f64}, library),
+            lazy,
+        )
+
+        quantiles = [0.001, 0.99995]
+        actual_f32 = x.weighted_quantile(
+            df_f32, quantiles, values_column="values", weights_column="weight"
+        )
+        expected_f64 = x.weighted_quantile(
+            df_f64, quantiles, values_column="values", weights_column="weight"
+        )
+
+        assert actual_f32 == pytest.approx(expected_f64)
+        assert actual_f32 == pytest.approx([0.0, 10.0])
+
+    @pytest.mark.parametrize("weight_dtype", [np.float32, np.float64])
+    def test_tied_values_order_invariant_across_backends(self, weight_dtype):
+        """Test tied values with differing weights are invariant to row order and backend."""
+        x = BaseCappingTransformer(capping_values={"a": [2, 10]})
+        values = [10.0, 20.0, 20.0, 30.0]
+        weights_orig = np.array([5.0, 1.0, 4.0, 2.0], dtype=weight_dtype)
+        weights_swapped = np.array([5.0, 4.0, 1.0, 2.0], dtype=weight_dtype)
+        quantiles = [0.1, 0.55]
+
+        results = []
+        for weights in (weights_orig, weights_swapped):
+            for library, lazy in [
+                ("pandas", False),
+                ("polars", False),
+                ("polars", True),
+            ]:
+                df = _convert_to_lazy(
+                    dataframe_init_dispatch(
+                        {"values": values, "weight": weights}, library
+                    ),
+                    lazy,
+                )
+                results.append(
+                    x.weighted_quantile(
+                        df, quantiles, values_column="values", weights_column="weight"
+                    )
+                )
+
+        reference = results[0]
+        for res in results[1:]:
+            assert res == pytest.approx(reference)
