@@ -1,0 +1,24 @@
+# extra checks to just run in CI for PRs, rather than locally on every commit
+name: Ruff PR checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff-pr-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Check TODO / FIXME / commented-out code
+        run: ruff check --select TD,FIX,ERA --output-format=github .

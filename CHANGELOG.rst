@@ -27,7 +27,7 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-6.3.0 (unreleased)
+7.1.0 (unreleased)
 -------------------
 Changed
 ^^^^^^^
@@ -37,10 +37,41 @@ MapCategoricalColumnsTransformer. MappingTransformer is retained for backwards c
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
 instead of bool
 
+7.1.0 (04/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: added extra ruff checks for PRs in CI
+- feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
+
+7.0.0 (03/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: split GroupRareLevelsTransformer into type specific GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer, built on new BaseGroupRareLevelsTransformer with `get_transform_exprs` methods
+- chore: deprecated GroupRareLevelsTransformer
+- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return
+categorical type columns, as returning Enums was broken for unseen levels, and these are hard
+to handle in the new function based setup.
+- feat: added benchmark speed tests for the imputers file
+- feat: added benchmark speed tests for the aggregations file
+- feat: added benchmark speed tests for the capping file
+- fix: get_transform_exprs now always returns a list of expressions (CompareTwoColumnsTransformer, DateDifferenceTransformer, BetweenDatesTransformer, DifferenceTransformer, RatioTransformer)
+- feat: added benchmark speed tests for the comparison file
+- feat: added benchmark speed tests for the numeric file
+- chore: enabled e501 ruff rule for mixins.py and _utils.py
+- chore: enabled e501 ruff rule for dates.py
+- feat: added benchmark speed tests for the misc file
+- feat: added benchmark speed tests for the nominal file
+- feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
+- chore: deprecated OneDKmeansTransformer
+- chore: enabled e501 ruff rule for nominal.py
+
 6.2.0 (27/11/2026)
 -------------------
 Changed
 ^^^^^^^
+- bug: match fitted mean response mappings to the configured output precision (`#805 <https://github.com/azukds/tubular/pull/805>`_)
 - feat: setup codecov in CI and readme
 - feat: added blocking CI check for changelog edits on PRs
 - chore: enabled E501 ruff rule on numeric.py and strings.py

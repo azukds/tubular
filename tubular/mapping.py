@@ -934,6 +934,8 @@ class BaseMappingTransformMixin(BaseTransformer):
 
     jsonable = False
 
+    deprecated = True
+
     @beartype
     def transform(
         self,
@@ -1124,6 +1126,8 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     FITS = False
 
     jsonable = True
+
+    deprecated = True
 
     @beartype
     def transform(
