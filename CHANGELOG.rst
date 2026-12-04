@@ -31,6 +31,7 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
 
 7.0.0 (03/12/2026)
@@ -52,6 +53,7 @@ to handle in the new function based setup.
 - chore: enabled e501 ruff rule for dates.py
 - feat: added benchmark speed tests for the misc file
 - feat: added benchmark speed tests for the nominal file
+- feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
 - chore: deprecated OneDKmeansTransformer
 - chore: enabled e501 ruff rule for nominal.py
 
