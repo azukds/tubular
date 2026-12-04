@@ -52,7 +52,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
         "library",
         ["pandas", "polars"],
     )
-    def test_expected_output(
+    def test_expected_output(  # noqa: PLR0912
         self,
         library,
         lazy,
@@ -163,10 +163,11 @@ class TestTransform(BaseMappingTransformerTransformTests):
             float_cols = [
                 col for col in return_dtypes if return_dtypes[col] == "Float64"
             ]
-            string_cat_cols = [
-                col
-                for col in return_dtypes
-                if return_dtypes[col] in {"String", "Categorical"}
+            cat_cols = [
+                col for col in return_dtypes if return_dtypes[col] == "Categorical"
+            ]
+            string_cols = [
+                col for col in return_dtypes if return_dtypes[col] == "String"
             ]
             bool_cols = [
                 col for col in return_dtypes if return_dtypes[col] == "Boolean"
@@ -176,7 +177,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
                 expected[col] = expected[col].astype("Int64")
             for col in float_cols:
                 expected[col] = expected[col].astype("Float64")
-            for col in string_cat_cols:
+            for col in string_cols + cat_cols:
                 # in this case, one bool value is unmapped and cast to str
                 # at the end, which seems to effect the output type
                 # so that it is numpy rather than pyarrow
@@ -184,7 +185,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
                     expected[col] = expected[col].astype("string")
             for col in bool_cols:
                 expected[col] = expected[col].convert_dtypes()
-        print(expected["j"])
+
         expected = nw.from_native(expected)
 
         for col, value in return_dtypes.items():
@@ -205,6 +206,31 @@ class TestTransform(BaseMappingTransformerTransformTests):
         df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
         assert_frame_equal_dispatch(expected, _collect_frame(df_transformed, lazy=lazy))
+
+        # also check single rows
+        df = nw.from_native(df)
+        expected = nw.from_native(expected)
+        for i in range(len(df)):
+            df_transformed_row = transformer.transform(
+                _convert_to_lazy(df[[i]].to_native(), lazy=lazy)
+            )
+            df_expected_row = expected[[i]].to_native()
+
+            if library == "pandas":
+                # in these cases, j is fully mapped
+                # so has normal type behaviour
+                if i in {0, 2}:
+                    df_expected_row["j"] = df_expected_row["j"].astype("string")
+
+                # pandas categorical type has info on values, so
+                # update single row categorical types to forget unseen values
+                for col in cat_cols:
+                    df_expected_row[col] = df_transformed_row[col].astype("category")
+
+            assert_frame_equal_dispatch(
+                _collect_frame(df_transformed_row, lazy=lazy),
+                df_expected_row,
+            )
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])

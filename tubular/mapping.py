@@ -410,7 +410,7 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
 
         """
         mapping_function = MAPPING_TYPE_REGISTRY[self.column_type][1]
-        return (
+        return [
             *mapping_function(
                 cols=self.columns,
                 mappings=self.mappings,
@@ -418,8 +418,8 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
                 return_dtypes=self.return_dtypes,
                 # warnings are not needed, as classes guard against bad types
                 verbose=False,
-            ),
-        )
+            )
+        ]
 
     @beartype
     def transform(
