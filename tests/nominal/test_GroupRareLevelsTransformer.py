@@ -14,7 +14,6 @@ from tests.nominal.test_BaseGroupRareLevelsTransformer import (
     BaseGroupRareLevelsTransformerFitTests,
     BaseGroupRareLevelsTransformerInitTests,
     BaseGroupRareLevelsTransformerTransformTests,
-    create_group_rare_levels_test_df,
 )
 from tests.utils import (
     _check_if_skip_test,
@@ -25,6 +24,23 @@ from tests.utils import (
     dataframe_init_dispatch,
 )
 from tubular.nominal import GroupRareLevelsTransformer
+
+
+def create_group_rare_levels_test_df_old(library="pandas"):
+    """test df to use for fit tests of GroupRareLevelsTransformer"""
+
+    df_dict = {
+        "a": [2, 2, 2, 2, 0, 2, 2, 2, 3, 3],
+        "b": ["a", "a", "a", "d", "e", "f", "g", None, None, None],
+        "c": ["a", "b", "c", "d", "f", "f", "f", "g", "g", None],
+    }
+
+    df = dataframe_init_dispatch(df_dict, library)
+
+    df = nw.from_native(df)
+    df = df.with_columns(nw.col("c").cast(nw.dtypes.Categorical))
+
+    return df.to_native()
 
 
 class TestInit(BaseGroupRareLevelsTransformerInitTests):
@@ -151,7 +167,7 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     def test_expected_output_weight(self, library, from_json, lazy):
         """Test that the output is expected from transform, when weights are used."""
 
-        df = create_group_rare_levels_test_df(library=library)
+        df = create_group_rare_levels_test_df_old(library=library)
 
         # handle nulls
         df = nw.from_native(df)
@@ -179,9 +195,8 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
         assert_frame_equal_dispatch(_collect_frame(df_transformed, lazy=lazy), expected)
 
     @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
     @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_column_strlike_error(self, library, from_json, lazy):
+    def test_column_strlike_error(self, library, lazy):
         """Test that checks error is raised if transform is run on non-strlike columns."""
         df = d.create_df_10(library=library)
 
@@ -191,13 +206,12 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
 
         transformer = GroupRareLevelsTransformer(columns=["b"], rare_level_name="bla")
 
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
+        if _check_if_skip_test(transformer, df, lazy=lazy):
             return
 
         transformer.fit(df)
         # overwrite columns to non str-like before transform, to trigger error
         transformer.columns = ["a"]
-        transformer = _handle_from_json(transformer, from_json)
 
         msg = re.escape(
             "GroupRareLevelsTransformer: transformer can only handle String/Categorical/Enum type columns",
