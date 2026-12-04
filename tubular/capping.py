@@ -879,7 +879,7 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     >>> # transformer can also be dumped to json and reinitialised
 
     >>> json_dump = transformer.to_json()
-    >>> json_dump  # doctest: NORMALIZE_WHITESPACE
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
     {'tubular_version': ...,
      'classname': 'OutOfRangeNullTransformer',
      'init': {'copy': False,
