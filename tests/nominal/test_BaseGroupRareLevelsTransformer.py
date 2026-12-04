@@ -621,7 +621,7 @@ class BaseGroupRareLevelsTransformerTransformTests(GenericNominalTransformTests)
         )
         # keep as categorical type
         if cat:
-            categories = df["b"].unique()
+            categories = _collect_frame(df, lazy=lazy)["b"].unique()
             df = df.with_columns(
                 nw.col("b").cast(
                     nw.Enum(categories=categories)

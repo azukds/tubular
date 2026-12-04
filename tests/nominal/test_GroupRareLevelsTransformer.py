@@ -14,7 +14,6 @@ from tests.nominal.test_BaseGroupRareLevelsTransformer import (
     BaseGroupRareLevelsTransformerFitTests,
     BaseGroupRareLevelsTransformerInitTests,
     BaseGroupRareLevelsTransformerTransformTests,
-    create_group_rare_levels_test_df,
 )
 from tests.utils import (
     _check_if_skip_test,
@@ -25,6 +24,23 @@ from tests.utils import (
     dataframe_init_dispatch,
 )
 from tubular.nominal import GroupRareLevelsTransformer
+
+
+def create_group_rare_levels_test_df_old(library="pandas"):
+    """test df to use for fit tests of GroupRareLevelsTransformer"""
+
+    df_dict = {
+        "a": [2, 2, 2, 2, 0, 2, 2, 2, 3, 3],
+        "b": ["a", "a", "a", "d", "e", "f", "g", None, None, None],
+        "c": ["a", "b", "c", "d", "f", "f", "f", "g", "g", None],
+    }
+
+    df = dataframe_init_dispatch(df_dict, library)
+
+    df = nw.from_native(df)
+    df = df.with_columns(nw.col("c").cast(nw.dtypes.Categorical))
+
+    return df.to_native()
 
 
 class TestInit(BaseGroupRareLevelsTransformerInitTests):
@@ -151,7 +167,7 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     def test_expected_output_weight(self, library, from_json, lazy):
         """Test that the output is expected from transform, when weights are used."""
 
-        df = create_group_rare_levels_test_df(library=library)
+        df = create_group_rare_levels_test_df_old(library=library)
 
         # handle nulls
         df = nw.from_native(df)
