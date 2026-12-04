@@ -69,20 +69,6 @@ class TestFit(BaseGroupRareLevelsTransformerFitTests):
 class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     """Tests for GroupRareStringLevelsTransformer.transform()."""
 
-    def expected_df_1(self, library="pandas"):
-        """Expected output for test_expected_output_no_weight."""
-
-        df = d.create_df_5(library=library)
-
-        df = nw.from_native(df)
-        return df.with_columns(
-            nw.new_series(
-                name="b",
-                values=["a", "a", "a", "rare", "rare", "rare", "rare", "a", "a", "a"],
-                backend=library,
-            )
-        ).to_native()
-
     def expected_df_2(self, library="pandas"):
         """Expected output for test_expected_output_weight."""
 
@@ -119,39 +105,6 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "GroupRareStringLevelsTransformer"
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_expected_output_no_weight(self, library, from_json, lazy):
-        """Test that the output is expected from transform."""
-        df = d.create_df_5(library=library)
-
-        # first handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.col("b").fill_null("a"),
-        ).to_native()
-
-        expected = self.expected_df_1(library=library)
-
-        transformer = GroupRareStringLevelsTransformer(
-            columns=["b"], cut_off_percent=0.2
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        # set the mappging dict directly rather than fitting x on df so test works with decorators
-        transformer.non_rare_levels = {"b": ["a"]}
-        transformer.rare_levels_record = {}
-        transformer.training_data_levels = {}
-        transformer = _handle_from_json(transformer, from_json)
-        df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-        assert_frame_equal_dispatch(
-            _collect_frame(df_transformed, lazy=lazy), expected, check_categorical=False
-        )
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])

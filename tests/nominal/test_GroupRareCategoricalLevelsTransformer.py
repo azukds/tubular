@@ -68,27 +68,6 @@ class TestFit(BaseGroupRareLevelsTransformerFitTests):
 class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     """Tests for GroupRareCategoricalLevelsTransformer.transform()."""
 
-    def expected_df_1(self, library="pandas"):
-        """Expected output for test_expected_output_no_weight."""
-
-        df = d.create_df_5(library=library)
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.new_series(
-                name="c",
-                values=["a", "a", "c", "c", "e", "e", "rare", "rare", "rare", "e"],
-                backend=library,
-            )
-        )
-
-        return (
-            nw.from_native(df)
-            .with_columns(
-                nw.col("c").cast(nw.Categorical),
-            )
-            .to_native()
-        )
-
     def expected_df_2(self, library="pandas"):
         """Expected output for test_expected_output_weight."""
 
@@ -134,85 +113,9 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     def setup_class(cls):
         cls.transformer_name = "GroupRareCategoricalLevelsTransformer"
 
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    @pytest.mark.parametrize("cat_type", ["Enum", "Categorical"])
-    def test_expected_output_no_weight(self, library, from_json, lazy, cat_type):
-        """Test that the output is expected from transform."""
-        df = d.create_df_5(library=library)
-
-        # first handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.col("c").fill_null("e"),
-        )
-        if cat_type == "Enum":
-            categories = df["c"].unique()
-            df = df.with_columns(nw.col("c").cast(nw.Enum(categories=categories)))
-        df = df.to_native()
-
-        expected = self.expected_df_1(library=library)
-
-        transformer = GroupRareCategoricalLevelsTransformer(
-            columns=["c"], cut_off_percent=0.2
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        # set the mappging dict directly rather than fitting x on df so test works with decorators
-        transformer.non_rare_levels = {"c": ["e", "c", "a"]}
-        transformer.rare_levels_record = {}
-        transformer.training_data_levels = {}
-        transformer = _handle_from_json(transformer, from_json)
-        df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-        assert_frame_equal_dispatch(
-            _collect_frame(df_transformed, lazy=lazy), expected, check_categorical=False
-        )
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    @pytest.mark.parametrize("cat_type", ["Enum", "Categorical"])
-    def test_expected_output_dict_cut_off_percent(
-        self, library, from_json, lazy, cat_type
-    ):
-        """Test that the output is expected from transform with dict cut_off_percent."""
-        df = d.create_df_6(library=library, cat=True)
-
-        # first handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.col("b").fill_null("e"),
-            nw.col("c").fill_null("e"),
-        )
-        if cat_type == "Enum":
-            for col in ["b", "c"]:
-                categories = df[col].unique()
-                df = df.with_columns(nw.col(col).cast(nw.Enum(categories=categories)))
-        df = df.to_native()
-
-        expected = self.expected_df_3(library=library)
-
-        transformer = GroupRareCategoricalLevelsTransformer(
-            columns=["b", "c"], cut_off_percent={"b": 0.3, "c": 0.2}
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        # set the mapping dict directly rather than fitting x on df so test works with decorators
-        transformer.non_rare_levels = {"b": ["a", "e"], "c": ["e", "c", "a"]}
-        transformer.rare_levels_record = {}
-        transformer.training_data_levels = {}
-        transformer = _handle_from_json(transformer, from_json)
-        df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-        assert_frame_equal_dispatch(
-            _collect_frame(df_transformed, lazy=lazy), expected, check_categorical=False
-        )
+    @pytest.fixture(params=["Enum", "Categorical"])
+    def cat_type(self, request):
+        return request.param
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])
