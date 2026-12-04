@@ -180,7 +180,7 @@ def create_df_7(library="pandas"):
     return df.to_native()
 
 
-def create_df_8(library="pandas"):
+def create_df_8(library="pandas", cat: bool = False):
     """Create simple DataFrame to use in other tests."""
 
     df_dict = {
@@ -194,6 +194,8 @@ def create_df_8(library="pandas"):
     df = nw.from_native(df)
 
     df = df.with_columns(nw.col("c").cast(nw.dtypes.Categorical))
+    if cat:
+        df = df.with_columns(nw.col("b").cast(nw.dtypes.Categorical))
 
     return df.to_native()
 

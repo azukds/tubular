@@ -1,5 +1,3 @@
-import re
-
 import narwhals as nw
 import polars as pl
 import pytest
@@ -13,14 +11,12 @@ from tests.nominal.test_BaseGroupRareLevelsTransformer import (
     BaseGroupRareLevelsTransformerFitTests,
     BaseGroupRareLevelsTransformerInitTests,
     BaseGroupRareLevelsTransformerTransformTests,
-    create_group_rare_levels_test_df,
 )
 from tests.utils import (
     _check_if_skip_test,
     _collect_frame,
     _convert_to_lazy,
     _handle_from_json,
-    assert_frame_equal_dispatch,
     dataframe_init_dispatch,
 )
 from tubular.nominal import GroupRareCategoricalLevelsTransformer
@@ -41,73 +37,9 @@ class TestFit(BaseGroupRareLevelsTransformerFitTests):
     def setup_class(cls):
         cls.transformer_name = "GroupRareCategoricalLevelsTransformer"
 
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    @pytest.mark.parametrize("col", ["a", "c"])
-    def test_column_strlike_error(self, col, library, lazy, uninitialized_transformers):
-        """Test that checks error is raised if transform is run on non-strlike columns."""
-        df = d.create_df_10(library=library)
-
-        transformer = uninitialized_transformers[self.transformer_name](
-            columns=[col], rare_level_name="bla"
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy):
-            return
-
-        schema = "{'a': Float64}" if col == "a" else "{'c': Int64}"
-
-        msg = rf"{self.transformer_name}: transformer can only handle Categorical/Enum type columns but got columns with types {schema}"
-        with pytest.raises(
-            TypeError,
-            match=msg,
-        ):
-            transformer.fit(_convert_to_lazy(df, lazy=lazy))
-
 
 class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     """Tests for GroupRareCategoricalLevelsTransformer.transform()."""
-
-    def expected_df_2(self, library="pandas"):
-        """Expected output for test_expected_output_weight."""
-
-        df_dict = {
-            "a": [2, 2, 2, 2, 0, 2, 2, 2, 3, 3],
-            "b": ["a", "a", "a", "rare", "rare", "rare", "rare", "a", "a", "a"],
-            "c": ["a", "b", "c", "d", "f", "f", "f", "g", "g", None],
-        }
-
-        df = dataframe_init_dispatch(dataframe_dict=df_dict, library=library)
-
-        df = nw.from_native(df)
-
-        return df.with_columns(
-            nw.col("c").cast(nw.Categorical), nw.col("b").cast(nw.Categorical)
-        ).to_native()
-
-    def expected_df_3(self, library="pandas"):
-        """Expected output for test_expected_output_dict_cut_off_percent."""
-
-        df = d.create_df_6(library=library, cat=True)
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.new_series(
-                name="b",
-                values=["a", "a", "a", "rare", "e", "rare", "rare", "rare", "e", "e"],
-                backend=library,
-            ),
-            nw.new_series(
-                name="c",
-                values=["a", "a", "c", "c", "e", "e", "rare", "rare", "rare", "e"],
-                backend=library,
-            ),
-        )
-
-        return (
-            nw.from_native(df)
-            .with_columns(nw.col(["b", "c"]).cast(nw.Categorical))
-            .to_native()
-        )
 
     @classmethod
     def setup_class(cls):
@@ -116,137 +48,6 @@ class TestTransform(BaseGroupRareLevelsTransformerTransformTests):
     @pytest.fixture(params=["Enum", "Categorical"])
     def cat_type(self, request):
         return request.param
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    @pytest.mark.parametrize("cat_type", ["Enum", "Categorical"])
-    def test_expected_output_weight(self, library, from_json, lazy, cat_type):
-        """Test that the output is expected from transform, when weights are used."""
-
-        df = create_group_rare_levels_test_df(library=library)
-        column = "b"
-        # handle nulls
-        df = nw.from_native(df)
-        df = df.with_columns(nw.col(column).fill_null("a").cast(nw.Categorical))
-
-        if cat_type == "Enum":
-            categories = df[column].unique()
-            df = df.with_columns(nw.col(column).cast(nw.Enum(categories=categories)))
-        df = df.to_native()
-
-        expected = self.expected_df_2(library=library)
-
-        transformer = GroupRareCategoricalLevelsTransformer(
-            columns=[column],
-            cut_off_percent=0.3,
-            weights_column="a",
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        # set the mapping dict directly rather than fitting x on df so test works with decorators
-        transformer.non_rare_levels = {column: ["a"]}
-        transformer.rare_levels_record = {}
-        transformer.training_data_levels = {}
-        transformer = _handle_from_json(transformer, from_json)
-        df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-        assert_frame_equal_dispatch(_collect_frame(df_transformed, lazy=lazy), expected)
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    def test_column_cat_enum_error(self, library, lazy):
-        """Test that checks error is raised if transform is run on non-cat/enum columns."""
-        df = d.create_df_10(library=library)
-        fit_column = "b"
-        # get column into suitable format
-        df = nw.from_native(df)
-        df = df.with_columns(
-            nw.col(fit_column).fill_null("a").cast(nw.Categorical)
-        ).to_native()
-
-        transformer = GroupRareCategoricalLevelsTransformer(
-            columns=[fit_column], rare_level_name="bla"
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy):
-            return
-
-        transformer.fit(df)
-        # overwrite columns to non str-like before transform, to trigger error
-        transformer.columns = ["a"]
-
-        msg = re.escape(
-            "GroupRareCategoricalLevelsTransformer: transformer can only handle Categorical/Enum type columns but got columns with types {'a': Float64}",
-        )
-        with pytest.raises(
-            TypeError,
-            match=msg,
-        ):
-            transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-    @pytest.mark.parametrize("lazy", [True, False])
-    @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
-    @pytest.mark.parametrize("cat_type", ["Enum", "Categorical"])
-    def test_expected_output_unseen_levels_not_encoded(
-        self, library, from_json, lazy, cat_type
-    ):
-        """Test that unseen levels are not encoded when unseen_levels_to_rare is false"""
-
-        df = d.create_df_8(library=library)
-        df = nw.from_native(df)
-        column = "b"
-        # convert b to categorical type to test this transformer
-        categories = df[column].unique()
-        df = df.with_columns(
-            nw.col(column).cast(
-                nw.Enum(categories=categories) if cat_type == "Enum" else nw.Categorical
-            )
-        )
-
-        df = df.to_native()
-
-        expected = ["w", "w", "rare", "rare", "unseen_level"]
-
-        transformer = GroupRareCategoricalLevelsTransformer(
-            columns=[column],
-            cut_off_percent=0.3,
-            unseen_levels_to_rare=False,
-        )
-
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
-            return
-
-        transformer.fit(df)
-        transformer = _handle_from_json(transformer, from_json)
-
-        df = nw.from_native(df)
-        native_backend = nw.get_native_namespace(df)
-        df = df.with_columns(
-            nw.new_series(
-                name=column,
-                values=["w", "w", "z", "y", "unseen_level"],
-                backend=native_backend,
-            ),
-        )
-        # keep as categorical type
-        categories = df[column].unique()
-        df = df.with_columns(
-            nw.col(column).cast(
-                nw.Enum(categories=categories) if cat_type == "Enum" else nw.Categorical
-            )
-        ).to_native()
-
-        df_transformed = transformer.transform(_convert_to_lazy(df, lazy=lazy))
-
-        actual = list(_collect_frame(df_transformed, lazy=lazy)[column])
-
-        assert actual == expected, (
-            f"unseen level handling not working as expected, expected {expected} but got {actual}"
-        )
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", ["True", "False"])
