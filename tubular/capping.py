@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import warnings
+from typing import Literal
 
 import narwhals as nw
 import numpy as np
@@ -30,41 +31,40 @@ from tubular.types import DataFrame, FloatTypeAnnotated, LazyFrame, Number, Seri
 
 @register
 class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
-    """Base class for capping transformers, contains functionality shared across capping transformer classes.
+    """Base class for capping transformers.
+
+    Contains functionality shared across capping transformer classes.
 
     Attributes
     ----------
-    capping_values : dict[str, CappingValues] or None
+    capping_values : dict of {str: CappingValues} or None
         Capping values to apply to each column, capping_values argument.
-
-    quantiles : dict[str, CappingValues] or None
-        Quantiles to set capping values at from input data. Will be empty after init, values
-        populated when fit is run.
-
-    quantile_capping_values : dict[str, CappingValues] or None
-        Capping values learned from quantiles (if provided) to apply to each column.
-
+    quantiles : dict of {str, CappingValues} or None
+        Quantiles to set capping values at from input data. Will be
+        empty after init, values populated when fit is run.
+    quantile_capping_values : dict of {str: CappingValues} or None
+        Capping values learned from quantiles (if provided) to apply to
+        each column.
     weights_column : str or None
         weights_column argument.
-
-    _replacement_values : dict[str, CappingValues]
-        Replacement values when capping is applied. Will be a copy of capping_values.
-
-    built_from_json: bool
-    indicates if transformer was reconstructed from json, which limits it's supported
-    functionality to .transform
-
+    _replacement_values : dict of {str: CappingValues}
+        Replacement values when capping is applied. Will be a copy of
+        capping_values.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -88,34 +88,46 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
 
         Parameters
         ----------
-        capping_values : dict[str, CappingValues] or None, default = None
-            Dictionary of capping values to apply to each column. The keys in the dict should be the
-            column names and each item in the dict should be a list of length 2. Items in the lists
-            should be ints or floats or None. The first item in the list is the minimum capping value
-            and the second item in the list is the maximum capping value. If None is supplied for
-            either value then that capping will not take place for that particular column. Both items
-            in the lists cannot be None. Either one of capping_values or quantiles must be supplied.
-
-        quantiles : dict[str, CappingValues] or None, default = None
-            Dictionary of quantiles in the range [0, 1] to set capping values at for each column.
-            The keys in the dict should be the column names and each item in the dict should be a
-            list of length 2. Items in the lists should be ints or floats or None. The first item in the
-            list is the lower quantile and the second item is the upper quantile to set the capping
-            value from. The fit method calculates the values quantile from the input data X. If None is
-            supplied for either value then that capping will not take place for that particular column.
-            Both items in the lists cannot be None. Either one of capping_values or quantiles must be
+        capping_values : dict of {str: CappingValues}, optional
+            Dictionary of capping values to apply to each column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the minimum capping value and
+            the second item in the list is the maximum capping value.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
             supplied.
-
-        weights_column : str or None, default = None
-            Optional weights column argument that can be used in combination with quantiles. Not used
-            if capping_values is supplied. Allows weighted quantiles to be calculated.
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        quantiles : dict of {str: CappingValues}, optional
+            Dictionary of quantiles in the range [0, 1] to set capping
+            values at for each column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the lower quantile and the
+            second item is the upper quantile to set the capping value
+            from.
+            The fit method calculates the values quantile from the input
+            data X.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
+            supplied.
+        weights_column : str, optional
+            Optional weights column argument that can be used in
+            combination with `quantiles`. Not used if `capping_values`
+            is supplied. Allows weighted quantiles to be calculated.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         Raises
         ------
-        ValueError: if capping values/quantiles passed are invalid
+        ValueError
+            If capping values/quantiles passed are invalid.
 
         Examples
         --------
@@ -129,11 +141,18 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
 
         """
         if capping_values is None and quantiles is None:
-            msg = f"{self.classname()}: both capping_values and quantiles are None, either supply capping values in the capping_values argument or supply quantiles that can be learnt in the fit method"
+            msg = (
+                f"{self.classname()}: both capping_values and quantiles are None, "
+                "either supply capping values in the capping_values argument or supply "
+                "quantiles that can be learnt in the fit method"
+            )
             raise ValueError(msg)
 
         if capping_values is not None and quantiles is not None:
-            msg = f"{self.classname()}: both capping_values and quantiles are not None, supply one or the other"
+            msg = (
+                f"{self.classname()}: both capping_values and quantiles are not None, "
+                "supply one or the other"
+            )
             raise ValueError(msg)
 
         if capping_values is not None:
@@ -149,7 +168,10 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
                     if (quantile_value is not None) and (
                         quantile_value < 0 or quantile_value > 1
                     ):
-                        msg = f"{self.classname()}: quantile values must be in the range [0, 1] but got {quantile_value} for key {k}"
+                        msg = (
+                            f"{self.classname()}: quantile values must be in the range "
+                            f"[0, 1] but got {quantile_value} for key {k}"
+                        )
                         raise ValueError(msg)
 
             super().__init__(columns=list(quantiles.keys()), **kwargs)
@@ -165,21 +187,21 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
     def check_capping_values_dict(
         self,
         capping_values_dict: dict[str, CappingValues],
-        dict_name: str,
+        dict_name: Literal["capping_values", "quantiles"],
     ) -> None:
         """Check passed dictionary.
 
         Parameters
         ----------
-        capping_values_dict: dict[str, float]
-            dict of form {column_name: [lower_cap, upper_cap]}
-
-        dict_name: str
-            'capping_values' or 'quantiles'
+        capping_values_dict : dict of {str: float}
+            Dict of form {column_name: [lower_cap, upper_cap]}.
+        dict_name : {"capping_values", "quantiles"}
+            'capping_values' or 'quantiles'.
 
         Raises
         ------
-        ValueError: if capping values are invalid, e.g. lower_cap>upper_cap
+        ValueError
+            If capping values are invalid, e.g. lower_cap>upper_cap.
 
         Examples
         --------
@@ -188,7 +210,9 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
         ...     capping_values={"a": [10, 20], "b": [1, 3]},
         ... )
 
-        >>> transformer.check_capping_values_dict(transformer.capping_values, "capping_values")
+        >>> transformer.check_capping_values_dict(
+        ...     transformer.capping_values, "capping_values"
+        ... )
 
         ```
 
@@ -198,13 +222,19 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
                 if (cap_value is not None) and (
                     np.isnan(cap_value) or np.isinf(cap_value)
                 ):
-                    msg = f"{self.classname()}: item in {dict_name} lists contains numpy NaN or Inf values"
+                    msg = (
+                        f"{self.classname()}: item in {dict_name} lists contains numpy "
+                        "NaN or Inf values"
+                    )
                     raise ValueError(msg)
 
             if all(cap_value is not None for cap_value in cap_values) and (
                 cap_values[0] >= cap_values[1]
             ):
-                msg = f"{self.classname()}: lower value is greater than or equal to upper value for key {k}"
+                msg = (
+                    f"{self.classname()}: lower value is greater than or equal to "
+                    f"upper value for key {k}"
+                )
                 raise ValueError(msg)
 
             if all(cap_value is None for cap_value in cap_values):
@@ -214,11 +244,14 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
     def _check_for_failed_fit(self) -> None:
         """Check if fit failed to find needed attrs.
 
-        This is detected by checking self.quantile_capping_values are None where values were expected.
+        This is detected by checking self.quantile_capping_values are
+        None where values were expected.
 
         Raises
         ------
-        ValueError: if quantile_capping_values have fit as None where values were expected
+        ValueError
+            If quantile_capping_values have fit as None where values
+            were expected.
 
         """
         failed_columns = []
@@ -230,7 +263,11 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
                     break
 
         if failed_columns:
-            msg = f"fit has failed for columns {failed_columns}, it is possible that all rows are invalid - check for null/negative weights, all null columns, or other invalid conditions listed in the docstring"
+            msg = (
+                f"fit has failed for columns {failed_columns}, it is possible that all "
+                "rows are invalid - check for null/negative weights, all null columns, "
+                "or other invalid conditions listed in the docstring"
+            )
             raise ValueError(msg)
 
     @block_from_json
@@ -240,21 +277,22 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
     ) -> BaseCappingTransformer:
         """Learn capping values from input data X.
 
-        Calculates the quantiles to cap at given the quantiles dictionary supplied
-        when initialising the transformer. Saves learnt values in the
-        quantile_capping_values and replacement_values attributes.
+        Calculates the quantiles to cap at given the quantiles
+        dictionary supplied when initialising the transformer. Saves
+        learnt values in the quantile_capping_values and
+        replacement_values attributes.
 
         Parameters
         ----------
         X : DataFrame
             A dataframe with required columns to be capped.
-
-        y : Series or LazyFrame or None. Defaults to None
+        y : Series or LazyFrame, optional
             Required for pipeline.
 
         Returns
         -------
-            BaseCappingTransformer: fitted instance of class
+        BaseCappingTransformer
+            Fitted instance of class.
 
         Examples
         --------
@@ -265,7 +303,11 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
         ...     quantiles={"a": [0.01, 0.99], "b": [0.05, 0.95]},
         ... )
 
-        >>> test_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+        >>> test_df = pl.DataFrame({
+        ...     "a": [1, 15, 18, 25],
+        ...     "b": [6, 2, 7, 1],
+        ...     "c": [1, 2, 3, 4]
+        ... })
         >>> test_target = pl.Series(name="target", values=[5, 6, 7, 8])
 
         >>> transformer.fit(test_df, test_target)
@@ -324,10 +366,11 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
             self._check_for_failed_fit()
 
         else:
-            warnings.warn(
-                f"{self.classname()}: quantiles not set so no fitting done in CappingTransformer",
-                stacklevel=2,
+            msg = (
+                f"{self.classname()}: quantiles not set so no fitting done in "
+                "CappingTransformer"
             )
+            warnings.warn(msg, stacklevel=2)
         return self
 
     @block_from_json
@@ -341,35 +384,36 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
     ) -> list[Number | None]:
         """Calculate weighted quantiles.
 
-        This method is adapted from the "Completely vectorized numpy solution" answer from user
-        Alleo (https://stackoverflow.com/users/498892/alleo) to the following stackoverflow question;
-        https://stackoverflow.com/questions/21844024/weighted-percentile-using-numpy. This
-        method is also licenced under the CC-BY-SA terms, as the original code sample posted
-        to stackoverflow (pre February 1, 2016) was.
+        This method is adapted from the "Completely vectorized numpy
+        solution" answer from user Alleo (https://stackoverflow.com/users/498892/alleo)
+        to the following stackoverflow question;
+        https://stackoverflow.com/questions/21844024/weighted-percentile-using-numpy.
+        This method is also licenced under the CC-BY-SA terms, as the
+        original code sample posted to stackoverflow (pre February 1,
+        2016) was.
 
-        Method is similar to numpy.percentile, but supports weights. Supplied quantiles should be
-        in the range [0, 1]. Method calculates cumulative % of weight for each observation,
-        then interpolates between these observations to calculate the desired quantiles. Null values
-        in the observations (values) and 0 weight observations are filtered out before
-        calculating.
+        Method is similar to numpy.percentile, but supports weights.
+        Supplied quantiles should be in the range [0, 1]. Method
+        calculates cumulative % of weight for each observation, then
+        interpolates between these observations to calculate the desired
+        quantiles. Null values in the observations (values) and 0 weight
+        observations are filtered out before calculating.
 
         Parameters
         ----------
         X : DataFrame
             Dataframe with relevant columns to calculate quantiles from.
-
-        quantiles : list[Number]
-            Weighted quantiles to calculate. Must all be between 0 and 1.
-
-        values_column: str
-            name of relevant values column in data
-
-        weights_column: str
-            name of relevant weight column in data
+        quantiles : list of Number
+            Weighted quantiles to calculate. Must all be between 0 and
+            1.
+        values_column : str
+            Name of relevant values column in `X`.
+        weights_column : str
+            Name of relevant weight column in `X`.
 
         Returns
         -------
-        interp_quantiles : list[Number]
+        interp_quantiles : list of Number
             List containing computed quantiles.
 
         Examples
@@ -378,37 +422,58 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
         >>> import polars as pl
         >>> x = CappingTransformer(capping_values={"a": [2, 10]})
         >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [1, 1, 1]})
-        >>> quantiles_to_compute = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+        >>> quantiles_to_compute = [
+        ...     0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0
+        ... ]
         >>> computed_quantiles = x.weighted_quantile(
-        ...     X=df, values_column="a", weights_column="weight", quantiles=quantiles_to_compute
+        ...     X=df,
+        ...     values_column="a",
+        ...     weights_column="weight",
+        ...     quantiles=quantiles_to_compute
         ... )
         >>> [round(q, 1) for q in computed_quantiles]
         [1.0, 1.0, 1.0, 1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0]
 
         >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [0, 1, 0]})
         >>> computed_quantiles = x.weighted_quantile(
-        ...     X=df, values_column="a", weights_column="weight", quantiles=quantiles_to_compute
+        ...     X=df,
+        ...     values_column="a",
+        ...     weights_column="weight",
+        ...     quantiles=quantiles_to_compute
         ... )
         >>> [round(q, 1) for q in computed_quantiles]
         [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
 
         >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [1, 1, 0]})
         >>> computed_quantiles = x.weighted_quantile(
-        ...     X=df, values_column="a", weights_column="weight", quantiles=quantiles_to_compute
+        ...     X=df,
+        ...     values_column="a",
+        ...     weights_column="weight",
+        ...     quantiles=quantiles_to_compute
         ... )
         >>> [round(q, 1) for q in computed_quantiles]
         [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
 
-        >>> df = pl.DataFrame({"a": [1, 2, 3, 4, 5], "weight": [1, 1, 1, 1, 1]})
+        >>> df = pl.DataFrame(
+        ...     {"a": [1, 2, 3, 4, 5], "weight": [1, 1, 1, 1, 1]}
+        ... )
         >>> computed_quantiles = x.weighted_quantile(
-        ...     X=df, values_column="a", weights_column="weight", quantiles=quantiles_to_compute
+        ...     X=df,
+        ...     values_column="a",
+        ...     weights_column="weight",
+        ...     quantiles=quantiles_to_compute
         ... )
         >>> [round(q, 1) for q in computed_quantiles]
         [1.0, 1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
 
-        >>> df = pl.DataFrame({"a": [1, 2, 3, 4, 5], "weight": [1, 0, 1, 0, 1]})
+        >>> df = pl.DataFrame(
+        ...     {"a": [1, 2, 3, 4, 5], "weight": [1, 0, 1, 0, 1]}
+        ... )
         >>> computed_quantiles = x.weighted_quantile(
-        ...     X=df, values_column="a", weights_column="weight", quantiles=[0, 0.5, 1.0]
+        ...     X=df,
+        ...     values_column="a",
+        ...     weights_column="weight",
+        ...     quantiles=[0, 0.5, 1.0]
         ... )
         >>> [round(q, 1) for q in computed_quantiles]
         [1.0, 2.0, 5.0]
@@ -456,9 +521,10 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
 
         Returns
         -------
-         dict
-        Dictionary containing all necessary attributes to recreate the transformer with
-        `from_json`. Keys include 'init' (initialization parameters) and 'fit' (fitted values).
+        dict
+            Dictionary containing all necessary attributes to recreate
+            the transformer with `from_json`. Keys include 'init'
+            (initialization parameters) and 'fit' (fitted values).
 
         """
         data = super().to_json()
@@ -493,22 +559,24 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
     ) -> DataFrame:
         """Apply capping to columns in X.
 
-        If cap_value_max is set, any values above cap_value_max will be set to cap_value_max. If cap_value_min
-        is set any values below cap_value_min will be set to cap_value_min. Only works or numeric columns.
+        If cap_value_max is set, any values above cap_value_max will be
+        set to cap_value_max. If cap_value_min is set any values below
+        cap_value_min will be set to cap_value_min. Only works or
+        numeric columns.
 
         Parameters
         ----------
         X : DataFrame
             Data to apply capping to.
-
-        return_native_override: Optional[bool]
-            Option to override return_native attr in transformer, useful when calling parent
-            methods
+        return_native_override : bool, optional
+            Option to override return_native attr in transformer, useful
+            when calling parent methods.
 
         Returns
         -------
         X : DataFrame
-            Transformed input X with min and max capping applied to the specified columns.
+            Transformed input `X` with min and max capping applied to
+            the specified columns.
 
         """
         self.check_is_fitted(["_replacement_values"])
@@ -532,45 +600,43 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
 class CappingTransformer(BaseCappingTransformer):
     """Transformer to cap numeric values at both or either minimum and maximum values.
 
-    For max capping any values above the cap value will be set to the cap. Similarly for min capping
-    any values below the cap will be set to the cap. Only works for numeric columns.
+    For max capping any values above the cap value will be set to the
+    cap. Similarly for min capping any values below the cap will be set
+    to the cap. Only works for numeric columns.
 
-    Attributes:
+    Attributes
     ----------
-    capping_values : dict[str, CappingValues] or None
+    capping_values : dict of {str: CappingValues} or None
         Capping values to apply to each column, capping_values argument.
-
-    quantiles : dict[str, CappingValues] or None
-        Quantiles to set capping values at from input data. Will be empty after init, values
-        populated when fit is run.
-
-    quantile_capping_values : dict[str, CappingValues] or None
-        Capping values learned from quantiles (if provided) to apply to each column.
-
+    quantiles : dict of {str: CappingValues} or None
+        Quantiles to set capping values at from input data. Will be
+        empty after init, values populated when fit is run.
+    quantile_capping_values : dict of {str: CappingValues} or None
+        Capping values learned from quantiles (if provided) to apply to
+        each column.
     weights_column : str or None
         weights_column argument.
-
-    _replacement_values : dict[str, CappingValues]
-        Replacement values when capping is applied. Will be a copy of capping_values.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    _replacement_values : dict of {str: CappingValues}
+        Replacement values when capping is applied. Will be a copy of
+        capping_values.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Example:
-    -------
+    Examples
+    --------
     ```pycon
     >>> import polars as pl
 
@@ -578,7 +644,9 @@ class CappingTransformer(BaseCappingTransformer):
     ...     capping_values={"a": [10, 20], "b": [1, 3]},
     ... )
 
-    >>> test_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+    >>> test_df = pl.DataFrame(
+    ...     {"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]}
+    ... )
 
     >>> transformer.transform(test_df)
     shape: (4, 3)
@@ -596,8 +664,16 @@ class CappingTransformer(BaseCappingTransformer):
     >>> # transformer can also be dumped to json and reinitialised
 
     >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'CappingTransformer', 'init': {'copy': False, 'verbose': False, 'return_native': True, 'capping_values': {'a': [10, 20], 'b': [1, 3]}, 'quantiles': None, 'weights_column': None}, 'fit': {'is_fitted_': False}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'CappingTransformer',
+     'init': {'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'capping_values': {'a': [10, 20], 'b': [1, 3]},
+              'quantiles': None,
+              'weights_column': None},
+     'fit': {'is_fitted_': False}}
 
     >>> CappingTransformer.from_json(json_dump)
     CappingTransformer(capping_values={'a': [10, 20], 'b': [1, 3]})
@@ -626,30 +702,41 @@ class CappingTransformer(BaseCappingTransformer):
 
         Parameters
         ----------
-        capping_values : dict[str, CappingValues] or None, default = None
-            Dictionary of capping values to apply to each column. The keys in the dict should be the
-            column names and each item in the dict should be a list of length 2. Items in the lists
-            should be ints or floats or None. The first item in the list is the minimum capping value
-            and the second item in the list is the maximum capping value. If None is supplied for
-            either value then that capping will not take place for that particular column. Both items
-            in the lists cannot be None. Either one of capping_values or quantiles must be supplied.
-
-        quantiles : dict[str, CappingValues] or None, default = None
-            Dictionary of quantiles in the range [0, 1] to set capping values at for each column.
-            The keys in the dict should be the column names and each item in the dict should be a
-            list of length 2. Items in the lists should be ints or floats or None. The first item in the
-            list is the lower quantile and the second item is the upper quantile to set the capping
-            value from. The fit method calculates the values quantile from the input data X. If None is
-            supplied for either value then that capping will not take place for that particular column.
-            Both items in the lists cannot be None. Either one of capping_values or quantiles must be
+        capping_values : dict of {str: CappingValues}, optional
+            Dictionary of capping values to apply to each column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the minimum capping value and
+            the second item in the list is the maximum capping value.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
             supplied.
-
-        weights_column : str or None, default = None
-            Optional weights column argument that can be used in combination with quantiles. Not used
-            if capping_values is supplied. Allows weighted quantiles to be calculated.
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        quantiles : dict of {str: CappingValues}, optional
+            Dictionary of quantiles in the range [0, 1] to set capping
+            values at for each column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the lower quantile and the
+            second item is the upper quantile to set the capping value
+            from.
+            The fit method calculates the values quantile from the input
+            data X.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
+            supplied.
+        weights_column : str, optional
+            Optional weights column argument that can be used in
+            combination with `quantiles`. Not used if `capping_values`
+            is supplied. Allows weighted quantiles to be calculated.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(capping_values, quantiles, weights_column, **kwargs)
@@ -661,21 +748,21 @@ class CappingTransformer(BaseCappingTransformer):
     ) -> CappingTransformer:
         """Learn capping values from input data X.
 
-        Calculates the quantiles to cap at given the quantiles dictionary supplied
-        when initialising the transformer. Saves learnt values in the capping_values
-        attribute.
+        Calculates the quantiles to cap at given the quantiles
+        dictionary supplied when initialising the transformer. Saves
+        learnt values in the capping_values attribute.
 
         Parameters
         ----------
         X : DataFrame
             A dataframe with required columns to be capped.
-
-        y : None
+        y : Series or LazyFrame, optional
             Required for pipeline.
 
         Returns
         -------
-            CappingTransformer: fitted instance of class
+        CappingTransformer
+            Fitted instance of class
 
         Example
         -------
@@ -686,7 +773,11 @@ class CappingTransformer(BaseCappingTransformer):
         ...     quantiles={"a": [0.01, 0.99], "b": [0.05, 0.95]},
         ... )
 
-        >>> test_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+        >>> test_df = pl.DataFrame({
+        ...     "a": [1, 15, 18, 25],
+        ...     "b": [6, 2, 7, 1],
+        ...     "c": [1, 2, 3, 4]
+        ... })
 
         >>> transformer.fit(test_df)
         CappingTransformer(quantiles={'a': [0.01, 0.99], 'b': [0.05, 0.95]})
@@ -705,7 +796,8 @@ class CappingTransformer(BaseCappingTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return cap_columns(
@@ -722,42 +814,39 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     directly in the capping_values argument or they can be calculated
     in the fit method, if the user supplies the quantiles argument.
 
-    Attributes:
+    Attributes
     ----------
-    capping_values : dict[str, CappingValues] or None
+    capping_values : dict of {str: CappingValues} or None
         Capping values to apply to each column, capping_values argument.
-
-    quantiles : dict[str, CappingValues] or None
-        Quantiles to set capping values at from input data. Will be empty after init, values
-        populated when fit is run.
-
-    quantile_capping_values : dict[str, CappingValues] or None
-        Capping values learned from quantiles (if provided) to apply to each column.
-
+    quantiles : dict of {str: CappingValues} or None
+        Quantiles to set capping values at from input data. Will be
+        empty after init, values populated when fit is run.
+    quantile_capping_values : dict of {str: CappingValues} or None
+        Capping values learned from quantiles (if provided) to apply to
+        each column.
     weights_column : str or None
         weights_column argument.
-
-    _replacement_values : dict[str, CappingValues]
-        Replacement values when capping is applied. This will contain nulls for each column.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    _replacement_values : dict of {str: CappingValues}
+        Replacement values when capping is applied. This will contain
+        nulls for each column.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits it's supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Example:
-    -------
+    Examples
+    --------
     ```pycon
     >>> import polars as pl
 
@@ -770,7 +859,9 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     # transform method is inherited so also demo that here
     >>> test_df = pl.DataFrame()
 
-    >>> test_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+    >>> test_df = pl.DataFrame(
+    ...     {"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]}
+    ... )
 
     >>> transformer.transform(test_df)
     shape: (4, 3)
@@ -788,8 +879,16 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     >>> # transformer can also be dumped to json and reinitialised
 
     >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'OutOfRangeNullTransformer', 'init': {'copy': False, 'verbose': False, 'return_native': True, 'capping_values': {'a': [10, 20], 'b': [1, 3]}, 'quantiles': None, 'weights_column': None}, 'fit': {'is_fitted_': False}}
+    >>> json_dump  # doctest: NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'OutOfRangeNullTransformer',
+     'init': {'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'capping_values': {'a': [10, 20], 'b': [1, 3]},
+              'quantiles': None,
+              'weights_column': None},
+     'fit': {'is_fitted_': False}}
 
     >>> OutOfRangeNullTransformer.from_json(json_dump)
     OutOfRangeNullTransformer(capping_values={'a': [10, 20], 'b': [1, 3]})
@@ -819,32 +918,43 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
 
         Parameters
         ----------
-        capping_values : dict[str, CappingValues] or None, default = None
-            Dictionary of capping values to apply to each column. The keys in the dict should be the
-            column names and each item in the dict should be a list of length 2. Items in the lists
-            should be ints or floats or None. The first item in the list is the minimum capping value
-            and the second item in the list is the maximum capping value. If None is supplied for
-            either value then that capping will not take place for that particular column. Both items
-            in the lists cannot be None. Either one of capping_values or quantiles must be supplied.
-
-        quantiles : dict[str, CappingValues] or None, default = None
-            Dictionary of quantiles to set capping values at for each column. The keys in the dict
-            should be the column names and each item in the dict should be a list of length 2. Items
-            in the lists should be ints or floats or None. The first item in the list is the lower
-            quantile and the second item is the upper quantile to set the capping value from. The fit
-            method calculates the values quantile from the input data X. If None is supplied for
-            either value then that capping will not take place for that particular column. Both items
-            in the lists cannot be None. Either one of capping_values or quantiles must be supplied.
-
-        weights_column : str or None, default = None
-            Optional weights column argument that can be used in combination with quantiles. Not used
-            if capping_values is supplied. Allows weighted quantiles to be calculated.
-
-        dtype: "Float64" or "Float32"
-            control dtype to return.
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        capping_values : dict of {str: CappingValues}, optional
+            Dictionary of capping values to apply to each column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the minimum capping value and
+            the second item in the list is the maximum capping value.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
+            supplied.
+        quantiles : dict of {str: CappingValues}, optional
+            Dictionary of quantiles to set capping values at for each
+            column.
+            The keys in the dict should be the column names and each
+            item in the dict should be a list of length 2.
+            Items in the lists should be ints or floats or None.
+            The first item in the list is the lower quantile and the
+            second item is the upper quantile to set the capping value
+            from.
+            The fit method calculates the values quantile from the input
+            data X.
+            If None is supplied for either value then that capping will
+            not take place for that particular column. Both items in the
+            lists cannot be None.
+            Either one of `capping_values` or `quantiles` must be
+            supplied.
+        weights_column : str, optional
+            Optional weights column argument that can be used in
+            combination with `quantiles`. Not used if `capping_values`
+            is supplied. Allows weighted quantiles to be calculated.
+        dtype : {"Float64", "Float32"}
+            Control dtype to return.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(
@@ -868,12 +978,14 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     ) -> dict[str, list[bool | None]]:
         """Set the _replacement_values to have all null values.
 
-        Keeps the existing keys in the _replacement_values dict and sets all values (except None) in the lists to np.NaN. Any None
-        values remain in place.
+        Keeps the existing keys in the _replacement_values dict and sets
+        all values (except None) in the lists to np.NaN. Any None values
+        remain in place.
 
         Returns
         -------
-        replacement_values: replacement values for OutOfRangeNullTransformer
+        replacement_values : dict of {str: list of (bool or None)}
+            Replacement values for OutOfRangeNullTransformer.
 
         Examples
         --------
@@ -882,7 +994,9 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
 
         >>> capping_values = {"a": [0.1, 0.2], "b": [None, 10]}
 
-        >>> OutOfRangeNullTransformer.set_replacement_values(capping_values)
+        >>> OutOfRangeNullTransformer.set_replacement_values(
+        ...     capping_values
+        ... )
         {'a': [None, None], 'b': [False, None]}
 
         ```
@@ -907,21 +1021,21 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     ) -> OutOfRangeNullTransformer:
         """Learn capping values from input data X.
 
-        Calculates the quantiles to cap at given the quantiles dictionary supplied
-        when initialising the transformer. Saves learnt values in the capping_values
-        attribute.
+        Calculates the quantiles to cap at given the quantiles
+        dictionary supplied when initialising the transformer. Saves
+        learnt values in the capping_values attribute.
 
         Parameters
         ----------
         X : DataFrame
             A dataframe with required columns to be capped.
-
-        y : None
+        y : Series or LazyFrame, optional
             Required for pipeline.
 
         Returns
         -------
-            OutOfRangeNullTransformer: fitted instance of class
+        OutOfRangeNullTransformer
+            Fitted instance of class.
 
         Example
         -------
@@ -932,7 +1046,11 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
         ...     quantiles={"a": [0.01, 0.99], "b": [0.05, 0.95]},
         ... )
 
-        >>> test_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+        >>> test_df = pl.DataFrame({
+        ...     "a": [1, 15, 18, 25],
+        ...     "b": [6, 2, 7, 1],
+        ...     "c": [1, 2, 3, 4]
+        ... })
 
         >>> transformer.fit(test_df)
         OutOfRangeNullTransformer(quantiles={'a': [0.01, 0.99], 'b': [0.05, 0.95]})
@@ -950,10 +1068,11 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
             )
 
         else:
-            warnings.warn(
-                f"{self.classname()}: quantiles not set so no fitting done in OutOfRangeNullTransformer",
-                stacklevel=2,
+            msg = (
+                f"{self.classname()}: quantiles not set so no fitting done in "
+                "OutOfRangeNullTransformer"
             )
+            warnings.warn(msg, stacklevel=2)
         self.is_fitted_ = True
         return self
 
@@ -962,7 +1081,8 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         capping_values_for_transform = (
