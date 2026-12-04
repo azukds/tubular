@@ -239,7 +239,7 @@ def new_narwhals_series_with_optimal_pandas_types(
         series = pd.Series(name=name, data=values)
         series = nw.maybe_convert_dtypes(nw.from_native(series, allow_series=True))
         # for int/float values, we may still want to cast to better type
-        # (e.g. int8)
+        # e.g. int8
         # but for bool/str values, maybe_convert_types has already
         # cast to improved typing, so avoid further casting for these
         if dtype not in {nw.String, nw.Object, nw.Boolean}:
