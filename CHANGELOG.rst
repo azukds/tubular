@@ -33,6 +33,7 @@ Changed
 ^^^^^^^
 - feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
+- chore: enable e501 ruff rule for capping.py
 
 7.0.0 (03/12/2026)
 -------------------

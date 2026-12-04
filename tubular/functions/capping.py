@@ -32,15 +32,16 @@ def cap_columns(
 
     Parameters
     ----------
-    columns:
-        columns to cap
-
-    column_capping_ranges:
-        dict containing per column capping ranges, in format {col: [upper_bound, lower_bound]}
+    columns : list of str
+        Columns to cap.
+    column_capping_ranges : dict of {str: CappingValues}
+        Dict containing per column capping ranges, in format
+        {col: [upper_bound, lower_bound]}.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     return [
@@ -58,22 +59,22 @@ def set_out_of_range_to_none(
     column_capping_ranges: dict[str, CappingValues],
     dtype: FloatTypeAnnotated,
 ) -> list[nw.Expr]:
-    """Get expression for mapping column values outside of provided range to None.
+    """Get expression for mapping column values outside range to None.
 
     Parameters
     ----------
-    columns:
-        columns to cap
-
-    column_capping_ranges:
-        dict containing per column capping ranges, in format {col: [upper_bound, lower_bound]}
-
-    dtype:
-        column dtype to return
+    columns : list of str
+        Columns to cap.
+    column_capping_ranges : dict of {str: CappingValues}
+        Dict containing per column capping ranges, in format
+        {col: [upper_bound, lower_bound]}.
+    dtype : {"Float32", "Float64"}
+        Column dtype to return.
 
     Returns
     -------
-    list[nw.Expr]: expressions for transformation
+    list of nw.Expr
+        Expressions for transformation.
 
     """
     return [
