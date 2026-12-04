@@ -1,3 +1,4 @@
+# NOTE - this file can be deleted once the deprecated class is removed
 import copy
 
 import narwhals as nw

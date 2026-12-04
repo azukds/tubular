@@ -31,6 +31,16 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- feat: added type specific mapping transformers MapStringColumnsTransformer,
+MapIntegerColumnsTransformer, MapFloatColumnsTransformer, MapBooleanColumnsTransformer,
+MapCategoricalColumnsTransformer. MappingTransformer is retained for backwards compatibility
+- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
+instead of bool
+
+7.1.0 (04/12/2026)
+-------------------
+Changed
+^^^^^^^
 - feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
 

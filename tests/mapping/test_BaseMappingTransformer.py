@@ -1,3 +1,5 @@
+import copy
+
 import narwhals as nw
 import numpy as np
 import pandas as pd
@@ -100,26 +102,23 @@ class BaseMappingTransformerTransformTests(GenericTransformTests):
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])
-    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=True,
+    )
     def test_mappings_unchanged(
         self,
         minimal_attribute_dict,
         uninitialized_transformers,
-        library,
+        minimal_dataframe_lookup,
         from_json,
         lazy,
     ):
         """Test that mappings is unchanged in transform."""
-        df = d.create_df_3(library=library)
-
-        mapping = {
-            "b": {1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7},
-        }
-        return_dtypes = {"b": "Float32"}
+        df = minimal_dataframe_lookup[self.transformer_name]
 
         args = minimal_attribute_dict[self.transformer_name].copy()
-        args["mappings"] = mapping
-        args["return_dtypes"] = return_dtypes
 
         transformer = uninitialized_transformers[self.transformer_name](**args)
 
@@ -130,9 +129,37 @@ class BaseMappingTransformerTransformTests(GenericTransformTests):
 
         transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
+        mapping = args["mappings"]
         assert mapping == transformer.mappings, (
             f"{self.transformer_name}.transform has changed self.mappings unexpectedly, expected {mapping} but got {transformer.mappings}"
         )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas"],
+        indirect=True,
+    )
+    def test_pandas_index_not_updated(
+        self,
+        initialized_transformers,
+        minimal_dataframe_lookup,
+    ):
+        """Test that the original (pandas) dataframe index is not transformed when transform method used."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+
+        transformer = initialized_transformers[self.transformer_name]
+
+        # update to abnormal index
+        df.index = [2 * i for i in df.index]
+
+        original_df = copy.deepcopy(df)
+
+        transformer = transformer.fit(df, df["a"])
+
+        _ = transformer.transform(df)
+
+        assert_frame_equal_dispatch(df, original_df)
 
 
 class TestInit(BaseMappingTransformerInitTests):
