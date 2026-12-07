@@ -9,7 +9,6 @@ import narwhals as nw
 import pandas as pd
 import polars as pl
 from beartype import beartype
-from typing_extensions import deprecated
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
@@ -488,249 +487,6 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
 
 
 @register
-class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
-    """Transformer to map values in string columns to other values.
-
-    Only string type columns are supported, any other type will raise a TypeError
-    in transform. If a value does not exist in the mapping it is unchanged (where
-    the output type allows this). For mapping across mixed column types, use MappingTransformer.
-
-    Parameters
-    ----------
-    mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
-
-    return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
-        Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
-
-    **kwargs
-        Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
-
-    Attributes
-    ----------
-    mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
-
-    mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
-
-    return_dtypes: dict[str, RETURN_DTYPES]
-        Dictionary of col:dtype for returned columns
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Examples
-    --------
-    ```pycon
-    >>> import polars as pl
-
-    >>> transformer = MapStringColumnsTransformer(
-    ...     mappings={"a": {"Y": 1, "N": 0}},
-    ...     return_dtypes={"a": "Int8"},
-    ... )
-
-    >>> test_df = pl.DataFrame({"a": ["Y", "N"]})
-
-    >>> transformer.transform(test_df)
-    shape: (2, 1)
-    ┌─────┐
-    │ a   │
-    │ --- │
-    │ i8  │
-    ╞═════╡
-    │ 1   │
-    │ 0   │
-    └─────┘
-
-    ```
-
-    """
-
-    column_type = "string"
-
-
-@register
-class MapIntegerColumnsTransformer(_BaseTypedMappingTransformer):
-    """Transformer to map values in integer columns to other values.
-
-    Only integer type columns are supported, any other type will raise a TypeError
-    in transform. If a value does not exist in the mapping it is unchanged (where
-    the output type allows this). For mapping across mixed column types, use MappingTransformer.
-
-    Parameters
-    ----------
-    mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
-
-    return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
-        Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
-
-    **kwargs
-        Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
-
-    Attributes
-    ----------
-    mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
-
-    mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
-
-    return_dtypes: dict[str, RETURN_DTYPES]
-        Dictionary of col:dtype for returned columns
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Examples
-    --------
-    ```pycon
-    >>> import polars as pl
-
-    >>> transformer = MapIntegerColumnsTransformer(
-    ...     mappings={"a": {1: 10, 2: 20}},
-    ...     return_dtypes={"a": "Int8"},
-    ... )
-
-    >>> test_df = pl.DataFrame({"a": [1, 2]})
-
-    >>> transformer.transform(test_df)
-    shape: (2, 1)
-    ┌─────┐
-    │ a   │
-    │ --- │
-    │ i8  │
-    ╞═════╡
-    │ 10  │
-    │ 20  │
-    └─────┘
-
-    ```
-
-    """
-
-    column_type = "integer"
-
-
-@register
-class MapFloatColumnsTransformer(_BaseTypedMappingTransformer):
-    """Transformer to map values in float columns to other values.
-
-    Only float type columns are supported, any other type will raise a TypeError
-    in transform. If a value does not exist in the mapping it is unchanged (where
-    the output type allows this). For mapping across mixed column types, use MappingTransformer.
-
-    Parameters
-    ----------
-    mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
-
-    return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
-        Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
-
-    **kwargs
-        Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
-
-    Attributes
-    ----------
-    mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
-
-    mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
-
-    return_dtypes: dict[str, RETURN_DTYPES]
-        Dictionary of col:dtype for returned columns
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Examples
-    --------
-    ```pycon
-    >>> import polars as pl
-
-    >>> transformer = MapFloatColumnsTransformer(
-    ...     mappings={"a": {1.5: 10.0, 2.5: 20.0}},
-    ...     return_dtypes={"a": "Float64"},
-    ... )
-
-    >>> test_df = pl.DataFrame({"a": [1.5, 2.5]})
-
-    >>> transformer.transform(test_df)
-    shape: (2, 1)
-    ┌──────┐
-    │ a    │
-    │ ---  │
-    │ f64  │
-    ╞══════╡
-    │ 10.0 │
-    │ 20.0 │
-    └──────┘
-
-    ```
-
-    """
-
-    column_type = "float"
-
-
-@register
 class MapBooleanColumnsTransformer(_BaseTypedMappingTransformer):
     """Transformer to map values in boolean columns to other values.
 
@@ -812,94 +568,6 @@ class MapBooleanColumnsTransformer(_BaseTypedMappingTransformer):
 
 
 @register
-class MapCategoricalColumnsTransformer(_BaseTypedMappingTransformer):
-    """Transformer to map values in categorical columns to other values.
-
-    Only categorical type columns are supported, any other type will raise a TypeError
-    in transform. If a value does not exist in the mapping it is unchanged (where
-    the output type allows this). For mapping across mixed column types, use MappingTransformer.
-
-    Parameters
-    ----------
-    mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
-
-    return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
-        Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
-
-    **kwargs
-        Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
-
-    Attributes
-    ----------
-    mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
-
-    mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
-
-    return_dtypes: dict[str, RETURN_DTYPES]
-        Dictionary of col:dtype for returned columns
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
-    polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Examples
-    --------
-    ```pycon
-    >>> import polars as pl
-
-    >>> transformer = MapCategoricalColumnsTransformer(
-    ...     mappings={"a": {"Y": 1, "N": 0}},
-    ...     return_dtypes={"a": "Int8"},
-    ... )
-
-    >>> test_df = pl.DataFrame(
-    ...     {"a": ["Y", "N"]}, schema={"a": pl.Categorical}
-    ... )
-
-    >>> transformer.transform(test_df)
-    shape: (2, 1)
-    ┌─────┐
-    │ a   │
-    │ --- │
-    │ i8  │
-    ╞═════╡
-    │ 1   │
-    │ 0   │
-    └─────┘
-
-    ```
-
-    """
-
-    column_type = "categorical"
-
-
-# DEPRECATED CLASSES
-@register
-@deprecated(
-    """This mixin has been deprecated, and will be removed in a future version.
-    """,
-)
 class BaseMappingTransformMixin(BaseTransformer):
     """Mixin class to apply mappings to columns method.
 
@@ -933,8 +601,6 @@ class BaseMappingTransformMixin(BaseTransformer):
     FITS = False
 
     jsonable = False
-
-    deprecated = True
 
     @beartype
     def transform(
@@ -1034,13 +700,6 @@ class BaseMappingTransformMixin(BaseTransformer):
 
 
 @register
-@deprecated(
-    """This transformer has been deprecated and replaced with type specific transformer
-    classes, please use MapBooleanColumnsTransformer/MapCategoricalColumnsTransformer/
-    MapFloatColumnsTransformer/MapIntegerColumnsTransformer/MapStringColumnsTransformer
-    from this file instead.
-    """,
-)
 class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     """Transformer to map values in columns to other values e.g. to merge two levels into one.
 
@@ -1126,8 +785,6 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     FITS = False
 
     jsonable = True
-
-    deprecated = True
 
     @beartype
     def transform(

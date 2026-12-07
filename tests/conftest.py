@@ -197,22 +197,6 @@ def minimal_attribute_dict():
             "mappings": {"a": {True: 1, False: 0}},
             "return_dtypes": {"a": "Int8"},
         },
-        "MapCategoricalColumnsTransformer": {
-            "mappings": {"a": {"f": "x"}},
-            "return_dtypes": {"a": "String"},
-        },
-        "MapFloatColumnsTransformer": {
-            "mappings": {"a": {34.48: 1.0}},
-            "return_dtypes": {"a": "Float64"},
-        },
-        "MapIntegerColumnsTransformer": {
-            "mappings": {"a": {1: 2, 3: 4}},
-            "return_dtypes": {"a": "Int8"},
-        },
-        "MapStringColumnsTransformer": {
-            "mappings": {"b": {"f": "x"}},
-            "return_dtypes": {"b": "String"},
-        },
         "MappingTransformer": {
             "mappings": {"a": {1: 2, 3: 4}},
             # this arg is dependent on inputs, so
@@ -369,8 +353,6 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     )
     min_df_dict["BooleanImputer"] = bool_df
     min_df_dict["MapBooleanColumnsTransformer"] = bool_df
-    min_df_dict["MapCategoricalColumnsTransformer"] = categorical_df
-    min_df_dict["MapFloatColumnsTransformer"] = num_df
 
     pyarrow_transformers = ["ExtractStringComponentsTransformer"]
 

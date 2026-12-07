@@ -27,13 +27,13 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-7.1.0 (unreleased)
+8.0.0 (unreleased)
 -------------------
 Changed
 ^^^^^^^
-- feat: added type specific mapping transformers MapStringColumnsTransformer,
-MapIntegerColumnsTransformer, MapFloatColumnsTransformer, MapBooleanColumnsTransformer,
-MapCategoricalColumnsTransformer. MappingTransformer is retained for backwards compatibility
+- feat: added MapBooleanColumnsTransformer with tests
+- bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
+so this has been banned
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
 instead of bool
 
