@@ -197,6 +197,10 @@ def minimal_attribute_dict():
             "mappings": {"a": {True: 1, False: 0}},
             "return_dtypes": {"a": "Int8"},
         },
+        "MapStringColumnsTransformer": {
+            "mappings": {"b": {"f": "x"}},
+            "return_dtypes": {"b": "String"},
+        },
         "MappingTransformer": {
             "mappings": {"a": {1: 2, 3: 4}},
             # this arg is dependent on inputs, so

@@ -36,6 +36,7 @@ Changed
 so this has been banned
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
 instead of bool
+- feat: added MapStringColumnsTransformer with tests
 
 7.1.0 (04/12/2026)
 -------------------
