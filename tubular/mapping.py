@@ -192,6 +192,16 @@ class BaseMappingTransformer(BaseTransformer):
         mappings_from_null = dict.fromkeys(mappings)
         for col, col_mappings in mappings.items():
             null_keys = [key for key in col_mappings if pd.isna(key)]
+            null_values = [value for value in col_mappings.values() if pd.isna(value)]
+
+            if null_keys and null_values:
+                msg = (
+                    f"{self.classname()}: mappings dictionary for column {col} is "
+                    "attempting to map both to/from None, which is not accepted. "
+                    "If it's required to first map values to None and then to map None values, "
+                    "please use two MappingTransformer steps."
+                )
+                raise ValueError(msg)
 
             if len(null_keys) > 1:
                 multi_null_map_msg = f"Multiple mappings have been provided for null values in column {col}, transformer is set up to handle nan/None/NA as one"

@@ -68,37 +68,51 @@ class TestTransform(BaseMappingTransformerTransformTests):
         # - values mapped to null
         mapping = {
             # int case
-            "a": {True: 1, False: 0, None: 1},
-            # int case, values left unmapped
-            "b": {None: 1},
+            # - value can't be mapped to None for int return
+            # - falsey value mapped to value
+            # - none value mapped
+            "a": {True: 0, False: 1, None: 1},
+            # int case
+            # - values left unmapped
+            # - none value still mapped as needed for cast
+            # - truthy value mapped to value
+            "b": {None: 1, True: 1},
             # float case
-            "c": {True: 1.0, False: 0.0},
-            # float case, None mapped
-            "d": {True: 1.0, False: 0.0, None: 1.0},
-            # float case, map value to None
-            "e": {True: 1.0, False: None},
-            # float case, values left unmapped
-            "f": {True: 1.0},
-            # string case, None mapped
-            "g": {True: "True", False: "False", None: "None"},
+            # - value mapped to None
+            # - falsey value mapped to value
+            # - none value unmapped
+            "c": {True: None, False: 1.0},
+            # float case
+            # - values left unmapped
+            # - truthy value mapped to value
+            # - None mapped
+            "d": {True: 0.0, None: 1.0},
             # string case
-            "h": {True: "True", False: "False"},
-            # string case, value mapped to None
-            "i": {True: None, False: "False"},
-            # categorical case, None mapped
-            "j": {True: "True", False: "False", None: "None"},
+            # - value mapped to None
+            # - none value unmapped
+            "e": {True: None, False: "True"},
+            # string case
+            # - have to map all values
+            # - None mapped
+            "f": {True: "True", False: "False", None: "None"},
             # categorical case
-            "k": {True: "True", False: "False"},
-            # categorical case, value mapped to None
-            "l": {True: None, False: "False"},
+            # - value mapped to None
+            # - none value unmapped
+            "g": {True: None, False: "True"},
+            # categorical case
+            # - have to map all values
+            # - None mapped
+            "h": {True: "True", False: "False", None: "None"},
             # bool case
-            "m": {True: False, False: True},
+            # - value mapped to None
+            # - falsey value mapped to value
+            # - none value unmapped
+            "i": {True: None, False: True},
             # bool case, None mapped
-            "n": {True: False, False: True, None: False},
-            # bool case, value mapped to None
-            "o": {True: None, False: True},
-            # bool case, values left unmapped
-            "p": {True: False},
+            # - values left unmapped
+            # - truthy value mapped to value
+            # - None mapped
+            "j": {True: False, None: False},
         }
 
         return_dtypes = {
@@ -106,18 +120,12 @@ class TestTransform(BaseMappingTransformerTransformTests):
             "b": "Int64",
             "c": "Float64",
             "d": "Float64",
-            "e": "Float64",
-            "f": "Float64",
-            "g": "String",
-            "h": "String",
-            "i": "String",
-            "j": "Categorical",
-            "k": "Categorical",
-            "l": "Categorical",
-            "m": "Boolean",
-            "n": "Boolean",
-            "o": "Boolean",
-            "p": "Boolean",
+            "e": "String",
+            "f": "String",
+            "g": "Categorical",
+            "h": "Categorical",
+            "i": "Boolean",
+            "j": "Boolean",
         }
 
         values = [True, False, None]
@@ -125,22 +133,16 @@ class TestTransform(BaseMappingTransformerTransformTests):
         input_dict = dict.fromkeys(columns, values)
 
         output_dict = {
-            "a": [1, 0, 1],
+            "a": [0, 1, 1],
             "b": [1, 0, 1],
-            "c": [1.0, 0.0, None],
-            "d": [1.0, 0.0, 1.0],
-            "e": [1.0, None, None],
-            "f": [1.0, 0.0, None],
-            "g": ["True", "False", "None"],
-            "h": ["True", "False", None],
-            "i": [None, "False", None],
-            "j": ["True", "False", "None"],
-            "k": ["True", "False", None],
-            "l": [None, "False", None],
-            "m": [False, True, None],
-            "n": [False, True, False],
-            "o": [None, True, None],
-            "p": [False, False, None],
+            "c": [None, 1.0, None],
+            "d": [0.0, 0.0, 1.0],
+            "e": [None, "True", None],
+            "f": ["True", "False", "None"],
+            "g": [None, "True", None],
+            "h": ["True", "False", "None"],
+            "i": [None, True, None],
+            "j": [False, False, False],
         }
 
         df = dataframe_init_dispatch(input_dict, library)
