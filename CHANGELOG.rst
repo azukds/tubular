@@ -27,6 +27,12 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
+7.2.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
+
 7.1.0 (unreleased)
 -------------------
 Changed
