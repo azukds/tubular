@@ -1,0 +1,59 @@
+name: Benchmark regression check
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 3 1,15 * *' # run at start of and mid month
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # push results to gh-pages
+      issues: write          # open alert issue
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version-file: pyproject.toml
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install .
+          uv pip install --group benchmark
+
+      - name: Run benchmarks
+        run: >
+          uv run --no-sync pytest tests/benchmarks
+          --benchmark-only
+          --benchmark-min-rounds=20
+          --benchmark-warmup=on
+          --benchmark-json=benchmark.json
+
+      - name: Benchmark baseline (last release)
+        run: |
+          git fetch --tags
+          git checkout "$(git describe --tags --abbrev=0)"
+          uv pip install . --reinstall # reinstall venv in current dir
+          uv run --no-sync pytest tests/benchmarks --benchmark-only -m batch_benchmark --benchmark-save=baseline
+
+      - name: Benchmark current main
+        run: |
+          git checkout "$GITHUB_SHA"
+          uv pip install . --reinstall # reinstall venv in current dir
+          uv run --no-sync pytest tests/benchmarks --benchmark-only -m batch_benchmark \
+            --benchmark-compare=0001_baseline --benchmark-compare-fail=min:15%
