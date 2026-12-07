@@ -6,6 +6,7 @@ permissions:
 on:
   schedule:
     - cron: '0 3 1,15 * *' # run at start of and mid month
+  pull_request:            # TEMPORARY: remove before merging
   workflow_dispatch:
 
 concurrency:
