@@ -27,6 +27,12 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
+7.2.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
+
 7.1.0 (unreleased)
 -------------------
 Changed
@@ -34,7 +40,6 @@ Changed
 - feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
 - bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
-- feat: added benchmark speed tests for the dates file
 
 7.0.0 (03/12/2026)
 -------------------
