@@ -12,33 +12,35 @@ def indicate_nulls_for_columns(columns: ListOfStrs | str) -> list[nw.Expr]:
 
     Parameters
     ----------
-    columns: str or list
-        Columns to produce indicator columns for
+    columns : str or list of str
+        Columns to produce indicator columns for.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [(nw.col(c).is_null()).alias(f"{c}_nulls") for c in columns]
 
 
 def impute_numeric_or_string_nulls(
-    columns: ListOfStrs | list, impute_values: dict[str, int | float | str]
+    columns: ListOfStrs, impute_values: dict[str, int | float | str]
 ) -> list[nw.Expr]:
-    """Return expressions to impute null values for numeric or string columns.
+    """Return expressions to impute nulls for numeric or string columns.
 
     Parameters
     ----------
-    columns: list
+    columns : list of str
         Columns to impute.
-    impute_values: dict
+    impute_values : dict of {str: int, float or str}
         Mapping of column names to imputation values.
 
     Returns
     -------
-    list[nw.Expr]
-        Transform expressions with nulls filled for the specified columns.
+    list of nw.Expr:
+        Transform expressions with nulls filled for the specified
+        columns.
 
     """
     return [
@@ -50,21 +52,21 @@ def impute_numeric_or_string_nulls(
 
 
 def impute_categorical_columns(
-    columns: list[str], impute_values: dict[str, Any]
+    columns: ListOfStrs, impute_values: dict[str, Any]
 ) -> list[nw.Expr]:
     """Impute categorical columns with provided values.
 
     Parameters
     ----------
-    columns:
-        columns to impute
-
-    impute_values:
-        values to impute columns with
+    columns : list of str
+        Columns to impute.
+    impute_values : dict of {str: Any}
+        Values to impute columns with.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [
@@ -81,7 +83,7 @@ def impute_categorical_columns(
 
 
 def impute_enum_columns(
-    columns: list[str],
+    columns: ListOfStrs,
     impute_values: dict[str, Any],
     columns_to_categories: dict[str, list[Any]],
 ) -> list[nw.Expr]:
@@ -89,18 +91,17 @@ def impute_enum_columns(
 
     Parameters
     ----------
-    columns:
-        columns to impute
-
-    impute_values:
-        values to impute columns with
-
-    columns_to_categories:
-        dict mapping columns to the categories in their enum class
+    columns : list of str
+        Columns to impute.
+    impute_values : dict of {str: Any}
+        Values to impute columns with.
+    columns_to_categories : dict of {str: list}
+        Dict mapping columns to the categories in their enum class.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [
@@ -119,21 +120,21 @@ def impute_enum_columns(
 
 
 def impute_boolean_columns(
-    columns: list[str], impute_values: dict[str, bool]
+    columns: ListOfStrs, impute_values: dict[str, bool]
 ) -> list[nw.Expr]:
     """Impute boolean columns with provided values.
 
     Parameters
     ----------
-    columns:
-        columns to impute
-
-    impute_values:
-        values to impute columns with
+    columns : list of str
+        Columns to impute.
+    impute_values : dict of {str: bool}
+        Values to impute columns with.
 
     Returns
     -------
-    list[nw.Expr]: transform expressions
+    list of nw.Expr
+        Transform expressions.
 
     """
     return [

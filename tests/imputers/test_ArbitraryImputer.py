@@ -125,17 +125,17 @@ class TestTransform(
             col_dtype = getattr(nw, col_type)
             if library == "pandas":
                 allowed_types_str += "/Object"
-            msg = f"""
-                BooleanImputer: transformer can only handle {allowed_types_str} type columns
-                but got columns with types {[col_dtype]}
-                """
+            msg = (
+                f"BooleanImputer: transformer can only handle {allowed_types_str} type columns "
+                f"but got columns with types {[col_dtype]}"
+            )
 
         else:
             col_dtype = getattr(nw, col_type)
-            msg = f"""
-                NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns
-                but got columns with types {[col_dtype]}
-                """
+            msg = (
+                f"NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns "
+                f"but got columns with types {[col_dtype]}"
+            )
 
         with pytest.raises(
             TypeError,
@@ -188,12 +188,12 @@ class TestTransform(
 
         transformer = _handle_from_json(transformer, from_json)
 
-        msg = f"""{self.transformer_name}: str impute values can only be used on
-                String/Categorical/Enum type columns, and types must be consistent
-                in each usage, but got:
-                impute_value type: {type(impute_value)}
-                column types: {[schema[col] for col in [column]]}
-                """
+        msg = (
+            f"{self.transformer_name}: str impute values can only be used on "
+            "String/Categorical/Enum type columns, and types must be consistent "
+            f"in each usage, but got: impute_value type: {type(impute_value)}, "
+            f"column types: {[schema[col] for col in [column]]}"
+        )
 
         with pytest.raises(
             TypeError,
@@ -687,16 +687,14 @@ class TestTransform(
 
         bad_types = [nw.from_native(df).schema[column]]
 
-        msg = re.escape(
-            f"""
-                NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns
-                but got columns with types {bad_types}
-                """,
+        msg = (
+            "NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns "
+            f"but got columns with types {bad_types}"
         )
 
         with pytest.raises(
             TypeError,
-            match=msg,
+            match=re.escape(msg),
         ):
             transformer.transform(u._convert_to_lazy(df, lazy))
 

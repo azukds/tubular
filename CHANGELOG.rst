@@ -35,6 +35,7 @@ Changed
 - bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
 - feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
 - chore: enable e501 ruff rule for capping.py
+- chore: enable e501 ruff rule for imputers.py
 
 7.1.0 (04/12/2026)
 -------------------
