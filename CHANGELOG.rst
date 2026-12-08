@@ -31,15 +31,18 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- feat: CompareTwoColumnsTransformer now supports string column comparisons
+- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
 - feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
+- chore: enable e501 ruff rule for capping.py
+- chore: enable e501 ruff rule for imputers.py
 
-7.1.0 (unreleased)
+7.1.0 (04/12/2026)
 -------------------
 Changed
 ^^^^^^^
 - feat: added extra ruff checks for PRs in CI
 - feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
-- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
 
 7.0.0 (03/12/2026)
 -------------------
@@ -62,7 +65,6 @@ to handle in the new function based setup.
 - feat: added benchmark speed tests for the nominal file
 - feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
 - chore: deprecated OneDKmeansTransformer
-- feat: CompareTwoColumnsTransformer now supports string column comparisons
 - chore: enabled e501 ruff rule for nominal.py
 
 6.2.0 (27/11/2026)
