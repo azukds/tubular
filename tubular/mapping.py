@@ -192,9 +192,24 @@ class BaseMappingTransformer(BaseTransformer):
         mappings_from_null = dict.fromkeys(mappings)
         for col, col_mappings in mappings.items():
             null_keys = [key for key in col_mappings if pd.isna(key)]
-            null_values = [value for value in col_mappings.values() if pd.isna(value)]
 
-            if null_keys and null_values:
+            # non-null keys mapped to null, that a null mapping
+            # would then overwrite
+            maps_to_null = any(
+                pd.isna(value)
+                for key, value in col_mappings.items()
+                if not pd.isna(key)
+            )
+
+            # null mappings to a real value
+            # so e.g. np.nan: None is still allowed
+            null_mapped_to_value = any(
+                not pd.isna(value)
+                for key, value in col_mappings.items()
+                if pd.isna(key)
+            )
+
+            if maps_to_null and null_mapped_to_value:
                 msg = (
                     f"{self.classname()}: mappings dictionary for column {col} is "
                     "attempting to map both to/from None, which is not accepted. "
