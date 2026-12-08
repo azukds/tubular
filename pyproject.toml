@@ -221,9 +221,11 @@ fail_under = 80
 # Allows users to pass arguments in to pytest without needing to provide them as cmd options every time
 # https://docs.pytest.org/en/7.1.x/reference/customize.html
 [tool.pytest.ini_options]
-
 # Additional Options (AddOpts) for pytest
-addopts = '--doctest-modules'
+addopts = '--doctest-modules --ignore=tests/benchmarks'
+markers = [
+    "batch_benchmark: larger-data benchmarks, run on schedule only, not in PR CI",
+]
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
