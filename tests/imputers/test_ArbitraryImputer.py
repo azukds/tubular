@@ -687,16 +687,14 @@ class TestTransform(
 
         bad_types = [nw.from_native(df).schema[column]]
 
-        msg = re.escape(
-            f"""
-                NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns
-                but got columns with types {bad_types}
-                """,
+        msg = (
+            "NumberImputer: transformer can only handle Float/Int/UInt/Unknown type columns "
+            f"but got columns with types {bad_types}"
         )
 
         with pytest.raises(
             TypeError,
-            match=msg,
+            match=re.escape(msg),
         ):
             transformer.transform(u._convert_to_lazy(df, lazy))
 
