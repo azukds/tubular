@@ -1,6 +1,8 @@
 import re
 
 import narwhals as nw
+import numpy as np
+import pandas as pd
 import pytest
 
 from tests.base_tests import (
@@ -66,117 +68,93 @@ class TestTransform(BaseMappingTransformerTransformTests):
         # - values mapped to null
         mapping = {
             # int case
-            "a": {"bla": 1, "hello": 0, None: 1},
-            # int case, values left unmapped
-            "b": {None: 1},
+            # - value can't be mapped to None for int return
+            # - none value mapped
+            "a": {"hi": 0, "hello": 1, None: 1},
             # float case
-            "c": {"bla": 1.0, "hello": 0.0},
-            # float case, None mapped
-            "d": {"bla": 1.0, "hello": 0.0, None: 1.0},
-            # float case, map value to None
-            "e": {"bla": 1.0, "hello": None},
-            # float case, values left unmapped
-            "f": {"bla": 1.0},
-            # string case, None mapped
-            "g": {"bla": "True", "hello": "False", None: "None"},
+            # - value mapped to None
+            # - none value unmapped
+            "b": {"hi": None, "hello": 1.0},
+            # float case
+            # - None mapped
+            "c": {"hi": 0.0, "hello": 1.0, None: 0.0},
             # string case
-            "h": {"bla": "True", "hello": "False"},
-            # string case, value mapped to None
-            "i": {"bla": None, "hello": "False"},
-            # categorical case, None mapped
-            "j": {"bla": "True", "hello": "False", None: "None"},
+            # - value mapped to None
+            # - none value unmapped
+            "d": {"hi": None, "hello": "yes"},
+            # string case
+            # - values left unmapped
+            # - None mapped
+            "e": {"hi": "yes", None: "None"},
             # categorical case
-            "k": {"bla": "True", "hello": "False"},
-            # categorical case, value mapped to None
-            "l": {"bla": None, "hello": "False"},
-            # bool case
-            "m": {"bla": False, "hello": True},
-            # bool case, None mapped
-            "n": {"bla": False, "hello": True, None: False},
-            # bool case, value mapped to None
-            "o": {"bla": None, "hello": True},
-            # bool case, values left unmapped
-            "p": {"bla": False},
+            # - value mapped to None
+            # - none value unmapped
+            "f": {"hi": None, "hello": "no"},
+            # categorical case
+            # - values left unmapped
+            # - None mapped
+            "g": {"hi": "yes", None: "None"},
         }
+
+        bool_mappings = {
+            # bool case
+            # - value mapped to None
+            # - none value unmapped
+            "h": {"hi": None, "hello": True},
+            # bool case, None mapped
+            # - None mapped
+            "i": {"hi": False, "hello": True, None: False},
+        }
+
+        if library == "polars":
+            mapping = {**mapping, **bool_mappings}
 
         return_dtypes = {
             "a": "Int64",
-            "b": "Int64",
+            "b": "Float64",
             "c": "Float64",
-            "d": "Float64",
-            "e": "Float64",
-            "f": "Float64",
-            "g": "String",
-            "h": "String",
-            "i": "String",
-            "j": "Categorical",
-            "k": "Categorical",
-            "l": "Categorical",
-            "m": "Boolean",
-            "n": "Boolean",
-            "o": "Boolean",
-            "p": "Boolean",
+            "d": "String",
+            "e": "String",
+            "f": "Categorical",
+            "g": "Categorical",
         }
 
-        values = ["bla", "hello", None]
+        bool_return_types = {
+            "h": "Boolean",
+            "i": "Boolean",
+        }
+
+        if library == "polars":
+            return_dtypes = {**return_dtypes, **bool_return_types}
+
+        values = ["hi", "hello", None]
         columns = return_dtypes.keys()
         input_dict = dict.fromkeys(columns, values)
 
         output_dict = {
-            "a": [1, 0, 1],
-            "b": [1, 0, 1],
-            "c": [1.0, 0.0, None],
-            "d": [1.0, 0.0, 1.0],
-            "e": [1.0, None, None],
-            "f": [1.0, 0.0, None],
-            "g": ["True", "False", "None"],
-            "h": ["True", "False", None],
-            "i": [None, "False", None],
-            "j": ["True", "False", "None"],
-            "k": ["True", "False", None],
-            "l": [None, "False", None],
-            "m": [False, True, None],
-            "n": [False, True, False],
-            "o": [None, True, None],
-            "p": [False, False, None],
+            "a": [0, 1, 1],
+            "b": [None, 1.0, None],
+            "c": [0.0, 1.0, 0.0],
+            "d": [None, "yes", None],
+            "e": ["yes", "hello", "None"],
+            "f": [None, "no", None],
+            "g": ["yes", "hello", "None"],
         }
 
-        df = dataframe_init_dispatch(input_dict, library)
+        bool_output_dict = {
+            "h": [None, True, None],
+            "i": [False, True, False],
+        }
 
-        # convert object to boolean type
-        if library == "pandas":
-            df = df.convert_dtypes()
+        if library == "polars":
+            output_dict = {**output_dict, **bool_output_dict}
+
+        df = dataframe_init_dispatch(input_dict, library)
 
         expected = dataframe_init_dispatch(
             dataframe_dict=output_dict,
             library=library,
         )
-
-        # convert to pyarrow types,
-        # as input was boolean pyarrow type
-        if library == "pandas":
-            int_cols = [col for col in return_dtypes if return_dtypes[col] == "Int64"]
-            float_cols = [
-                col for col in return_dtypes if return_dtypes[col] == "Float64"
-            ]
-            cat_cols = [
-                col for col in return_dtypes if return_dtypes[col] == "Categorical"
-            ]
-            string_cols = [
-                col for col in return_dtypes if return_dtypes[col] == "String"
-            ]
-            bool_cols = [
-                col for col in return_dtypes if return_dtypes[col] == "Boolean"
-            ]
-
-            for col in int_cols:
-                expected[col] = expected[col].astype("Int64")
-            for col in float_cols:
-                expected[col] = expected[col].astype("Float64")
-            for col in string_cols + cat_cols:
-                expected[col] = expected[col].astype("string")
-            for col in bool_cols:
-                expected[col] = expected[col].convert_dtypes()
 
         expected = nw.from_native(expected)
 
@@ -202,6 +180,10 @@ class TestTransform(BaseMappingTransformerTransformTests):
         # also check single rows
         df = nw.from_native(df)
         expected = nw.from_native(expected)
+        if library == "pandas":
+            cat_cols = [
+                col for col in return_dtypes if return_dtypes[col] == "Categorical"
+            ]
         for i in range(len(df)):
             df_transformed_row = transformer.transform(
                 _convert_to_lazy(df[[i]].to_native(), lazy=lazy)
@@ -276,6 +258,78 @@ class TestTransform(BaseMappingTransformerTransformTests):
             match=re.escape(msg),
         ):
             transformer.transform(_convert_to_lazy(df, lazy=lazy))
+
+    @pytest.mark.parametrize(
+        "col_type",
+        [str, pd.StringDtype(na_value=pd.NA), pd.StringDtype(na_value=np.nan)],
+    )
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("from_json", [True, False])
+    def test_error_for_pandas_mapped_to_bool(
+        self,
+        from_json,
+        lazy,
+        col_type,
+    ):
+        """Test expected error is raised if attempting to map pandas string to bool.
+
+        This has been blocked as have not found a way to consistently make it preserve
+        nulls in our API.
+        """
+
+        df_dict = {"a": ["one", None]}
+        df = dataframe_init_dispatch(dataframe_dict=df_dict, library="pandas")
+        df["a"] = df.astype(col_type)
+
+        mapping = {"a": {"one": True}}
+        return_dtypes = {"a": "Boolean"}
+        transformer = MapStringColumnsTransformer(
+            mappings=mapping, return_dtypes=return_dtypes
+        )
+
+        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=False):
+            return
+
+        transformer = _handle_from_json(transformer, from_json)
+        msg = f"{transformer.classname()}: Casting to Boolean from string columns is not allowed for pandas dfs, as it has issues with preserving nullability."
+
+        with pytest.raises(
+            TypeError,
+            match=re.escape(msg),
+        ):
+            transformer.transform(_convert_to_lazy(df, lazy=lazy))
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize(
+        "library",
+        ["pandas", "polars"],
+    )
+    def test_can_handle_lots_of_mappings(self, library, lazy):
+        """older implementations had issues erroring for too many mappings, include
+        this stress test
+        """
+        df_dict = {"a": [str(i) for i in range(1000)]}
+
+        df = dataframe_init_dispatch(dataframe_dict=df_dict, library=library)
+
+        mappings = {"a": {str(i): str(i + 1) for i in range(1000)}}
+
+        expected_df_dict = {"a": range(1, 1001)}
+
+        expected_df = dataframe_init_dispatch(
+            dataframe_dict=expected_df_dict, library=library
+        )
+
+        transformer = MapStringColumnsTransformer(
+            mappings=mappings, return_dtypes={"a": "Int64"}
+        )
+
+        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=False):
+            return
+
+        output = transformer.transform(_convert_to_lazy(df, lazy=lazy))
+
+        assert_frame_equal_dispatch(_collect_frame(output, lazy=lazy), expected_df)
 
 
 class TestOtherBaseBehaviour(

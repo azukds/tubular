@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import narwhals as nw
 import pandas as pd
@@ -29,6 +29,10 @@ from tubular.functions.mapping import (
 )
 from tubular.types import PANDAS_NULLABLE_TYPES, DataFrame
 
+if TYPE_CHECKING:
+    import numpy as np
+    from pandas.api.extensions import ExtensionDtype
+
 # single source of truth for which input column types are handled by which
 # mapping function. Used by BaseMappingTransformMixin (dispatches across all
 # types) and the type specific transformers (each use one entry).
@@ -53,9 +57,28 @@ MAPPING_TYPE_REGISTRY = {
 }
 
 
+def _is_pandas_nullable_dtype(dtype: np.dtype | ExtensionDtype) -> bool:
+    """Check if dtype can hold nulls without a lossy cast to numpy bool.
+
+    Parameters
+    ----------
+    dtype:
+        input dtype
+
+    Returns
+    -------
+        bool: indicates if dtype is a pandas nullable type
+
+    """
+    if isinstance(dtype, pd.StringDtype):
+        # pandas>=3 default `str` dtype is a StringDtype with NaN as its missing
+        # value, which is not null-safe for casting to boolean
+        return dtype.na_value is pd.NA
+    return isinstance(dtype, (*PANDAS_NULLABLE_TYPES,))
+
+
 def _check_pandas_boolean_safety(
     X: nw.DataFrame,
-    columns: list[str],
     return_dtypes: dict[str, str],
     bool_input: bool,
     classname: str,
@@ -69,9 +92,6 @@ def _check_pandas_boolean_safety(
     ----------
     X: nw.DataFrame
         data to be mapped
-
-    columns: list[str]
-        columns being mapped
 
     return_dtypes: dict[str, str]
         col:dtype for returned columns
@@ -94,11 +114,13 @@ def _check_pandas_boolean_safety(
     if not (bool_input or "Boolean" in return_dtypes.values()):
         return
 
+    columns = [col for col in return_dtypes if return_dtypes[col] == "Boolean"]
+
     native_X = X.to_native()
     bad_types = {
         col: native_X[col].dtype
         for col in columns
-        if not isinstance(native_X[col].dtype, (*PANDAS_NULLABLE_TYPES,))
+        if (not _is_pandas_nullable_dtype(native_X[col].dtype))
     }
     if bad_types:
         msg = f"{classname}: For pandas, casting to boolean from non-nullable dtypes is unsafe, please use df.convert_dtypes to convert types of bad cols {bad_types}."
@@ -529,7 +551,6 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
 
         _check_pandas_boolean_safety(
             X,
-            columns=self.columns,
             return_dtypes=self.return_dtypes,
             bool_input=self.column_type == "boolean",
             classname=self.classname(),
@@ -703,6 +724,48 @@ class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
 
     column_type = "string"
 
+    @beartype
+    def transform(
+        self,
+        X: DataFrame,
+        return_native_override: bool | None = None,
+    ) -> DataFrame:
+        """Apply mappings to the columns in the columns attribute.
+
+        Parameters
+        ----------
+        X : DataFrame
+            Data with columns to transform.
+
+        return_native_override: Optional[bool]
+            option to override return_native attr in transformer, useful when calling parent
+            methods
+
+        Returns
+        -------
+        X : DataFrame
+            Transformed input X with values mapped according to mappings dict.
+
+        Raises
+        ------
+        TypeError:
+            If columns to be mapped in X have unsupported type.
+
+        """
+        X = nw.from_native(X)
+
+        backend = nw.get_native_namespace(X).__name__
+
+        if backend == "pandas" and "Boolean" in self.return_dtypes.values():
+            msg = (
+                f"{self.classname()}: Casting to Boolean from string columns "
+                "is not allowed for pandas dfs, as it has issues with preserving "
+                "nullability."
+            )
+            raise TypeError(msg)
+
+        return super().transform(X, return_native_override=return_native_override)
+
 
 @register
 class BaseMappingTransformMixin(BaseTransformer):
@@ -784,7 +847,6 @@ class BaseMappingTransformMixin(BaseTransformer):
 
         _check_pandas_boolean_safety(
             X,
-            columns=self.columns,
             return_dtypes=self.return_dtypes,
             bool_input=any(
                 isinstance(schema[col], nw.Boolean) for col in self.mappings

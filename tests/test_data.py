@@ -41,6 +41,18 @@ def create_bool_df(library="pandas"):
     return df.to_native()
 
 
+def create_string_df(library="pandas"):
+    """Example with all string feature columns - c is numeric target"""
+
+    df_dict = {
+        "a": ["a", "b", "c", "d", "e"],
+        "b": ["f", "g", "h", "i", "j"],
+        "c": [1, 0, 1, 0, 1],
+    }
+
+    return u.dataframe_init_dispatch(df_dict, library)
+
+
 def create_object_df(library="pandas"):
     """Example with object columns - c is numeric target"""
 
