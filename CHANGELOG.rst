@@ -31,12 +31,16 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- feat: CompareTwoColumnsTransformer now supports string column comparisons
+- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
+- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
 - feat: added MapBooleanColumnsTransformer with tests
 - bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
 so this has been banned
-- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type
-instead of bool
 - feat: added MapStringColumnsTransformer with tests
+- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
+- bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
+- chore: enable e501 ruff rule for capping.py
 
 7.1.0 (04/12/2026)
 -------------------
@@ -51,9 +55,7 @@ Changed
 ^^^^^^^
 - feat: split GroupRareLevelsTransformer into type specific GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer, built on new BaseGroupRareLevelsTransformer with `get_transform_exprs` methods
 - chore: deprecated GroupRareLevelsTransformer
-- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return
-categorical type columns, as returning Enums was broken for unseen levels, and these are hard
-to handle in the new function based setup.
+- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return categorical type columns, as returning Enums was broken for unseen levels, and these are hard to handle in the new function based setup.
 - feat: added benchmark speed tests for the imputers file
 - feat: added benchmark speed tests for the aggregations file
 - feat: added benchmark speed tests for the capping file

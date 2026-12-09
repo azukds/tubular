@@ -198,7 +198,6 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 # will tackle individual modules at a time
 "mapping.py"=["E501"]
 "imputers.py"=["E501"]
-"capping.py"=["E501"]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing=true
@@ -224,7 +223,7 @@ fail_under = 80
 [tool.pytest.ini_options]
 
 # Additional Options (AddOpts) for pytest
-addopts = '--doctest-modules'
+addopts = '--doctest-modules --ignore=tests/benchmarks'
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

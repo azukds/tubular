@@ -93,6 +93,37 @@ class BaseMappingTransformerInitTests(GenericInitTests):
         ):
             uninitialized_transformers[self.transformer_name](**kwargs)
 
+    def test_mapping_to_and_from_null_error(
+        self,
+        uninitialized_transformers,
+        minimal_attribute_dict,
+    ):
+        "verify error thrown if mappings are provided for both to/from null."
+
+        return_dtypes = {
+            "a": "Int64",
+        }
+
+        kwargs = minimal_attribute_dict[self.transformer_name]
+
+        kwargs["return_dtypes"] = return_dtypes
+
+        kwargs["mappings"]["a"][None] = "a"
+        kwargs["mappings"]["a"][True] = None
+
+        msg = (
+            f"{self.transformer_name}: mappings dictionary for column a is "
+            "attempting to map both to/from None, which is not accepted. "
+            "If it's required to first map values to None and then to map None values, "
+            "please use two MappingTransformer steps."
+        )
+
+        with pytest.raises(
+            ValueError,
+            match=msg,
+        ):
+            uninitialized_transformers[self.transformer_name](**kwargs)
+
 
 class BaseMappingTransformerTransformTests(GenericTransformTests):
     """
