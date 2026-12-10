@@ -31,14 +31,19 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
-- feat: CompareTwoColumnsTransformer now supports string column comparisons
-- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
-- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
 - feat: added MapBooleanColumnsTransformer with tests
 - bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
 so this has been banned
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
+
+7.2.0 (10/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: CompareTwoColumnsTransformer now supports string column comparisons
+- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
+- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
 - chore: enable e501 ruff rule for capping.py
 - chore: enable e501 ruff rule for imputers.py
 
