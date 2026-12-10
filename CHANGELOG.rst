@@ -42,6 +42,7 @@ so this has been banned
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
 - chore: enable e501 ruff rule for capping.py
 - bugfix: Banned mapping from pandas string type to boolean columns, as it has issues preserving nullability.
+- feat: added MapIntegerColumnsTransformer + tests
 
 7.1.0 (04/12/2026)
 -------------------

@@ -198,6 +198,10 @@ def minimal_attribute_dict():
             "mappings": {"a": {True: 1, False: 0}},
             "return_dtypes": {"a": "Int8"},
         },
+        "MapIntegerColumnsTransformer": {
+            "mappings": {"a": {1: 2, 3: 4}},
+            "return_dtypes": {"a": "Int8"},
+        },
         "MapStringColumnsTransformer": {
             "mappings": {"a": {"f": "x"}},
             "return_dtypes": {"a": "String"},
