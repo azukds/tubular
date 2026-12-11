@@ -36,6 +36,7 @@ Changed
 so this has been banned
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
+- feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#827 <https://github.com/azukds/tubular/issues/827>`_)
 
 7.2.0 (10/12/2026)
 -------------------
