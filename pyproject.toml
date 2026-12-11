@@ -222,7 +222,7 @@ fail_under = 80
 [tool.pytest.ini_options]
 
 # Additional Options (AddOpts) for pytest
-addopts = '--doctest-modules'
+addopts = '--doctest-modules --ignore=tests/benchmarks'
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]

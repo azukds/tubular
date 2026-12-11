@@ -514,7 +514,7 @@ def map_boolean_columns(
         ).cast(getattr(nw, return_dtypes[col]))
         if return_dtypes[col] != "String"
         else _null_safe_string_cast(
-            _get_partial_mapping_expr(
+            _get_full_mapping_expr(
                 col,
                 mappings=mappings,
                 mappings_from_null=mappings_from_null,

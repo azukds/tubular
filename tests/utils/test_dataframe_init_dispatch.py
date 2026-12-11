@@ -56,6 +56,8 @@ def test_type_alignment():
             datetime.datetime(1993, 9, 27, tzinfo=datetime.timezone.utc),
             datetime.datetime(1995, 9, 27, tzinfo=datetime.timezone.utc),
         ],
+        # falsey bool case
+        "k": [False, None],
     }
     THREE = 3
     PANDAS_3_PLUS = int(pd.__version__.split(".")[0]) >= THREE
@@ -73,6 +75,7 @@ def test_type_alignment():
         "h": object,
         "i": "date32[day][pyarrow]",
         "j": "datetime64[us, UTC]",
+        "k": object,
     }
 
     expected_polars_types = {
@@ -87,6 +90,7 @@ def test_type_alignment():
         "h": pl.Null,
         "i": pl.Date,
         "j": pl.Datetime,
+        "k": pl.Boolean,
     }
 
     pandas_output = dataframe_init_dispatch(library="pandas", dataframe_dict=df_dict)

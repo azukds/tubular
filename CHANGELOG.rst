@@ -27,7 +27,17 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-7.2.0 (unreleased)
+8.0.0 (unreleased)
+-------------------
+Changed
+^^^^^^^
+- feat: added MapBooleanColumnsTransformer with tests
+- bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
+so this has been banned
+- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
+- bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
+
+7.2.0 (10/12/2026)
 -------------------
 Changed
 ^^^^^^^
@@ -50,9 +60,7 @@ Changed
 ^^^^^^^
 - feat: split GroupRareLevelsTransformer into type specific GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer, built on new BaseGroupRareLevelsTransformer with `get_transform_exprs` methods
 - chore: deprecated GroupRareLevelsTransformer
-- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return
-categorical type columns, as returning Enums was broken for unseen levels, and these are hard
-to handle in the new function based setup.
+- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return categorical type columns, as returning Enums was broken for unseen levels, and these are hard to handle in the new function based setup.
 - feat: added benchmark speed tests for the imputers file
 - feat: added benchmark speed tests for the aggregations file
 - feat: added benchmark speed tests for the capping file
