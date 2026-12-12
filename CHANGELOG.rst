@@ -58,6 +58,7 @@ Changed
 -------------------
 Changed
 ^^^^^^^
+- fix: cast weights to float64 and break ties deterministically in weighted quantile calculations so ``CappingTransformer`` produces consistent results across pandas, polars, and row orderings (`#816 <https://github.com/azukds/tubular/pull/816>`_)
 - feat: split GroupRareLevelsTransformer into type specific GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer, built on new BaseGroupRareLevelsTransformer with `get_transform_exprs` methods
 - chore: deprecated GroupRareLevelsTransformer
 - bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return categorical type columns, as returning Enums was broken for unseen levels, and these are hard to handle in the new function based setup.
