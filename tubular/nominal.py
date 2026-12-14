@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import warnings
+from abc import ABC, abstractmethod
 from typing import Any, Literal
 
 import narwhals as nw
 from beartype import beartype
+from typing_extensions import deprecated
 
 from tubular._stats import (
     _get_mean_calculation_expressions,
@@ -510,27 +512,22 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         return _return_narwhals_or_native_dataframe(X, self.return_native)
 
 
-@register
-class MeanResponseTransformer(
+class BaseMeanResponseTransformer(
     BaseTransformer,
     WeightColumnMixin,
+    ABC,
 ):
-    """Convert categorical variables to numeric by mapping levels to the mean response for level.
+    """Abstract base class containing logic shared by the mean response encoders.
 
-    For a continuous or binary response the categorical columns specified will have values
-    replaced with the mean response for each category.
+    Subclasses decide how the response is split into binary responses to encode
+    against, by implementing:
 
-    For an n > 1 level categorical response, up to n binary responses can be created, which in
-    turn can then be used to encode each categorical column specified. This will generate up
-    to n * len(columns) new columns, of with names of the form {column}_{response_level}. The
-    original columns will be removed from the dataframe. This functionality is controlled using
-    the 'level' parameter. Note that the above only works for a n > 1 level categorical response.
-    Do not use 'level' parameter for a n = 1 level numerical response. In this case, use the standard
-    mean response transformer without the 'level' parameter.
+    - _setup_fit_levels: set the level-specific attributes needed in fit
+    - _get_response_exprs: expressions creating the binary response column(s)
+    - get_feature_names_out
 
-    If a categorical variable contains null values these will not be transformed.
-
-    The same weights and prior are applied to each response level in the multi-level case.
+    Everything else (prior regularisation, unseen level handling, json, transform)
+    is shared.
 
     Attributes
     ----------
@@ -544,28 +541,13 @@ class MeanResponseTransformer(
         Regularisation parameter, can be thought of roughly as the size a category should be in order for
         its statistics to be considered reliable (hence default value of 0 means no regularisation).
 
-    level : str, int, float, list or None, default = None
-        Parameter to control encoding against a multi-level categorical response. If None the response will be
-        treated as binary or continuous, if 'all' all response levels will be encoded against and if it is a list of
-        levels then only the levels specified will be encoded against.
-
-    response_levels : list
-        Only created in the multi-level case. Generated from level, list of all the response levels to encode against.
-
     mappings : dict
         Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
         specific mapping dictionaries contain {initial value : mapped value} pairs.
 
-    mapped_columns : list
-        Only created in the multi-level case. A list of the new columns produced by encoded the columns in self.columns
-        against multiple response levels, of the form {column}_{level}.
-
-    transformer_dict : dict
-        Only created in the multi-level case. A dictionary of the form level : transformer containing the mean response
-        transformers for each level to be encoded against.
-
     unseen_levels_encoding_dict: dict
         Dict containing the values (based on chosen unseen_level_handling) derived from the encoded columns to use when handling unseen levels in data passed to transform method.
+        Note, this attr can be removed one the deprecated MeanResponseTransformer class is deleted.
 
     return_type: Literal['float32', 'float64']
         What type to cast return column as. Defaults to float32.
@@ -586,33 +568,6 @@ class MeanResponseTransformer(
     lazyframe_compatible: bool
         class attribute, indicates whether transformer works with lazyframes
 
-    Examples
-    --------
-    ```pycon
-    >>> import polars as pl
-
-    >>> transformer = MeanResponseTransformer(
-    ...     columns="a",
-    ...     prior=1,
-    ...     unseen_level_handling="mean",
-    ... )
-    >>> transformer
-    MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
-
-    >>> # once fit, transformer can also be dumped to json and reinitialised
-
-    >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [0, 1]})
-
-    >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
-
-    >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'MeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 1, 'level': None, 'unseen_level_handling': 'mean', 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.25, 'y': 0.75}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a'], 'unseen_levels_encoding_dict': {'a': 0.5}}}
-    >>> MeanResponseTransformer.from_json(json_dump)
-    MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
-
-    ```
-
     """
 
     polars_compatible = True
@@ -623,17 +578,18 @@ class MeanResponseTransformer(
 
     FITS = True
 
+    # unseen level handling is only exposed by MeanResponseTransformer,
+    # which overrides this at init
+    # Note, this can be removed one the deprecated MeanResponseTransformer
+    # class is deleted.
+    unseen_level_handling = None
+
     @beartype
-    def __init__(  # noqa: PLR0917, PLR0913
+    def __init__(
         self,
         columns: str | list[str] | None = None,
         weights_column: str | None = None,
         prior: PositiveInt = 0,
-        level: float | int | str | list | None = None,
-        unseen_level_handling: float
-        | int
-        | Literal["mean", "median", "min", "max"]
-        | None = None,
         return_type: Literal["Float32", "Float64"] = "Float32",
         **kwargs: bool,
     ) -> None:
@@ -652,18 +608,6 @@ class MeanResponseTransformer(
             Regularisation parameter, can be thought of roughly as the size a category should be in order for
             its statistics to be considered reliable (hence default value of 0 means no regularisation).
 
-        level : str, list or None, default = None
-            Parameter to control encoding against a multi-level categorical response. For a continuous or
-            binary response, leave this as None. In the multi-level case, set to 'all' to encode against every
-            response level or provide a list of response levels to encode against.
-
-        unseen_level_handling : str("mean", "median", "min", "max") or int/float, default = None
-            Parameter to control the logic for handling unseen levels of the categorical features to encode in
-            data when using transform method. Default value of None will output error when attempting to use transform
-            on data with unseen levels in categorical columns to encode. Set this parameter to one of the options above
-            in order to encode unseen levels in each categorical column with the mean, median etc. of
-            each column. One can also pass an arbitrary int/float value to use for encoding unseen levels.
-
         return_type: Literal['float32', 'float64']
             What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
 
@@ -674,22 +618,19 @@ class MeanResponseTransformer(
         self.weights_column = weights_column
 
         self.prior = prior
-        self.unseen_level_handling = unseen_level_handling
         self.return_type = return_type
 
-        self.MULTI_LEVEL = False
-
-        if level == "all" or (isinstance(level, list)):
-            self.MULTI_LEVEL = True
-
-        # if working with single level, put into list for easier handling
-        elif isinstance(level, (str, int, float)):
-            level = [level]
-            self.MULTI_LEVEL = True
-
-        self.level = level
-
         BaseTransformer.__init__(self, columns=columns, **kwargs)
+
+    def _get_level_init_params(self) -> dict[str, Any]:  # noqa: PLR6301
+        """Get level-specific init params to include in json dump.
+
+        Returns
+        -------
+        dict[str, Any]: init params specific to subclass, empty by default
+
+        """
+        return {}
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:
@@ -706,14 +647,14 @@ class MeanResponseTransformer(
         ```pycon
         >>> import polars as pl
 
-        >>> transformer = MeanResponseTransformer(columns=["a"])
+        >>> transformer = RegressionMeanResponseTransformer(columns=["a"])
 
         >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [0, 1]})
 
         >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
 
         >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'MeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 0, 'level': None, 'unseen_level_handling': None, 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.0, 'y': 1.0}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a']}}
+        {'tubular_version': ..., 'classname': 'RegressionMeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 0, 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.0, 'y': 1.0}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a']}}
 
         ```
 
@@ -733,8 +674,7 @@ class MeanResponseTransformer(
             {
                 "weights_column": self.weights_column,
                 "prior": self.prior,
-                "level": self.level,
-                "unseen_level_handling": self.unseen_level_handling,
+                **self._get_level_init_params(),
                 "return_type": self.return_type,
             },
         )
@@ -751,6 +691,7 @@ class MeanResponseTransformer(
             },
         )
 
+        # Note, this can be removed one the deprecated MeanResponseTransformer class is deleted.
         if self.unseen_level_handling:
             self.check_is_fitted(["unseen_levels_encoding_dict"])
             json_dict["fit"]["unseen_levels_encoding_dict"] = _sort_dict(
@@ -759,6 +700,7 @@ class MeanResponseTransformer(
 
         return json_dict
 
+    @abstractmethod
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
 
@@ -767,68 +709,43 @@ class MeanResponseTransformer(
         list[str]:
             list of features modified/created by the transformer
 
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
+        """
 
-        >>> transformer = MeanResponseTransformer(
-        ...     columns="a",
-        ...     prior=1,
-        ...     unseen_level_handling="mean",
-        ... )
+    @abstractmethod
+    def _setup_fit_levels(
+        self,
+        y_vals: list[int | float],
+        response_column: str,
+    ) -> None:
+        """Set level-specific attrs needed for fit.
 
-        >>> transformer.get_feature_names_out()
-        ['a']
+        Must set response_levels, column_to_encoded_columns,
+        encoded_columns_to_response_columns and response_columns.
 
-        >>> transformer = MeanResponseTransformer(
-        ...     columns="a",
-        ...     prior=1,
-        ...     level=["x", "y"],
-        ...     unseen_level_handling="mean",
-        ... )
+        Parameters
+        ----------
+        y_vals: list[Union[int, float]]
+            y values present in data
 
-        >>> transformer.get_feature_names_out()
-        ['a_x', 'a_y']
-
-        >>> transformer = MeanResponseTransformer(
-        ...     columns="a",
-        ...     prior=1,
-        ...     level="all",
-        ...     unseen_level_handling="mean",
-        ... )
-
-        >>> transformer.get_feature_names_out()
-        Traceback (most recent call last):
-        ...
-        sklearn.exceptions.NotFittedError: ...
-
-        >>> test_df = pl.DataFrame({"a": ["x", "y", "x"], "b": ["cat", "dog", "rat"]})
-
-        >>> _ = transformer.fit(test_df, test_df["b"])
-
-        >>> transformer.get_feature_names_out()
-        ['a_cat', 'a_dog', 'a_rat']
-
-        ```
+        response_column: str
+            name of response column
 
         """
-        # if level is specified as 'all', this function
-        # depends on fit having been called
-        if self.level == "all":
-            self.check_is_fitted("encoded_columns")
 
-            return self.encoded_columns
+    @abstractmethod
+    def _get_response_exprs(self, response_column: str) -> dict[str, nw.Expr]:
+        """Get expressions creating the binary response column(s).
 
-        return (
-            self.columns
-            if not self.MULTI_LEVEL
-            else [
-                column + "_" + str(level)
-                for column in self.columns
-                for level in self.level
-            ]
-        )
+        Parameters
+        ----------
+        response_column: str
+            name of response column
+
+        Returns
+        -------
+        dict[str, nw.Expr]: expressions keyed by name of the response columns created
+
+        """
 
     @block_from_json
     def _prior_regularisation(
@@ -889,54 +806,6 @@ class MeanResponseTransformer(
             for encoded_column in self.encoded_columns
         }
 
-    @block_from_json
-    def _setup_fit_multi_level(
-        self,
-        y_vals: list[int | float],
-        response_column: str,
-    ) -> None:
-        """Set attrs needed for fit, for multi level case.
-
-        Parameters
-        ----------
-        y_vals: list[Union[int, float]]
-            y values present in data
-
-        response_column: str
-            name of response column
-
-        # this private method is not intended to be used outside
-        # of the fit process, so not including examples
-
-        Raises
-        ------
-        ValueError: if user provided levels are not present in y
-
-        """
-        self.response_levels = self.level
-
-        if self.level == "all":
-            self.response_levels = y_vals
-
-        elif any(level not in y_vals for level in self.level):
-            msg = "Levels contains a level to encode against that is not present in the response."
-            raise ValueError(msg)
-
-        self.column_to_encoded_columns = {
-            c: [c + "_" + str(level) for level in self.response_levels]
-            for c in self.columns
-        }
-
-        self.encoded_columns_to_response_columns = {
-            c + "_" + str(level): response_column + "_" + str(level)
-            for c in self.columns
-            for level in self.response_levels
-        }
-
-        self.response_columns = [
-            response_column + "_" + level for level in self.response_levels
-        ]
-
     def _check_for_failed_fit(self) -> None:
         """Check if fit failed to find needed attrs.
 
@@ -966,35 +835,10 @@ class MeanResponseTransformer(
             raise ValueError(msg)
 
     @block_from_json
-    def _setup_fit_single_level(self, response_column: str) -> None:
-        """Set attrs needed for fit, for non-multi level case.
-
-        Parameters
-        ----------
-        response_column: str
-            name of response column
-
-        # this private method is not intended to be used outside
-        # of the fit process, so not including examples
-
-        """
-        # arbitrary len 1 iterable so logic can be shared with multi level
-        self.response_levels = ["SINGLE_LEVEL"]
-
-        self.column_to_encoded_columns = {c: [c] for c in self.columns}
-
-        self.encoded_columns_to_response_columns = dict.fromkeys(
-            self.columns,
-            response_column,
-        )
-
-        self.response_columns = [
-            response_column,
-        ]
-
-    @block_from_json
     @beartype
-    def fit(self, X: DataFrame, y: Series | LazyFrame) -> MeanResponseTransformer:  # noqa:PLR0914, will simplify in future issue
+    def fit(  # noqa: PLR0914
+        self, X: DataFrame, y: Series | LazyFrame
+    ) -> BaseMeanResponseTransformer:
         """Identify mapping of categorical levels to mean response values.
 
         If the user specified the weights_column arg in when initialising the transformer
@@ -1014,7 +858,7 @@ class MeanResponseTransformer(
 
         Returns
         -------
-        MeanResponseTransformer: fitted class instance
+        BaseMeanResponseTransformer: fitted class instance
 
         Raises
         ------
@@ -1025,16 +869,15 @@ class MeanResponseTransformer(
         ```pycon
         >>> import polars as pl
 
-        >>> transformer = MeanResponseTransformer(
+        >>> transformer = RegressionMeanResponseTransformer(
         ...     columns="a",
         ...     prior=1,
-        ...     unseen_level_handling="mean",
         ... )
 
         >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
 
         >>> transformer.fit(test_df, test_df["target"])
-        MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
+        RegressionMeanResponseTransformer(columns=['a'], prior=1)
 
         ```
 
@@ -1073,11 +916,7 @@ class MeanResponseTransformer(
 
         X_y = X_y.filter(valid_weights_filter_expr)
 
-        if self.MULTI_LEVEL:
-            self._setup_fit_multi_level(y_vals, response_column)
-
-        else:
-            self._setup_fit_single_level(response_column)
+        self._setup_fit_levels(y_vals, response_column)
 
         self.encoded_columns_to_columns = {
             encoded_column: c
@@ -1101,14 +940,7 @@ class MeanResponseTransformer(
         }
 
         # then setup binary response expressions for each level
-        response_exprs = {
-            response_column + "_" + level if self.MULTI_LEVEL else response_column: (
-                nw.col(response_column) == level
-            )
-            if self.MULTI_LEVEL
-            else nw.col(response_column)
-            for level in self.response_levels
-        }
+        response_exprs = self._get_response_exprs(response_column)
 
         weighted_response_exprs = {
             "weighted_" + response_column: response_exprs[response_column]
@@ -1194,6 +1026,7 @@ class MeanResponseTransformer(
         self.mappings_from_null = base_mapping_transformer.mappings_from_null
         self.return_dtypes = base_mapping_transformer.return_dtypes
 
+        # Note, this can be removed one the deprecated MeanResponseTransformer class is deleted.
         self._fit_unseen_level_handling_dict(X_y, encoded_column_exprs, weights_column)
 
         self._check_for_failed_fit()
@@ -1201,6 +1034,9 @@ class MeanResponseTransformer(
 
         return self
 
+    # NOTE - this method has been kept to support the deprecated
+    # MeanResponseTransformer class, but can be deleted when that
+    # class is removed in a future version
     @beartype
     @block_from_json
     def _fit_unseen_level_handling_dict(
@@ -1345,10 +1181,9 @@ class MeanResponseTransformer(
         ```pycon
         >>> import polars as pl
         >>> # example with no prior
-        >>> transformer = MeanResponseTransformer(
+        >>> transformer = RegressionMeanResponseTransformer(
         ...     columns="a",
         ...     prior=0,
-        ...     unseen_level_handling="mean",
         ... )
 
         >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
@@ -1367,10 +1202,9 @@ class MeanResponseTransformer(
         └─────┴─────┴────────┘
 
         # example with prior
-        >>> transformer = MeanResponseTransformer(
+        >>> transformer = RegressionMeanResponseTransformer(
         ...     columns="a",
         ...     prior=1,
-        ...     unseen_level_handling="mean",
         ... )
 
         >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
@@ -1418,6 +1252,430 @@ class MeanResponseTransformer(
         )
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
+
+
+@register
+class RegressionMeanResponseTransformer(BaseMeanResponseTransformer):
+    """Convert categorical variables to numeric by mapping levels to the mean response for said level.
+
+    Use this transformer for a continuous (regression) response OR a binary classification
+    response (encoded as 0/1, where the mean response is the positive class rate).
+    For a multiclass (n > 2 level) classification response use MultiClassMeanResponseTransformer.
+
+    The categorical columns specified will have values replaced with the mean response for
+    each category, so each input column is encoded in place to a single output column of the
+    same name.
+
+    If a categorical variable contains null values these will not be transformed.
+
+    Attributes
+    ----------
+    columns : str or list
+        Categorical columns to encode in the input data.
+
+    weights_column : str or None
+        Weights column to use when calculating the mean response.
+
+    prior : int, default = 0
+        Regularisation parameter, can be thought of roughly as the size a category should be in order for
+        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+
+    mappings : dict
+        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
+        specific mapping dictionaries contain {initial value : mapped value} pairs.
+
+    return_type: Literal['float32', 'float64']
+        What type to cast return column as. Defaults to float32.
+
+    built_from_json: bool
+        indicates if transformer was reconstructed from json, which limits it's supported
+        functionality to .transform
+
+    polars_compatible : bool
+        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+
+    jsonable: bool
+        class attribute, indicates if transformer supports to/from_json methods
+
+    FITS: bool
+        class attribute, indicates whether transform requires fit to be run first
+
+    lazyframe_compatible: bool
+        class attribute, indicates whether transformer works with lazyframes
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+
+    >>> transformer = RegressionMeanResponseTransformer(
+    ...     columns="a",
+    ...     prior=1,
+    ... )
+    >>> transformer
+    RegressionMeanResponseTransformer(columns=['a'], prior=1)
+
+    >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [0, 1]})
+
+    >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
+
+    >>> transformer.transform(test_df)
+    shape: (2, 2)
+    ┌──────┬─────┐
+    │ a    ┆ b   │
+    │ ---  ┆ --- │
+    │ f32  ┆ i64 │
+    ╞══════╪═════╡
+    │ 0.25 ┆ 0   │
+    │ 0.75 ┆ 1   │
+    └──────┴─────┘
+
+    ```
+
+    """
+
+    polars_compatible = True
+
+    jsonable = True
+
+    lazyframe_compatible = True
+
+    FITS = True
+
+    def get_feature_names_out(self) -> list[str]:
+        """List features modified/created by the transformer.
+
+        Returns
+        -------
+        list[str]:
+            list of features modified/created by the transformer
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = RegressionMeanResponseTransformer(columns="a")
+
+        >>> transformer.get_feature_names_out()
+        ['a']
+
+        ```
+
+        """
+        return self.columns
+
+    @block_from_json
+    def _setup_fit_levels(
+        self,
+        y_vals: list[int | float],  # noqa: ARG002
+        response_column: str,
+    ) -> None:
+        """Set attrs needed for fit, one encoded column per input column.
+
+        Parameters
+        ----------
+        y_vals: list[Union[int, float]]
+            y values present in data, unused here
+
+        response_column: str
+            name of response column
+
+        # this private method is not intended to be used outside
+        # of the fit process, so not including examples
+
+        """
+        # arbitrary len 1 iterable so logic can be shared with multi level
+        self.response_levels = ["SINGLE_LEVEL"]
+
+        self.column_to_encoded_columns = {c: [c] for c in self.columns}
+
+        self.encoded_columns_to_response_columns = dict.fromkeys(
+            self.columns,
+            response_column,
+        )
+
+        self.response_columns = [response_column]
+
+    def _get_response_exprs(self, response_column: str) -> dict[str, nw.Expr]:  # noqa: PLR6301
+        """Get expression for response column, which is used as is.
+
+        Parameters
+        ----------
+        response_column: str
+            name of response column
+
+        Returns
+        -------
+        dict[str, nw.Expr]: expressions keyed by name of the response columns created
+
+        """
+        return {response_column: nw.col(response_column)}
+
+
+@register
+class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
+    """Convert categorical variables to numeric by mapping levels to the mean response for level, for a multiclass response.
+
+    Use this transformer for a multiclass classification response (n > 2 levels). For a
+    continuous (regression) or binary classification response use
+    RegressionMeanResponseTransformer.
+
+    Up to n binary responses (one per response level) are created, which in turn are used
+    to encode each categorical column specified. This will generate up to
+    n * len(columns) new columns, with names of the form {column}_{response_level}. The
+    original columns will be removed from the dataframe. Which response levels are encoded
+    against is controlled using the 'level' parameter.
+
+    If a categorical variable contains null values these will not be transformed.
+
+    The same weights and prior are applied to each response level.
+
+    Attributes
+    ----------
+    columns : str or list
+        Categorical columns to encode in the input data.
+
+    weights_column : str or None
+        Weights column to use when calculating the mean response.
+
+    prior : int, default = 0
+        Regularisation parameter, can be thought of roughly as the size a category should be in order for
+        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+
+    level : str, int, float or list
+        Parameter to control encoding against a multi-level categorical response. If 'all' all response
+        levels will be encoded against and if it is a list of levels then only the levels specified will be
+        encoded against.
+
+    response_levels : list
+        Created in fit. Generated from level, list of all the response levels to encode against.
+
+    mappings : dict
+        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
+        specific mapping dictionaries contain {initial value : mapped value} pairs.
+
+    return_type: Literal['float32', 'float64']
+        What type to cast return column as. Defaults to float32.
+
+    built_from_json: bool
+        indicates if transformer was reconstructed from json, which limits it's supported
+        functionality to .transform
+
+    polars_compatible : bool
+        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+
+    jsonable: bool
+        class attribute, indicates if transformer supports to/from_json methods
+
+    FITS: bool
+        class attribute, indicates whether transform requires fit to be run first
+
+    lazyframe_compatible: bool
+        class attribute, indicates whether transformer works with lazyframes
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+
+    >>> transformer = MultiClassMeanResponseTransformer(
+    ...     columns="a",
+    ...     level=["cat", "dog"],
+    ... )
+    >>> transformer
+    MultiClassMeanResponseTransformer(columns=['a'], level=['cat', 'dog'])
+
+    >>> transformer.get_feature_names_out()
+    ['a_cat', 'a_dog']
+
+    ```
+
+    """
+
+    polars_compatible = True
+
+    jsonable = True
+
+    lazyframe_compatible = True
+
+    FITS = True
+
+    @beartype
+    def __init__(
+        self,
+        columns: str | list[str] | None = None,
+        weights_column: str | None = None,
+        prior: PositiveInt = 0,
+        level: float | int | str | list = "all",
+        return_type: Literal["Float32", "Float64"] = "Float32",
+        **kwargs: bool,
+    ) -> None:
+        """Initialise class instance.
+
+        Parameters
+        ----------
+        columns : None or str or list, default = None
+            Columns to transform, if the default of None is supplied all object and category
+            columns in X are used.
+
+        weights_column : str or None
+            Weights column to use when calculating the mean response.
+
+        prior : int, default = 0
+            Regularisation parameter, can be thought of roughly as the size a category should be in order for
+            its statistics to be considered reliable (hence default value of 0 means no regularisation).
+
+        level : str, int, float or list, default = 'all'
+            Set to 'all' to encode against every response level or provide a (list of) response
+            level(s) to encode against.
+
+        return_type: Literal['float32', 'float64']
+            What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
+
+        **kwargs
+            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+
+        """
+        # if working with single level, put into list for easier handling
+        if isinstance(level, (str, int, float)) and level != "all":
+            level = [level]
+
+        self.level = level
+
+        super().__init__(
+            columns=columns,
+            weights_column=weights_column,
+            prior=prior,
+            return_type=return_type,
+            **kwargs,
+        )
+
+    def _get_level_init_params(self) -> dict[str, Any]:
+        """Get level-specific init params to include in json dump.
+
+        Returns
+        -------
+        dict[str, Any]: init params specific to subclass
+
+        """
+        return {"level": self.level}
+
+    def get_feature_names_out(self) -> list[str]:
+        """List features modified/created by the transformer.
+
+        Returns
+        -------
+        list[str]:
+            list of features modified/created by the transformer
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+
+        >>> transformer = MultiClassMeanResponseTransformer(
+        ...     columns="a",
+        ...     level=["x", "y"],
+        ... )
+
+        >>> transformer.get_feature_names_out()
+        ['a_x', 'a_y']
+
+        >>> transformer = MultiClassMeanResponseTransformer(
+        ...     columns="a",
+        ...     level="all",
+        ... )
+
+        >>> transformer.get_feature_names_out()
+        Traceback (most recent call last):
+        ...
+        sklearn.exceptions.NotFittedError: ...
+
+        >>> test_df = pl.DataFrame({"a": ["x", "y", "x"], "b": ["cat", "dog", "rat"]})
+
+        >>> _ = transformer.fit(test_df, test_df["b"])
+
+        >>> transformer.get_feature_names_out()
+        ['a_cat', 'a_dog', 'a_rat']
+
+        ```
+
+        """
+        # if level is specified as 'all', this function
+        # depends on fit having been called
+        if self.level == "all":
+            self.check_is_fitted("encoded_columns")
+
+            return self.encoded_columns
+
+        return [
+            column + "_" + str(level) for column in self.columns for level in self.level
+        ]
+
+    @block_from_json
+    def _setup_fit_levels(
+        self,
+        y_vals: list[int | float],
+        response_column: str,
+    ) -> None:
+        """Set attrs needed for fit, one encoded column per input column and response level.
+
+        Parameters
+        ----------
+        y_vals: list[Union[int, float]]
+            y values present in data
+
+        response_column: str
+            name of response column
+
+        # this private method is not intended to be used outside
+        # of the fit process, so not including examples
+
+        Raises
+        ------
+        ValueError: if user provided levels are not present in y
+
+        """
+        self.response_levels = self.level
+
+        if self.level == "all":
+            self.response_levels = y_vals
+
+        elif any(level not in y_vals for level in self.level):
+            msg = "Levels contains a level to encode against that is not present in the response."
+            raise ValueError(msg)
+
+        self.column_to_encoded_columns = {
+            c: [c + "_" + str(level) for level in self.response_levels]
+            for c in self.columns
+        }
+
+        self.encoded_columns_to_response_columns = {
+            c + "_" + str(level): response_column + "_" + str(level)
+            for c in self.columns
+            for level in self.response_levels
+        }
+
+        self.response_columns = [
+            response_column + "_" + str(level) for level in self.response_levels
+        ]
+
+    def _get_response_exprs(self, response_column: str) -> dict[str, nw.Expr]:
+        """Get binary expressions for each response level.
+
+        Parameters
+        ----------
+        response_column: str
+            name of response column
+
+        Returns
+        -------
+        dict[str, nw.Expr]: expressions keyed by name of the response columns created
+
+        """
+        return {
+            response_column + "_" + str(level): nw.col(response_column) == level
+            for level in self.response_levels
+        }
 
 
 @register
@@ -1838,3 +2096,311 @@ class OneHotEncodingTransformer(
         X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, return_native)
+
+
+# DEPRECATED CLASSES
+
+
+@deprecated(
+    """This transformer has been deprecated and will be removed in a future release.
+    Please use RegressionMeanResponseTransformer (regression or binary classification)
+    or MultiClassMeanResponseTransformer (multiclass classification) instead.
+    """,
+)
+@register
+class MeanResponseTransformer(BaseMeanResponseTransformer):
+    """Convert categorical variables to numeric by mapping levels to the mean response for level.
+
+    DEPRECATED: this class is retained for backwards compatibility only, and will be removed in a
+    future release. Please use RegressionMeanResponseTransformer (continuous or binary
+    classification response) or MultiClassMeanResponseTransformer (multiclass classification
+    response) instead. Note that unseen_level_handling is only supported by this deprecated class.
+
+    This class handles both the single response (regression/binary classification) and multiclass
+    cases, selected by the 'level' parameter.
+
+    For a continuous or binary response the categorical columns specified will have values
+    replaced with the mean response for each category.
+
+    For an n > 1 level categorical response, up to n binary responses can be created, which in
+    turn can then be used to encode each categorical column specified. This will generate up
+    to n * len(columns) new columns, of with names of the form {column}_{response_level}. The
+    original columns will be removed from the dataframe. This functionality is controlled using
+    the 'level' parameter. Note that the above only works for a n > 1 level categorical response.
+    Do not use 'level' parameter for a n = 1 level numerical response. In this case, use the standard
+    mean response transformer without the 'level' parameter.
+
+    If a categorical variable contains null values these will not be transformed.
+
+    The same weights and prior are applied to each response level in the multi-level case.
+
+    Attributes
+    ----------
+    columns : str or list
+        Categorical columns to encode in the input data.
+
+    weights_column : str or None
+        Weights column to use when calculating the mean response.
+
+    prior : int, default = 0
+        Regularisation parameter, can be thought of roughly as the size a category should be in order for
+        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+
+    level : str, int, float, list or None, default = None
+        Parameter to control encoding against a multi-level categorical response. If None the response will be
+        treated as binary or continuous, if 'all' all response levels will be encoded against and if it is a list of
+        levels then only the levels specified will be encoded against.
+
+    response_levels : list
+        Only created in the multi-level case. Generated from level, list of all the response levels to encode against.
+
+    mappings : dict
+        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
+        specific mapping dictionaries contain {initial value : mapped value} pairs.
+
+    unseen_levels_encoding_dict: dict
+        Dict containing the values (based on chosen unseen_level_handling) derived from the encoded columns to use when handling unseen levels in data passed to transform method.
+
+    return_type: Literal['float32', 'float64']
+        What type to cast return column as. Defaults to float32.
+
+    built_from_json: bool
+        indicates if transformer was reconstructed from json, which limits it's supported
+        functionality to .transform
+
+    polars_compatible : bool
+        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+
+    jsonable: bool
+        class attribute, indicates if transformer supports to/from_json methods
+
+    FITS: bool
+        class attribute, indicates whether transform requires fit to be run first
+
+    lazyframe_compatible: bool
+        class attribute, indicates whether transformer works with lazyframes
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+
+    >>> transformer = MeanResponseTransformer(
+    ...     columns="a",
+    ...     prior=1,
+    ...     unseen_level_handling="mean",
+    ... )
+    >>> transformer
+    MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
+
+    >>> # once fit, transformer can also be dumped to json and reinitialised
+
+    >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [0, 1]})
+
+    >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
+
+    >>> json_dump = transformer.to_json()
+    >>> json_dump
+    {'tubular_version': ..., 'classname': 'MeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 1, 'level': None, 'unseen_level_handling': 'mean', 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.25, 'y': 0.75}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a'], 'unseen_levels_encoding_dict': {'a': 0.5}}}
+    >>> MeanResponseTransformer.from_json(json_dump)
+    MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
+
+    ```
+
+    """
+
+    polars_compatible = True
+
+    jsonable = True
+
+    lazyframe_compatible = True
+
+    FITS = True
+
+    deprecated = True
+
+    @beartype
+    def __init__(  # noqa: PLR0917, PLR0913
+        self,
+        columns: str | list[str] | None = None,
+        weights_column: str | None = None,
+        prior: PositiveInt = 0,
+        level: float | int | str | list | None = None,
+        unseen_level_handling: float
+        | int
+        | Literal["mean", "median", "min", "max"]
+        | None = None,
+        return_type: Literal["Float32", "Float64"] = "Float32",
+        **kwargs: bool,
+    ) -> None:
+        """Initialise class instance.
+
+        Parameters
+        ----------
+        columns : None or str or list, default = None
+            Columns to transform, if the default of None is supplied all object and category
+            columns in X are used.
+
+        weights_column : str or None
+            Weights column to use when calculating the mean response.
+
+        prior : int, default = 0
+            Regularisation parameter, can be thought of roughly as the size a category should be in order for
+            its statistics to be considered reliable (hence default value of 0 means no regularisation).
+
+        level : str, list or None, default = None
+            Parameter to control encoding against a multi-level categorical response. For a continuous or
+            binary response, leave this as None. In the multi-level case, set to 'all' to encode against every
+            response level or provide a list of response levels to encode against.
+
+        unseen_level_handling : str("mean", "median", "min", "max") or int/float, default = None
+            Parameter to control the logic for handling unseen levels of the categorical features to encode in
+            data when using transform method. Default value of None will output error when attempting to use transform
+            on data with unseen levels in categorical columns to encode. Set this parameter to one of the options above
+            in order to encode unseen levels in each categorical column with the mean, median etc. of
+            each column. One can also pass an arbitrary int/float value to use for encoding unseen levels.
+
+        return_type: Literal['float32', 'float64']
+            What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
+
+        **kwargs
+            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+
+        """
+        self.MULTI_LEVEL = False
+
+        if level == "all" or (isinstance(level, list)):
+            self.MULTI_LEVEL = True
+
+        # if working with single level, put into list for easier handling
+        elif isinstance(level, (str, int, float)):
+            level = [level]
+            self.MULTI_LEVEL = True
+
+        self.level = level
+        self.unseen_level_handling = unseen_level_handling
+
+        super().__init__(
+            columns=columns,
+            weights_column=weights_column,
+            prior=prior,
+            return_type=return_type,
+            **kwargs,
+        )
+
+    def _get_level_init_params(self) -> dict[str, Any]:
+        """Get level-specific init params to include in json dump.
+
+        Returns
+        -------
+        dict[str, Any]: init params specific to subclass
+
+        """
+        return {
+            "level": self.level,
+            "unseen_level_handling": self.unseen_level_handling,
+        }
+
+    def get_feature_names_out(self) -> list[str]:
+        """List features modified/created by the transformer.
+
+        Returns
+        -------
+        list[str]:
+            list of features modified/created by the transformer
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+
+        >>> transformer = MeanResponseTransformer(
+        ...     columns="a",
+        ...     prior=1,
+        ...     unseen_level_handling="mean",
+        ... )
+
+        >>> transformer.get_feature_names_out()
+        ['a']
+
+        >>> transformer = MeanResponseTransformer(
+        ...     columns="a",
+        ...     prior=1,
+        ...     level=["x", "y"],
+        ...     unseen_level_handling="mean",
+        ... )
+
+        >>> transformer.get_feature_names_out()
+        ['a_x', 'a_y']
+
+        >>> transformer = MeanResponseTransformer(
+        ...     columns="a",
+        ...     prior=1,
+        ...     level="all",
+        ...     unseen_level_handling="mean",
+        ... )
+
+        >>> transformer.get_feature_names_out()
+        Traceback (most recent call last):
+        ...
+        sklearn.exceptions.NotFittedError: ...
+
+        >>> test_df = pl.DataFrame({"a": ["x", "y", "x"], "b": ["cat", "dog", "rat"]})
+
+        >>> _ = transformer.fit(test_df, test_df["b"])
+
+        >>> transformer.get_feature_names_out()
+        ['a_cat', 'a_dog', 'a_rat']
+
+        ```
+
+        """
+        strategy = (
+            MultiClassMeanResponseTransformer
+            if self.MULTI_LEVEL
+            else RegressionMeanResponseTransformer
+        )
+        return strategy.get_feature_names_out(self)
+
+    def _setup_fit_levels(
+        self,
+        y_vals: list[int | float],
+        response_column: str,
+    ) -> None:
+        """Set level-specific attrs needed for fit, delegating to the relevant level encoder.
+
+        Parameters
+        ----------
+        y_vals: list[Union[int, float]]
+            y values present in data
+
+        response_column: str
+            name of response column
+
+        """
+        strategy = (
+            MultiClassMeanResponseTransformer
+            if self.MULTI_LEVEL
+            else RegressionMeanResponseTransformer
+        )
+        strategy._setup_fit_levels(self, y_vals, response_column)
+
+    def _get_response_exprs(self, response_column: str) -> dict[str, nw.Expr]:
+        """Get binary response expressions, delegating to the relevant level encoder.
+
+        Parameters
+        ----------
+        response_column: str
+            name of response column
+
+        Returns
+        -------
+        dict[str, nw.Expr]: expressions keyed by name of the response columns created
+
+        """
+        strategy = (
+            MultiClassMeanResponseTransformer
+            if self.MULTI_LEVEL
+            else RegressionMeanResponseTransformer
+        )
+        return strategy._get_response_exprs(self, response_column)

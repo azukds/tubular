@@ -37,7 +37,9 @@ from tubular.misc import (
 from tubular.nominal import (
     GroupRareLevelsTransformer,
     MeanResponseTransformer,
+    MultiClassMeanResponseTransformer,
     OneHotEncodingTransformer,
+    RegressionMeanResponseTransformer,
 )
 from tubular.numeric import (
     DifferenceTransformer,
@@ -67,12 +69,14 @@ __all__ = [
     "MeanResponseTransformer",
     "MedianImputer",
     "ModeImputer",
+    "MultiClassMeanResponseTransformer",
     "NullIndicator",
     "NumberImputer",
     "OneDKmeansTransformer",
     "OneHotEncodingTransformer",
     "OutOfRangeNullTransformer",
     "RatioTransformer",
+    "RegressionMeanResponseTransformer",
     "RemoveCharactersTransformer",
     "RenameColumnsTransformer",
     "SetValueTransformer",

@@ -32,6 +32,11 @@ Each individual change should have a link to the pull request after the descript
 Changed
 ^^^^^^^
 - feat: added `extractable_exprs` attr to track progress with adding `get_transform_exprs` methods.
+- chore: refactored `MeanResponseTransformer` (#149) - shared logic moved into abstract `BaseMeanResponseTransformer`, with new `RegressionMeanResponseTransformer` (regression or binary classification response) and `MultiClassMeanResponseTransformer` (multiclass classification response) subclasses holding the level-specific logic. `unseen_level_handling` is not supported by the new subclasses.
+
+Deprecated
+^^^^^^^^^^
+- `MeanResponseTransformer` is deprecated, and will be removed in a future release. Use `RegressionMeanResponseTransformer` or `MultiClassMeanResponseTransformer` instead.
 
 6.1.0 (23/11/2026)
 -------------------

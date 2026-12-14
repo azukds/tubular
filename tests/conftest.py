@@ -87,6 +87,7 @@ def get_all_classes(
             (name, transformer)
             for name, transformer in classes
             if issubclass(transformer, base.BaseTransformer)
+            and not inspect.isabstract(transformer)
         ]
 
         all_classes.extend(classes)
@@ -190,6 +191,12 @@ def minimal_attribute_dict():
             "columns": ["b"],
         },
         "MeanResponseTransformer": {
+            "columns": ["b"],
+        },
+        "RegressionMeanResponseTransformer": {
+            "columns": ["b"],
+        },
+        "MultiClassMeanResponseTransformer": {
             "columns": ["b"],
         },
         "MedianImputer": {
