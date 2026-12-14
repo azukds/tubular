@@ -27,16 +27,70 @@ We use the tags:
 
 Each individual change should have a link to the pull request after the description of the change.
 
-6.2.0 (unreleased)
+8.0.0 (unreleased)
 -------------------
 Changed
 ^^^^^^^
-- feat: added `extractable_exprs` attr to track progress with adding `get_transform_exprs` methods.
+- feat: added MapBooleanColumnsTransformer with tests
+- bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
+so this has been banned
+- bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
+- bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
+- feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#830 <https://github.com/azukds/tubular/pull/830>`_)
 - chore: refactored `MeanResponseTransformer` (#149) - shared logic moved into abstract `BaseMeanResponseTransformer`, with new `RegressionMeanResponseTransformer` (regression or binary classification response) and `MultiClassMeanResponseTransformer` (multiclass classification response) subclasses holding the level-specific logic. `unseen_level_handling` is not supported by the new subclasses.
 
 Deprecated
 ^^^^^^^^^^
 - `MeanResponseTransformer` is deprecated, and will be removed in a future release. Use `RegressionMeanResponseTransformer` or `MultiClassMeanResponseTransformer` instead.
+
+7.2.0 (10/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: CompareTwoColumnsTransformer now supports string column comparisons
+- bugfix: preserve numeric mapping keys across JSON round trips `#757 <https://github.com/azukds/tubular/issues/757>`_
+- feat: added benchmark speed tests for the dates file (`#825 <https://github.com/azukds/tubular/pull/825>`_)
+- chore: enable e501 ruff rule for capping.py
+- chore: enable e501 ruff rule for imputers.py
+
+7.1.0 (04/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: added extra ruff checks for PRs in CI
+- feat: allow dictionary of cut-off percent values per column in GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer
+
+7.0.0 (03/12/2026)
+-------------------
+Changed
+^^^^^^^
+- feat: split GroupRareLevelsTransformer into type specific GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer, built on new BaseGroupRareLevelsTransformer with `get_transform_exprs` methods
+- chore: deprecated GroupRareLevelsTransformer
+- bugfix: updated GroupRareLevelsTransformer/GroupRareCategoricalLevelsTransformer to return categorical type columns, as returning Enums was broken for unseen levels, and these are hard to handle in the new function based setup.
+- feat: added benchmark speed tests for the imputers file
+- feat: added benchmark speed tests for the aggregations file
+- feat: added benchmark speed tests for the capping file
+- fix: get_transform_exprs now always returns a list of expressions (CompareTwoColumnsTransformer, DateDifferenceTransformer, BetweenDatesTransformer, DifferenceTransformer, RatioTransformer)
+- feat: added benchmark speed tests for the comparison file
+- feat: added benchmark speed tests for the numeric file
+- chore: enabled e501 ruff rule for mixins.py and _utils.py
+- chore: enabled e501 ruff rule for dates.py
+- feat: added benchmark speed tests for the misc file
+- feat: added benchmark speed tests for the nominal file
+- feat: added benchmark speed tests for the strings file (`#814 <https://github.com/azukds/tubular/pull/814>`_)
+- chore: deprecated OneDKmeansTransformer
+- chore: enabled e501 ruff rule for nominal.py
+
+6.2.0 (27/11/2026)
+-------------------
+Changed
+^^^^^^^
+- bug: match fitted mean response mappings to the configured output precision (`#805 <https://github.com/azukds/tubular/pull/805>`_)
+- feat: setup codecov in CI and readme
+- feat: added blocking CI check for changelog edits on PRs
+- chore: enabled E501 ruff rule on numeric.py and strings.py
+- chore: deprecated DatetimeInfoExtractor
+- feat: allow bool columns in aggregation transformers
 
 6.1.0 (23/11/2026)
 -------------------
@@ -45,7 +99,7 @@ Changed
 - chore: tidied up github actions workflow
 - feat: added github actions step to check that uv.lock is in sync with repo
 - feat: turned off pandas<3 version cap
-- chore: removed  test-aide from the env
+- chore: removed test-aide from the env
 
 6.0.0 (20/11/2026)
 -------------------

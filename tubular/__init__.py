@@ -28,14 +28,19 @@ from tubular.imputers import (
     NumberImputer,
     StringImputer,
 )
-from tubular.mapping import MappingTransformer
+from tubular.mapping import (
+    MapBooleanColumnsTransformer,
+    MappingTransformer,
+)
 from tubular.misc import (
     ColumnDtypeSetter,
     RenameColumnsTransformer,
     SetValueTransformer,
 )
 from tubular.nominal import (
+    GroupRareCategoricalLevelsTransformer,
     GroupRareLevelsTransformer,
+    GroupRareStringLevelsTransformer,
     MeanResponseTransformer,
     MultiClassMeanResponseTransformer,
     OneHotEncodingTransformer,
@@ -62,8 +67,11 @@ __all__ = [
     "DatetimeInfoExtractor",
     "DatetimeSinusoidCalculator",
     "DifferenceTransformer",
+    "GroupRareCategoricalLevelsTransformer",
     "GroupRareLevelsTransformer",
+    "GroupRareStringLevelsTransformer",
     "LowerCaseTransformer",
+    "MapBooleanColumnsTransformer",
     "MappingTransformer",
     "MeanImputer",
     "MeanResponseTransformer",

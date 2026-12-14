@@ -376,10 +376,12 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         list[nw.Expr]: transform expressions for class
 
         """
-        return compare_two_columns(
-            columns=self.columns,
-            condition=self.condition,
-        )
+        return [
+            compare_two_columns(
+                columns=self.columns,
+                condition=self.condition,
+            )
+        ]
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
@@ -398,7 +400,7 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         Raises
         ------
         TypeError
-            If the columns are not of a numeric type.
+            If the columns are not both numeric or both string.
 
         Examples
         --------
@@ -422,6 +424,26 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         │ 3   ┆ 1   ┆ true  │
         └─────┴─────┴───────┘
 
+        String columns can be compared too:
+
+        >>> df = pl.DataFrame({"a": ["x", "y", "z"], "b": ["x", "z", "a"]})
+        >>> transformer = CompareTwoColumnsTransformer(
+        ...     columns=["a", "b"],
+        ...     condition="==",
+        ... )
+        >>> transformed_df = transformer.transform(df)
+        >>> print(transformed_df)
+        shape: (3, 3)
+        ┌─────┬─────┬───────┐
+        │ a   ┆ b   ┆ a==b  │
+        │ --- ┆ --- ┆ ---   │
+        │ str ┆ str ┆ bool  │
+        ╞═════╪═════╪═══════╡
+        │ x   ┆ x   ┆ true  │
+        │ y   ┆ z   ┆ false │
+        │ z   ┆ a   ┆ false │
+        └─────┴─────┴───────┘
+
         ```
 
         """
@@ -430,16 +452,21 @@ class CompareTwoColumnsTransformer(BaseTransformer):
 
         schema = X.collect_schema()
 
-        bad_cols = [col for col in self.columns if schema[col] not in NumericTypes]
-        if bad_cols:
+        numeric_cols = [col for col in self.columns if schema[col] in NumericTypes]
+        string_cols = [col for col in self.columns if schema[col] == nw.String]
+
+        # both columns must be numeric, or both must be string
+        if len(numeric_cols) != len(self.columns) and len(string_cols) != len(
+            self.columns,
+        ):
+            col_types = {col: str(schema[col]) for col in self.columns}
             message = (
-                "Columns must be of a numeric type, but the following are not: "
-                f"{bad_cols}"
+                f"Columns must both be numeric or both be string, but got: {col_types}"
             )
             raise TypeError(message)
 
-        transform_expr = self.get_transform_exprs()
+        transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(transform_expr)
+        X = X.with_columns(*transform_exprs)
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)

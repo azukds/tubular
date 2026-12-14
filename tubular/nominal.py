@@ -45,75 +45,60 @@ from tubular.types import (
 
 
 @register
-class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
-    """Group together rare levels of nominal variables into a new rare level.
+class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
+    """Base class for transformers that group rare levels of nominal variables.
 
-    Rare levels are defined by a cut off percentage, which can either be based on the
-    number of rows or sum of weights. Any levels below this cut off value will be
-    grouped into the rare level.
+    Rare levels are defined by a cut off percentage, which can either be
+    based on the number of rows or sum of weights. Any levels below this
+    cut off value will be grouped into the rare level.
 
     Attributes
     ----------
-    cut_off_percent : float
-        Cut off percentage (either in terms of number of rows or sum of weight) for a given
-        nominal level to be considered rare.
-
-    non_rare_levels : dict
-        Created in fit. A dict of non-rare levels (i.e. levels with more than cut_off_percent weight or rows)
-        that is used to identify rare levels in transform.
-
-    rare_level_name : any
-        Must be of the same type as columns.
-        Label for the new nominal level that will be added to group together rare levels (as
-        defined by cut_off_percent).
-
-    record_rare_levels : bool
-        Should the 'rare' levels that will be grouped together be recorded? If not they will be lost
-        after the fit and the only information remaining will be the 'non'rare' levels.
-
-    rare_levels_record : dict
-        Only created (in fit) if record_rare_levels is True. This is dict containing a list of
-        levels that were grouped into 'rare' for each column the transformer was applied to.
-
-    weights_column : str
-        Name of weights columns to use if cut_off_percent should be in terms of sum of weight
-        not number of rows.
-
-    unseen_levels_to_rare : bool
-        If True, unseen levels in new data will be passed to rare, if set to false they will be left unchanged.
-
-    training_data_levels : dict[set]
-        Dictionary containing the set of values present in the training data for each column in self.columns. It
-        will only exist in if unseen_levels_to_rare is set to False.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    cut_off_percent : dict of {str: float}
+        Cut off percentage (either in terms of number of rows or sum of
+        weight) for a given nominal level to be considered rare per
+        column.
+    non_rare_levels : dict of {str: list}
+        Created in fit. A dict of non-rare levels (i.e. levels with more
+        than `cut_off_percent` weight or rows) per column that is used
+        to identify rare levels in transform.
+    rare_level_name : str or list of str, default="rare"
+        Must be of the same type as `columns`. Label for the new nominal
+        level that will be added to group together rare levels (as
+        defined by `cut_off_percent`).
+    record_rare_levels : bool, default=True
+        Should the 'rare' levels that will be grouped together be
+        recorded? If not they will be lost after the fit and the only
+        information remaining will be the 'non'rare' levels.
+    rare_levels_record : dict of {str: list}
+        Only created (in fit) if `record_rare_levels` is True. This is
+        dict containing a list of levels that were grouped into 'rare'
+        for each column the transformer was applied to.
+    weights_column : str or None, default=None
+        Name of weights columns to use if `cut_off_percent` should be in
+        terms of sum of weight not number of rows.
+    unseen_levels_to_rare : bool, default=True
+        If True, unseen levels in new data will be passed to rare, if
+        set to false they will be left unchanged.
+    training_data_levels : dict of {str: list} or None
+        Dictionary containing the set of values present in the training
+        data for each column in self.columns. It will only exist in if
+        `unseen_levels_to_rare` is set to False.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
-
-    Examples
-    --------
-    ```pycon
-    >>> GroupRareLevelsTransformer(
-    ...     columns="a",
-    ...     cut_off_percent=0.02,
-    ...     rare_level_name="rare_level",
-    ... )
-    GroupRareLevelsTransformer(columns=['a'], cut_off_percent=0.02,
-                               rare_level_name='rare_level')
-
-    ```
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -125,11 +110,17 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
     FITS = True
 
+    # nw dtypes that subclasses can run on, to be set by subclasses
+    allowed_types: tuple = ()
+
+    # function used at transform
+    transform_function: callable
+
     @beartype
     def __init__(  # noqa: PLR0917, PLR0913
         self,
         columns: str | ListOfStrs | None = None,
-        cut_off_percent: FloatBetweenZeroOne = 0.01,
+        cut_off_percent: FloatBetweenZeroOne | dict[str, FloatBetweenZeroOne] = 0.01,
         weights_column: str | None = None,
         rare_level_name: str | ListOfStrs = "rare",
         record_rare_levels: bool = True,
@@ -140,38 +131,69 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to transform, if the default of None is supplied all object and category
-            columns in X are used.
-
-        cut_off_percent : float, default = 0.01
-            Cut off for the percent of rows or percent of weight for a level, levels below
-            this value will be grouped.
-
-        weights_column : None or str, default = None
-            Name of weights column that should be used so cut_off_percent applies to sum of weights
-            rather than number of rows.
-
-        rare_level_name : any,default = 'rare'.
-            Must be of the same type as columns.
-            Label for the new 'rare' level.
-
-        record_rare_levels : bool, default = False
-            If True, an attribute called rare_levels_record will be added to the object. This will be a dict
-            of key (column name) value (level from column considered rare according to cut_off_percent) pairs.
-            Care should be taken if working with nominal variables with many levels as this could potentially
-            result in many being stored in this attribute.
-
-        unseen_levels_to_rare : bool, default = True
-            If True, unseen levels in new data will be passed to rare, if set to false they will be left unchanged.
-
+        columns : str or list of str, optional
+            Columns to transform, if the default of None is supplied all
+            object and category columns in X are used.
+        cut_off_percent : float or dict of {str: float}, default=0.01
+            Cut off for the percent of rows or percent of weight for a
+            level, levels below this value will be grouped.
+            - If float, this cut_off_percent will apply to all
+            `columns`.
+            - If dict, expects a cut_off_percent per column in
+            `columns`.
+        weights_column : str, optional
+            Name of weights column that should be used so
+            `cut_off_percent` applies to sum of weights rather than
+            number of rows.
+        rare_level_name : str or list of str, default="rare"
+            Must be of the same type as `columns`. Label for the new
+            'rare' level.
+        record_rare_levels : bool, default=True
+            If True, an attribute called rare_levels_record will be
+            added to the object. This will be a dict of key (column
+            name) value (levels from column considered rare according to
+            `cut_off_percent`) pairs.
+            Care should be taken if working with nominal variables with
+            many levels as this could potentially result in many being
+            stored in this attribute.
+        unseen_levels_to_rare : bool, default=True
+            If True, unseen levels in new data will be passed to rare,
+            if set to false they will be left unchanged.
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
+
+        Raises
+        ------
+        ValueError
+            If `cut_off_percent` is a dict and the keys don't match
+            `columns`.
 
         """
         super().__init__(columns=columns, **kwargs)
 
-        self.cut_off_percent = cut_off_percent
+        if isinstance(cut_off_percent, dict):
+            # Check that columns in dict match provided columns
+            dict_cols = set(cut_off_percent.keys())
+            provided_cols = set(self.columns)
+            missing = provided_cols - dict_cols
+            incorrect = dict_cols - provided_cols
+
+            problems = []
+            if missing:
+                problems.append(f"missing columns {sorted(missing)}")
+            if incorrect:
+                problems.append(f"remove unselected columns {sorted(incorrect)}")
+
+            if problems:
+                msg = f"{self.classname()}: invalid cut_off_percent; " + "; ".join(
+                    problems
+                )
+                raise ValueError(msg)
+
+            self.cut_off_percent = cut_off_percent
+        else:
+            self.cut_off_percent = dict.fromkeys(self.columns, cut_off_percent)
 
         self.weights_column = weights_column
 
@@ -187,29 +209,9 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
-
-        Examples
-        --------
-        ```pycon
-        >>> import tests.test_data as d
-
-        >>> df = d.create_df_8("pandas")
-
-        >>> x = GroupRareLevelsTransformer(
-        ...     columns=["b", "c"], cut_off_percent=0.4, unseen_levels_to_rare=False
-        ... )
-
-        >>> x.fit(df)
-        GroupRareLevelsTransformer(columns=['b', 'c'], cut_off_percent=0.4,
-                                   unseen_levels_to_rare=False)
-
-        >>> x.to_json()
-        {'tubular_version': ..., 'classname': 'GroupRareLevelsTransformer', 'init': {'columns': ['b', 'c'], 'copy': False, 'verbose': False, 'return_native': True, 'cut_off_percent': 0.4, 'weights_column': None, 'rare_level_name': 'rare', 'record_rare_levels': True, 'unseen_levels_to_rare': False}, 'fit': {'is_fitted_': True, 'non_rare_levels': {'b': ['w'], 'c': ['a']}, 'training_data_levels': {'b': ['w', 'x', 'y', 'z'], 'c': ['a', 'b', 'c']}, 'rare_levels_record': {'b': ['x', 'y', 'z'], 'c': ['b', 'c']}}}
-
-        ```
+        dict of {str: dict of {str: Any}}:
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         """
         self.check_is_fitted(["non_rare_levels"])
@@ -238,63 +240,33 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
         return json_dict
 
-    # have removed beartype due to compatibility issue between nw.Schema/DType and beartype
-    def _check_str_like_columns(self, schema) -> None:  # noqa: ANN001
-        """Check that transformer being called on only str-like columns.
+    # have removed beartype due to compatibility issue between nw.Schema/DType and beartype  # noqa: E501
+    def _check_column_types(self, schema) -> None:  # noqa: ANN001
+        """Check that transformer being called on only columns of allowed types.
 
         Parameters
         ----------
-        schema: nw.Schema
-            schema of input data
+        schema : nw.Schema
+            Schema of input data.
 
         Raises
         ------
-        TypeError: if columns are not str-like
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-        >>> import narwhals as nw
-
-        >>> transformer = GroupRareLevelsTransformer(
-        ...     columns="a",
-        ...     cut_off_percent=0.02,
-        ...     rare_level_name="rare_level",
-        ... )
-
-        >>> # non erroring example
-        >>> test_df = pl.DataFrame({"a": ["w", "x"], "b": ["y", "z"]})
-        >>> schema = nw.from_native(test_df).schema
-
-        >>> transformer._check_str_like_columns(schema)
-
-        >>> # erroring example
-        >>> test_df = pl.DataFrame({"a": [1, 2], "b": ["y", "z"]})
-        >>> schema = nw.from_native(test_df).schema
-
-        >>> transformer._check_str_like_columns(schema)
-        Traceback (most recent call last):
-        ...
-        TypeError: ...
-
-        ```
+        TypeError
+            If columns are not of the types in self.allowed_types.
 
         """
-        str_like_columns = [
-            col
+        bad_types = {
+            col: schema[col]
             for col in self.columns
-            if schema[col] in {nw.String, nw.Categorical, nw.Object}
-        ]
+            if not isinstance(schema[col], self.allowed_types)
+        }
 
-        non_str_like_columns = set(self.columns).difference(
-            set(
-                str_like_columns,
-            ),
-        )
-
-        if len(non_str_like_columns) != 0:
-            msg = f"{self.classname()}: transformer must run on str-like columns, but got non str-like {non_str_like_columns}"
+        if bad_types:
+            allowed = "/".join(t.__name__ for t in self.allowed_types)
+            msg = (
+                f"{self.classname()}: transformer can only handle {allowed} type "
+                f"columns but got columns with types {bad_types}"
+            )
             raise TypeError(msg)
 
     @block_from_json
@@ -303,45 +275,29 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         self,
         X: DataFrame,
         y: Series | LazyFrame | None = None,
-    ) -> GroupRareLevelsTransformer:
+    ) -> BaseGroupRareLevelsTransformer:
         """Record non-rare levels for categorical variables.
 
-        When transform is called, only levels records in non_rare_levels during fit will remain
-        unchanged - all other levels will be grouped. If record_rare_levels is True then the
-        rare levels will also be recorded.
+        When transform is called, only levels records in non_rare_levels
+        during fit will remain unchanged - all other levels will be
+        grouped. If record_rare_levels is True then the rare levels will
+        also be recorded.
 
-        The label for the rare levels must be of the same type as the columns.
+        The label for the rare levels must be of the same type as the
+        columns.
 
         Parameters
         ----------
         X : DataFrame
             Data to identify non-rare levels from.
-
-        y : Series or LazyFrame or None, default = None
-            Optional argument only required for the transformer to work with sklearn pipelines.
+        y : Series or LazyFrame, optional
+            Optional argument only required for the transformer to work
+            with sklearn pipelines.
 
         Returns
         -------
-            GroupRareLevelsTransformer: fitted class instance
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-
-        >>> transformer = GroupRareLevelsTransformer(
-        ...     columns="a",
-        ...     cut_off_percent=0.02,
-        ...     rare_level_name="rare_level",
-        ... )
-
-        >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": ["w", "z"]})
-
-        >>> transformer.fit(test_df)
-        GroupRareLevelsTransformer(columns=['a'], cut_off_percent=0.02,
-                                   rare_level_name='rare_level')
-
-        ```
+        BaseGroupRareLevelsTransformer
+            Fitted class instance.
 
         """
         X = _convert_dataframe_to_narwhals(X)
@@ -362,11 +318,12 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
             weights_column, self.verbose
         )
-        X = X.filter(valid_weights_filter_expr)
+        non_null_values = [~nw.col(col).is_null() for col in self.columns]
+        X = X.filter(valid_weights_filter_expr, *non_null_values)
 
         schema = X.collect_schema()
 
-        self._check_str_like_columns(schema)
+        self._check_column_types(schema)
 
         self.non_rare_levels = {}
         self.rare_levels_record = {}
@@ -385,7 +342,7 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
             group = X.group_by(c).agg(nw.col(weights_column).sum())
 
             non_rare_levels_expr = (
-                nw.when(level_weights_expr >= self.cut_off_percent)
+                nw.when(level_weights_expr >= self.cut_off_percent[c])
                 .then(nw.col(c))
                 .otherwise(None)
                 .alias(f"{c}_non_rare_levels")
@@ -420,6 +377,23 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
         return self
 
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions.
+
+        Returns
+        -------
+        list of nw.Expr
+            Transform expressions for class.
+
+        """
+        return self.transform_function(
+            cols=self.columns,
+            non_rare_levels=self.non_rare_levels,
+            unseen_levels_to_rare=self.unseen_levels_to_rare,
+            training_data_levels=self.training_data_levels,
+            rare_level_name=self.rare_level_name,
+        )
+
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
         """Group rare levels together into a new 'rare' level.
@@ -427,89 +401,223 @@ class GroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         Parameters
         ----------
         X : DataFrame
-            Data to with catgeorical variables to apply rare level grouping to.
+            Data with nominal variables to apply rare level grouping to.
 
         Returns
         -------
         X : DataFrame
-            Transformed input X with rare levels grouped for into a new rare level.
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-
-        >>> transformer = GroupRareLevelsTransformer(
-        ...     columns="a",
-        ...     cut_off_percent=0.5,
-        ...     rare_level_name="rare_level",
-        ... )
-
-        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
-
-        >>> _ = transformer.fit(test_df)
-
-        >>> transformer.transform(test_df)
-        shape: (3, 2)
-        ┌────────────┬─────┐
-        │ a          ┆ b   │
-        │ ---        ┆ --- │
-        │ str        ┆ str │
-        ╞════════════╪═════╡
-        │ x          ┆ w   │
-        │ x          ┆ z   │
-        │ rare_level ┆ z   │
-        └────────────┴─────┘
-
-        ```
+            Transformed input `X` with rare levels grouped for into a
+            new rare level.
 
         """
         X = BaseTransformer.transform(self, X, return_native_override=False)
         X = _convert_dataframe_to_narwhals(X)
 
-        schema = X.collect_schema()
-
-        self._check_str_like_columns(schema)
+        self._check_column_types(X.collect_schema())
 
         self.check_is_fitted(["non_rare_levels"])
 
-        str_cols = [col for col in self.columns if isinstance(schema[col], nw.String)]
-        cat_enum_cols = [
-            col
-            for col in self.columns
-            if isinstance(schema[col], (nw.Categorical, nw.Enum))
-        ]
+        group_exprs = self.get_transform_exprs()
 
-        group_str_cols_expr = rare_encode_str_columns(
-            cols=str_cols,
-            non_rare_levels=self.non_rare_levels,
-            unseen_levels_to_rare=self.unseen_levels_to_rare,
-            training_data_levels=self.training_data_levels,
-            rare_level_name=self.rare_level_name,
-        )
-
-        group_cat_enum_cols_expr = rare_encode_categorical_or_enum_columns(
-            cols=cat_enum_cols,
-            non_rare_levels=self.non_rare_levels,
-            unseen_levels_to_rare=self.unseen_levels_to_rare,
-            training_data_levels=self.training_data_levels,
-            rare_level_name=self.rare_level_name,
-        )
-
-        group_exprs = [
-            *group_cat_enum_cols_expr,
-            *group_str_cols_expr,
-        ]
-
-        X = (
-            X.with_columns(
-                *group_exprs,
-            )
-            if group_exprs
-            else X
-        )
+        X = X.with_columns(*group_exprs) if group_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
+
+
+@register
+class GroupRareStringLevelsTransformer(BaseGroupRareLevelsTransformer):
+    """Group together rare levels of string columns into a new rare level.
+
+    Rare levels are defined by a cut off percentage, which can either be
+    based on the number of rows or sum of weights. Any levels below this
+    cut off value will be grouped into the rare level.
+
+    Attributes
+    ----------
+    cut_off_percent : dict of {str: float}
+        Cut off percentage (either in terms of number of rows or sum of
+        weight) for a given nominal level to be considered rare per
+        column.
+    non_rare_levels : dict of {str: list}
+        Created in fit. A dict of non-rare levels (i.e. levels with more
+        than `cut_off_percent` weight or rows) per column that is used
+        to identify rare levels in transform.
+    rare_level_name : str or list of str, default="rare"
+        Must be of the same type as `columns`. Label for the new nominal
+        level that will be added to group together rare levels (as
+        defined by `cut_off_percent`).
+    record_rare_levels : bool, default=True
+        Should the 'rare' levels that will be grouped together be
+        recorded? If not they will be lost after the fit and the only
+        information remaining will be the 'non'rare' levels.
+    rare_levels_record : dict of {str: list}
+        Only created (in fit) if `record_rare_levels` is True. This is
+        dict containing a list of levels that were grouped into 'rare'
+        for each column the transformer was applied to.
+    weights_column : str or None, default=None
+        Name of weights columns to use if `cut_off_percent` should be in
+        terms of sum of weight not number of rows.
+    unseen_levels_to_rare : bool, default=True
+        If True, unseen levels in new data will be passed to rare, if
+        set to false they will be left unchanged.
+    training_data_levels : dict of {str: list} or None
+        Dictionary containing the set of values present in the training
+        data for each column in self.columns. It will only exist in if
+        `unseen_levels_to_rare` is set to False.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
+    polars_compatible : bool
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+    >>> transformer = GroupRareStringLevelsTransformer(
+    ...     columns="a",
+    ...     cut_off_percent=0.4,
+    ...     rare_level_name="rare_level",
+    ... )
+    >>> transformer
+    GroupRareStringLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.4},
+                                     rare_level_name='rare_level')
+
+    >>> test_df = pl.DataFrame(
+    ...     {"a": ["x", "x", "y"], "b": ["w", "z", "z"]}
+    ... )
+
+    >>> _ = transformer.fit(test_df)
+
+    >>> transformer.transform(test_df)
+    shape: (3, 2)
+    ┌────────────┬─────┐
+    │ a          ┆ b   │
+    │ ---        ┆ --- │
+    │ str        ┆ str │
+    ╞════════════╪═════╡
+    │ x          ┆ w   │
+    │ x          ┆ z   │
+    │ rare_level ┆ z   │
+    └────────────┴─────┘
+
+    ```
+
+    """
+
+    allowed_types = (nw.String,)
+
+    transform_function = staticmethod(rare_encode_str_columns)
+
+
+@register
+class GroupRareCategoricalLevelsTransformer(BaseGroupRareLevelsTransformer):
+    """Group together rare levels of categorical (or enum) columns into new rare level.
+
+    Output columns are cast to Categorical whether the input is
+    categorical or enum.
+
+    Rare levels are defined by a cut off percentage, which can either be
+    based on the number of rows or sum of weights. Any levels below this
+    cut off value will be grouped into the rare level.
+
+    Attributes
+    ----------
+    cut_off_percent : dict of {str: float}
+        Cut off percentage (either in terms of number of rows or sum of
+        weight) for a given nominal level to be considered rare per
+        column.
+    non_rare_levels : dict of {str: list}
+        Created in fit. A dict of non-rare levels (i.e. levels with more
+        than `cut_off_percent` weight or rows) per column that is used
+        to identify rare levels in transform.
+    rare_level_name : str or list of str, default="rare"
+        Must be of the same type as `columns`. Label for the new nominal
+        level that will be added to group together rare levels (as
+        defined by `cut_off_percent`).
+    record_rare_levels : bool, default=True
+        Should the 'rare' levels that will be grouped together be
+        recorded? If not they will be lost after the fit and the only
+        information remaining will be the 'non'rare' levels.
+    rare_levels_record : dict of {str: list}
+        Only created (in fit) if `record_rare_levels` is True. This is
+        dict containing a list of levels that were grouped into 'rare'
+        for each column the transformer was applied to.
+    weights_column : str or None, default=None
+        Name of weights columns to use if `cut_off_percent` should be in
+        terms of sum of weight not number of rows.
+    unseen_levels_to_rare : bool, default=True
+        If True, unseen levels in new data will be passed to rare, if
+        set to false they will be left unchanged.
+    training_data_levels : dict of {str: list} or None
+        Dictionary containing the set of values present in the training
+        data for each column in self.columns. It will only exist in if
+        `unseen_levels_to_rare` is set to False.
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
+    polars_compatible : bool
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+    >>> transformer = GroupRareCategoricalLevelsTransformer(
+    ...     columns="a",
+    ...     cut_off_percent=0.4,
+    ...     rare_level_name="rare_level",
+    ... )
+    >>> transformer
+    GroupRareCategoricalLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.4},
+                                          rare_level_name='rare_level')
+
+    >>> test_df = pl.DataFrame(
+    ...     {"a": ["x", "x", "y"], "b": ["w", "z", "z"]}
+    ... )
+    >>> test_df = test_df.with_columns(pl.col("a").cast(pl.Categorical))
+
+    >>> _ = transformer.fit(test_df)
+
+    >>> transformer.transform(test_df)
+    shape: (3, 2)
+    ┌────────────┬─────┐
+    │ a          ┆ b   │
+    │ ---        ┆ --- │
+    │ cat        ┆ str │
+    ╞════════════╪═════╡
+    │ x          ┆ w   │
+    │ x          ┆ z   │
+    │ rare_level ┆ z   │
+    └────────────┴─────┘
+
+    ```
+
+    """
+
+    allowed_types = (nw.Categorical, nw.Enum)
+
+    transform_function = staticmethod(rare_encode_categorical_or_enum_columns)
 
 
 class BaseMeanResponseTransformer(
@@ -531,42 +639,48 @@ class BaseMeanResponseTransformer(
 
     Attributes
     ----------
-    columns : str or list
+    columns : list of str
         Categorical columns to encode in the input data.
-
-    weights_column : str or None
+    weights_column : str or None, default=None
         Weights column to use when calculating the mean response.
 
     prior : int, default = 0
-        Regularisation parameter, can be thought of roughly as the size a category should be in order for
-        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+        Regularisation parameter, can be thought of roughly as the
+        size a category should be in order for its statistics to be
+        considered reliable (hence default value of 0 means no
+        regularisation).
 
     mappings : dict
-        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
-        specific mapping dictionaries contain {initial value : mapped value} pairs.
+        Created in fit. A nested Dict of
+        {column names : column specific mapping dictionary} pairs.
+        Column specific mapping dictionaries contain
+        {initial value : mapped value} pairs.
 
     unseen_levels_encoding_dict: dict
-        Dict containing the values (based on chosen unseen_level_handling) derived from the encoded columns to use when handling unseen levels in data passed to transform method.
-        Note, this attr can be removed one the deprecated MeanResponseTransformer class is deleted.
+        Dict containing the values (based on chosen unseen_level_handling)
+        derived from the encoded columns to use when handling unseen levels
+        in data passed to transform method. Note, this attr can be removed one
+        the deprecated MeanResponseTransformer class is deleted.
 
     return_type: Literal['float32', 'float64']
         What type to cast return column as. Defaults to float32.
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json,
+        which limits it's supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -597,22 +711,25 @@ class BaseMeanResponseTransformer(
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to transform, if the default of None is supplied all object and category
-            columns in X are used.
-
-        weights_column : str or None
+        columns : str or list of str, optional
+            Columns to transform, if the default of None is supplied all
+            object and category columns in X are used.
+        weights_column : str, optional
             Weights column to use when calculating the mean response.
 
         prior : int, default = 0
-            Regularisation parameter, can be thought of roughly as the size a category should be in order for
-            its statistics to be considered reliable (hence default value of 0 means no regularisation).
+            Regularisation parameter, can be thought of roughly as
+            the size a category should be in order for its statistics
+            to be considered reliable (hence default value of 0
+            means no regularisation).
 
         return_type: Literal['float32', 'float64']
-            What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
+            What type to cast return column as, consider exploring float32
+            to save memory. Defaults to float32.
 
         **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         self.weights_column = weights_column
@@ -638,13 +755,14 @@ class BaseMeanResponseTransformer(
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> import polars as pl
 
         >>> transformer = RegressionMeanResponseTransformer(columns=["a"])
@@ -653,8 +771,21 @@ class BaseMeanResponseTransformer(
 
         >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
 
-        >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'RegressionMeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 0, 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.0, 'y': 1.0}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a']}}
+        >>> pprint(transformer.to_json())
+        {'classname': 'RegressionMeanResponseTransformer',
+         'fit': {'column_to_encoded_columns': {'a': ['a']},
+                'encoded_columns': ['a'],
+                'is_fitted_': True,
+                'mappings': {'a': {'x': 0.0, 'y': 1.0}},
+                'return_dtypes': {'a': 'Float32'}},
+         'init': {'columns': ['a'],
+                'copy': False,
+                'prior': 0,
+                'return_native': True,
+                'return_type': 'Float32',
+                'verbose': False,
+                'weights_column': None},
+         'tubular_version': ...}
 
         ```
 
@@ -691,7 +822,8 @@ class BaseMeanResponseTransformer(
             },
         )
 
-        # Note, this can be removed one the deprecated MeanResponseTransformer class is deleted.
+        # Note, this can be removed one the deprecated MeanResponseTransformer
+        # class is deleted.
         if self.unseen_level_handling:
             self.check_is_fitted(["unseen_levels_encoding_dict"])
             json_dict["fit"]["unseen_levels_encoding_dict"] = _sort_dict(
@@ -706,8 +838,8 @@ class BaseMeanResponseTransformer(
 
         Returns
         -------
-        list[str]:
-            list of features modified/created by the transformer
+        list of str
+            List of features modified/created by the transformer.
 
         """
 
@@ -753,48 +885,45 @@ class BaseMeanResponseTransformer(
         global_means: dict[str, float],
         groups: dict[str, nw.DataFrame],
     ) -> dict[str, nw.Expr]:
-        """Regularise encoding values by pushing encodings of infrequent categories towards the global mean.  If prior is zero this will return target_means unaltered.
+        """Push encodings of infrequent categories towards the global mean.
+
+        If prior is zero this will return target_means unaltered.
 
         The formula used is:
 
-        (weight*value + prior*global_mean)/(weight + prior)
+        (weight * value + prior * global_mean) / (weight + prior)
 
         Parameters
         ----------
-        global_means: dict[str, float]
-            dictionary of global means per binary target
-
-        groups: dict[str, nw.DataFrame]
-            dict of grouped dataframes per input column
+        global_means : dict of {str: float}
+            Dictionary of global means per binary target.
+        groups : dict of {str: nw.DataFrame}
+            Dict of grouped dataframes per input column.
 
         Returns
         -------
-        prior_exprs: dict[str, nw.Expr]
-            dictionary of format col:prior expression for col
+        prior_exprs : dict of {str: nw.Expr}
+            Dictionary of format {col: prior expression for col}.
 
-        # this private method is not intended to be used outside
-        # of the fit process, so not including examples
+        This private method is not intended to be used outside
+        of the fit process, so not including examples.
 
         """
-        exprs_dict = {
-            encoded_column + "_mapped": (
+        return_dtype = getattr(nw, self.return_type)
+        exprs_dict = {}
+        for encoded_column in self.encoded_columns:
+            response_col = self.encoded_columns_to_response_columns[encoded_column]
+            exprs_dict[f"{encoded_column}_mapped"] = (
                 (
-                    nw.col(
-                        f"{self.encoded_columns_to_response_columns[encoded_column]}_weighted_sum"
+                    (
+                        nw.col(f"{response_col}_weighted_sum")
+                        + global_means[response_col] * nw.lit(self.prior)
                     )
-                    + (
-                        global_means[
-                            self.encoded_columns_to_response_columns[encoded_column]
-                        ]
-                        * nw.lit(self.prior)
-                    )
+                    / (nw.col("weight_sum") + nw.lit(self.prior))
                 )
-                / (nw.col("weight_sum") + nw.lit(self.prior)).cast(
-                    getattr(nw, self.return_type),
-                )
-            ).alias(encoded_column + "_mapped")
-            for encoded_column in self.encoded_columns
-        }
+                .cast(return_dtype)
+                .alias(encoded_column + "_mapped")
+            )
 
         return {
             encoded_column: _collect_frame(
@@ -809,13 +938,14 @@ class BaseMeanResponseTransformer(
     def _check_for_failed_fit(self) -> None:
         """Check if fit failed to find needed attrs.
 
-        Occurs if mapping values or unseen_level_handling_dict values are null
-        unexpectedly.
+        Occurs if mapping values or unseen_level_handling_dict values
+        are null unexpectedly.
 
         Raises
         ------
-        ValueError: if mapping values or unseen_level_handling_dict values
-            have come out as None unexpectedly
+        ValueError
+            If mapping values or unseen_level_handling_dict values have
+            come out as None unexpectedly
 
         """
         failed_columns = []
@@ -831,7 +961,11 @@ class BaseMeanResponseTransformer(
                 break
 
         if failed_columns:
-            msg = f"fit has failed for columns {failed_columns}, it is possible that all rows are invalid - check for null/negative weights, all null columns, or other invalid conditions listed in the docstring"
+            msg = (
+                f"fit has failed for columns {failed_columns}, it is possible that all "
+                "rows are invalid - check for null/negative weights, all null columns, "
+                "or other invalid conditions listed in the docstring"
+            )
             raise ValueError(msg)
 
     @block_from_json
@@ -841,18 +975,18 @@ class BaseMeanResponseTransformer(
     ) -> BaseMeanResponseTransformer:
         """Identify mapping of categorical levels to mean response values.
 
-        If the user specified the weights_column arg in when initialising the transformer
-        the weighted mean response will be calculated using that column.
+        If the user specified the weights_column arg in when
+        initialising the transformer the weighted mean response will be
+        calculated using that column.
 
-        In the multi-level case this method learns which response levels are present and
-        are to be encoded against.
+        In the multi-level case this method learns which response levels
+        are present and are to be encoded against.
 
         Parameters
         ----------
         X : DataFrame
-            Data to with catgeorical variable columns to transform and also containing response_column
-            column.
-
+            Data to with catgeorical variable columns to transform and
+            also containing response_column column.
         y : Series or LazyFrame
             Response variable or target.
 
@@ -862,7 +996,8 @@ class BaseMeanResponseTransformer(
 
         Raises
         ------
-        ValueError: if y contains null values
+        ValueError
+            If y contains null values.
 
         Examples
         --------
@@ -874,7 +1009,9 @@ class BaseMeanResponseTransformer(
         ...     prior=1,
         ... )
 
-        >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": ["x", "y"], "b": [1, 2], "target": [0, 1]}
+        ... )
 
         >>> transformer.fit(test_df, test_df["target"])
         RegressionMeanResponseTransformer(columns=['a'], prior=1)
@@ -1026,7 +1163,8 @@ class BaseMeanResponseTransformer(
         self.mappings_from_null = base_mapping_transformer.mappings_from_null
         self.return_dtypes = base_mapping_transformer.return_dtypes
 
-        # Note, this can be removed one the deprecated MeanResponseTransformer class is deleted.
+        # Note, this can be removed one the deprecated MeanResponseTransformer
+        # class is deleted.
         self._fit_unseen_level_handling_dict(X_y, encoded_column_exprs, weights_column)
 
         self._check_for_failed_fit()
@@ -1048,26 +1186,25 @@ class BaseMeanResponseTransformer(
         """Learn values for unseen levels to be mapped to.
 
         Potential cases depend on unseen_level_handling attr:
-        - if int/float value has been provided, this will cast to the appropriate type
-        and be directly used
-        - if median/mean/min/max, the appropriate weighted statistic is calculated on the mapped data, and
-        cast to the appropriate type
+        - if int/float value has been provided, this will cast to the
+        appropriate type and be directly used
+        - if median/mean/min/max, the appropriate weighted statistic i
+        calculated on the mapped data, and cast to the appropriate type
 
         Parameters
         ----------
         X_y : DataFrame
-            Data to with categorical variable columns to transform and also containing response_column
-            column.
-
-        encoded_column_exprs: dict[str, nw.Expr]
-            dict of format str: expression for creating initial encoded columns. Needed for Median
-            unseen level option which requires intermediate materialisations.
-
+            Data to with categorical variable columns to transform and
+            also containing response_column column.
+        encoded_column_exprs : dict of {str: nw.Expr}
+            dict of format str: expression for creating initial encoded
+            columns. Needed for median unseen level option which
+            requires intermediate materialisations.
         weights_column : str
-            name of weights column
+            Name of weights column.
 
-        # this private method is not intended to be used outside
-        # of the fit process, so not including examples
+        This private method is not intended to be used outside
+        of the fit process, so not including examples.
 
         """
         if isinstance(self.unseen_level_handling, (int, float)):
@@ -1148,7 +1285,8 @@ class BaseMeanResponseTransformer(
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return numerically_encode_columns(
@@ -1174,7 +1312,8 @@ class BaseMeanResponseTransformer(
         Returns
         -------
         X : DataFrame
-            Transformed input X with levels mapped according to mappings dict.
+            Transformed input `X` with levels mapped according to
+            mappings dict.
 
         Examples
         --------
@@ -1186,7 +1325,9 @@ class BaseMeanResponseTransformer(
         ...     prior=0,
         ... )
 
-        >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": ["x", "y"], "b": [1, 2], "target": [0, 1]}
+        ... )
 
         >>> _ = transformer.fit(test_df, test_df["target"])
 
@@ -1207,7 +1348,9 @@ class BaseMeanResponseTransformer(
         ...     prior=1,
         ... )
 
-        >>> test_df = pl.DataFrame({"a": ["x", "y"], "b": [1, 2], "target": [0, 1]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": ["x", "y"], "b": [1, 2], "target": [0, 1]}
+        ... )
 
         >>> _ = transformer.fit(test_df, test_df["target"])
 
@@ -1256,15 +1399,16 @@ class BaseMeanResponseTransformer(
 
 @register
 class RegressionMeanResponseTransformer(BaseMeanResponseTransformer):
-    """Convert categorical variables to numeric by mapping levels to the mean response for said level.
+    """Convert categorical variables to numeric by mapping levels to mean response.
 
-    Use this transformer for a continuous (regression) response OR a binary classification
-    response (encoded as 0/1, where the mean response is the positive class rate).
-    For a multiclass (n > 2 level) classification response use MultiClassMeanResponseTransformer.
+    Use this transformer for a continuous (regression) response OR a binary
+    classification response (encoded as 0/1, where the mean response is the
+    positive class rate). For a multiclass (n > 2 level) classification
+    response use MultiClassMeanResponseTransformer.
 
-    The categorical columns specified will have values replaced with the mean response for
-    each category, so each input column is encoded in place to a single output column of the
-    same name.
+    The categorical columns specified will have values replaced with the mean
+    response for each category, so each input column is encoded in place to a
+    single output column of the same name.
 
     If a categorical variable contains null values these will not be transformed.
 
@@ -1277,22 +1421,25 @@ class RegressionMeanResponseTransformer(BaseMeanResponseTransformer):
         Weights column to use when calculating the mean response.
 
     prior : int, default = 0
-        Regularisation parameter, can be thought of roughly as the size a category should be in order for
-        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+        Regularisation parameter, can be thought of roughly as the size a category
+        should be in order for its statistics to be considered reliable
+        (hence default value of 0 means no regularisation).
 
     mappings : dict
-        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
-        specific mapping dictionaries contain {initial value : mapped value} pairs.
+        Created in fit. A nested Dict of {column names : column specific mapping
+        dictionary} pairs. Column specific mapping dictionaries contain
+        {initial value : mapped value} pairs.
 
     return_type: Literal['float32', 'float64']
         What type to cast return column as. Defaults to float32.
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -1413,17 +1560,17 @@ class RegressionMeanResponseTransformer(BaseMeanResponseTransformer):
 
 @register
 class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
-    """Convert categorical variables to numeric by mapping levels to the mean response for level, for a multiclass response.
+    """Convert categorical variables to numeric by mapping levels to the mean response.
 
     Use this transformer for a multiclass classification response (n > 2 levels). For a
     continuous (regression) or binary classification response use
     RegressionMeanResponseTransformer.
 
-    Up to n binary responses (one per response level) are created, which in turn are used
-    to encode each categorical column specified. This will generate up to
+    Up to n binary responses (one per response level) are created, which in turn are
+    used to encode each categorical column specified. This will generate up to
     n * len(columns) new columns, with names of the form {column}_{response_level}. The
-    original columns will be removed from the dataframe. Which response levels are encoded
-    against is controlled using the 'level' parameter.
+    original columns will be removed from the dataframe. Which response levels are
+    encoded against is controlled using the 'level' parameter.
 
     If a categorical variable contains null values these will not be transformed.
 
@@ -1438,30 +1585,34 @@ class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
         Weights column to use when calculating the mean response.
 
     prior : int, default = 0
-        Regularisation parameter, can be thought of roughly as the size a category should be in order for
-        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+        Regularisation parameter, can be thought of roughly as the size a category
+        should be in order for its statistics to be considered reliable
+        (hence default value of 0 means no regularisation).
 
     level : str, int, float or list
-        Parameter to control encoding against a multi-level categorical response. If 'all' all response
-        levels will be encoded against and if it is a list of levels then only the levels specified will be
-        encoded against.
+        Parameter to control encoding against a multi-level categorical response. If
+        'all' all response levels will be encoded against and if it is a list of
+        levels then only the levels specified will be encoded against.
 
     response_levels : list
-        Created in fit. Generated from level, list of all the response levels to encode against.
+        Created in fit. Generated from level, list of all the response levels to
+        encode against.
 
     mappings : dict
-        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
-        specific mapping dictionaries contain {initial value : mapped value} pairs.
+        Created in fit. A nested Dict of {column names : column specific mapping
+        dictionary} pairs. Column specific mapping dictionaries contain
+        {initial value : mapped value} pairs.
 
     return_type: Literal['float32', 'float64']
         What type to cast return column as. Defaults to float32.
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -1514,22 +1665,24 @@ class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
         Parameters
         ----------
         columns : None or str or list, default = None
-            Columns to transform, if the default of None is supplied all object and category
-            columns in X are used.
+            Columns to transform, if the default of None is supplied all object and
+            category columns in X are used.
 
         weights_column : str or None
             Weights column to use when calculating the mean response.
 
         prior : int, default = 0
-            Regularisation parameter, can be thought of roughly as the size a category should be in order for
-            its statistics to be considered reliable (hence default value of 0 means no regularisation).
+            Regularisation parameter, can be thought of roughly as the size a category
+            should be in order for its statistics to be considered reliable
+            (hence default value of 0 means no regularisation).
 
         level : str, int, float or list, default = 'all'
-            Set to 'all' to encode against every response level or provide a (list of) response
-            level(s) to encode against.
+            Set to 'all' to encode against every response level or provide a (list of)
+            response level(s) to encode against.
 
         return_type: Literal['float32', 'float64']
-            What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
+            What type to cast return column as, consider exploring float32 to save
+            memory. Defaults to float32.
 
         **kwargs
             Arbitrary keyword arguments passed onto BaseTransformer.init method.
@@ -1617,7 +1770,7 @@ class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
         y_vals: list[int | float],
         response_column: str,
     ) -> None:
-        """Set attrs needed for fit, one encoded column per input column and response level.
+        """Set attrs needed for fit.
 
         Parameters
         ----------
@@ -1641,7 +1794,10 @@ class MultiClassMeanResponseTransformer(BaseMeanResponseTransformer):
             self.response_levels = y_vals
 
         elif any(level not in y_vals for level in self.level):
-            msg = "Levels contains a level to encode against that is not present in the response."
+            msg = (
+                "Levels contains a level to encode against that is "
+                "not present in the response."
+            )
             raise ValueError(msg)
 
         self.column_to_encoded_columns = {
@@ -1686,24 +1842,23 @@ class OneHotEncodingTransformer(
 
     Attributes
     ----------
-    separator : str
+    separator : str, default="_"
         Separator used in naming for dummy columns.
-
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -1722,8 +1877,18 @@ class OneHotEncodingTransformer(
 
     >>> # transformer can also be dumped to json and reinitialised
     >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'OneHotEncodingTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'wanted_values': None, 'separator': '_'}, 'fit': {'is_fitted_': True, 'categories_': {'a': ['x', 'y']}, 'new_feature_names_': {'a': ['a_x', 'a_y']}}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'OneHotEncodingTransformer',
+     'init': {'columns': ['a'],
+              'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'wanted_values': None,
+              'separator': '_'},
+     'fit': {'is_fitted_': True,
+             'categories_': {'a': ['x', 'y']},
+            'new_feature_names_': {'a': ['a_x', 'a_y']}}}
 
     >>> OneHotEncodingTransformer.from_json(json_dump)
     OneHotEncodingTransformer(columns=['a'])
@@ -1754,23 +1919,25 @@ class OneHotEncodingTransformer(
 
         Parameters
         ----------
-        columns : str or list of strings or None, default = None
-            Names of columns to transform. If the default of None is supplied all object and category
-            columns in X are used.
-
-        wanted_values: dict[str, list[str] or None , default = None
-            Optional parameter to select specific column levels to be transformed. If it is None, all levels in the categorical column will be encoded. It will take the format {col1: [level_1, level_2, ...]}.
-
-        separator : str
+        columns : str or list of str, optional
+            Names of columns to transform. If the default of None is
+            supplied all object and category columns in X are used.
+        wanted_values : dict of {str: list of str}, optional
+            Optional parameter to select specific column levels to be
+            transformed. If it is None, all levels in the categorical
+            column will be encoded. It will take the format
+            {col1: [level_1, level_2, ...]}.
+        separator : str, default="_"
             Used to create dummy column names, the name will take
-            the format [categorical feature][separator][category level]
-
+            the format [categorical feature][separator][category level].
         **kwargs
-            Arbitrary keyword arguments passed onto sklearn OneHotEncoder.init method.
+            Arbitrary bool keyword arguments passed onto sklearn
+            OneHotEncoder.init method.
 
         Raises
         ------
-        ValueError: if keys of wanted_values arg are not in columns arg
+        ValueError
+            If keys of `wanted_values` are not in `columns`.
 
         """
         BaseTransformer.__init__(
@@ -1780,7 +1947,10 @@ class OneHotEncodingTransformer(
         )
 
         if wanted_values and set(wanted_values.keys()) != set(self.columns):
-            msg = f"{self.classname()}: keys of wanted values should match provided columns"
+            msg = (
+                f"{self.classname()}: keys of wanted values should match provided "
+                "columns"
+            )
             raise ValueError(msg)
 
         self.wanted_values = wanted_values
@@ -1792,9 +1962,9 @@ class OneHotEncodingTransformer(
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Examples
         --------
@@ -1808,8 +1978,18 @@ class OneHotEncodingTransformer(
         >>> _ = transformer.fit(test_df)
 
         >>> # version will vary for local vs CI, so use ... as generic match
-        >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'OneHotEncodingTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'wanted_values': None, 'separator': '_'}, 'fit': {'is_fitted_': True, 'categories_': {'a': ['x', 'y']}, 'new_feature_names_': {'a': ['a_x', 'a_y']}}}
+        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
+        {'tubular_version': ...,
+         'classname': 'OneHotEncodingTransformer',
+         'init': {'columns': ['a'],
+                  'copy': False,
+                  'verbose': False,
+                  'return_native': True,
+                  'wanted_values': None,
+                  'separator': '_'},
+         'fit': {'is_fitted_': True,
+                 'categories_': {'a': ['x', 'y']},
+                 'new_feature_names_': {'a': ['a_x', 'a_y']}}}
 
         ```
 
@@ -1838,8 +2018,8 @@ class OneHotEncodingTransformer(
 
         Returns
         -------
-        list[str]:
-            list of features modified/created by the transformer
+        list of str
+            List of features modified/created by the transformer.
 
         Examples
         --------
@@ -1905,17 +2085,19 @@ class OneHotEncodingTransformer(
         ----------
         X : DataFrame
             Data to identify levels from.
-
-        y : None
-            Ignored. This parameter exists only for compatibility with sklearn.pipeline.Pipeline.
+        y : Series or LazyFrame, optional
+            Ignored. This parameter exists only for compatibility with
+            sklearn.pipeline.Pipeline.
 
         Returns
         -------
-        OneHotEncodingTransformer: fitted class instance
+        OneHotEncodingTransformer
+            Fitted class instance.
 
         Raises
         ------
-        ValueError: if column has >100 levels
+        ValueError
+            If column has >100 levels.
 
         Examples
         --------
@@ -1953,10 +2135,11 @@ class OneHotEncodingTransformer(
             results_list = results_dict[c].unique().to_list()
             non_null_results_list = [val for val in results_list if not _is_null(val)]
             if self.verbose and len(non_null_results_list) < len(results_list):
-                warnings.warn(
-                    f"{self.classname()}: Column {c} contains null values which will be ignored during fitting",
-                    stacklevel=2,
+                msg = (
+                    f"{self.classname()}: Column {c} contains null values which will "
+                    "be ignored during fitting"
                 )
+                warnings.warn(msg, stacklevel=2)
 
             # if the user has provided a 'wanted_values' as a list of expected dummies,
             # then there is actually nothing we need to fit on data here
@@ -1969,10 +2152,11 @@ class OneHotEncodingTransformer(
             level_count = len(self.categories_[c])
 
             if level_count > self.MAX_LEVELS:
-                raise ValueError(
-                    f"{self.classname()}: column %s has over {self.MAX_LEVELS} unique values - consider another type of encoding"
-                    % c,
+                msg = (
+                    f"{self.classname()}: column %s has over {self.MAX_LEVELS} unique "
+                    "values - consider another type of encoding"
                 )
+                raise ValueError(msg % c)
 
             self.new_feature_names_[c] = self._get_feature_names(column=c)
         self.is_fitted_ = True
@@ -1987,12 +2171,13 @@ class OneHotEncodingTransformer(
 
         Parameters
         ----------
-        column: str
-            column to get dummy feature names for
+        column : str
+            Column to get dummy feature names for.
 
         Returns
         -------
-            list[str]: list of output features
+        list of str
+            List of output features.
 
         Examples
         --------
@@ -2022,7 +2207,8 @@ class OneHotEncodingTransformer(
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return one_hot_encode_columns(
@@ -2043,18 +2229,15 @@ class OneHotEncodingTransformer(
         ----------
         X : DataFrame
             Data to apply one hot encoding to.
-
-        return_native_override: bool
-            controls whether transformer returns narwhals or native type.
-
-        return_native_override: Optional[bool]
-        option to override return_native attr in transformer, useful when calling parent
-        methods
+        return_native_override : bool, optional
+            Controls whether transformer returns narwhals or native
+            type.
 
         Returns
         -------
         X_transformed : DataFrame
-            Transformed input X with dummy columns derived from categorical columns added.
+            Transformed input `X` with dummy columns derived from
+            categorical columns added.
 
         Examples
         --------
@@ -2109,30 +2292,33 @@ class OneHotEncodingTransformer(
 )
 @register
 class MeanResponseTransformer(BaseMeanResponseTransformer):
-    """Convert categorical variables to numeric by mapping levels to the mean response for level.
+    """Convert categorical variables to numeric by mapping to mean response for level.
 
-    DEPRECATED: this class is retained for backwards compatibility only, and will be removed in a
-    future release. Please use RegressionMeanResponseTransformer (continuous or binary
-    classification response) or MultiClassMeanResponseTransformer (multiclass classification
-    response) instead. Note that unseen_level_handling is only supported by this deprecated class.
+    DEPRECATED: this class is retained for backwards compatibility only, and will be
+    removed in a future release. Please use RegressionMeanResponseTransformer
+    (continuous or binary classification response) or MultiClassMeanResponseTransformer
+    (multiclass classification response) instead. Note that unseen_level_handling is
+    only supported by this deprecated class.
 
-    This class handles both the single response (regression/binary classification) and multiclass
-    cases, selected by the 'level' parameter.
+    This class handles both the single response (regression/binary classification)
+    and multiclass cases, selected by the 'level' parameter.
 
-    For a continuous or binary response the categorical columns specified will have values
-    replaced with the mean response for each category.
+    For a continuous or binary response the categorical columns specified will have
+    values replaced with the mean response for each category.
 
-    For an n > 1 level categorical response, up to n binary responses can be created, which in
-    turn can then be used to encode each categorical column specified. This will generate up
-    to n * len(columns) new columns, of with names of the form {column}_{response_level}. The
-    original columns will be removed from the dataframe. This functionality is controlled using
-    the 'level' parameter. Note that the above only works for a n > 1 level categorical response.
-    Do not use 'level' parameter for a n = 1 level numerical response. In this case, use the standard
-    mean response transformer without the 'level' parameter.
+    For an n > 1 level categorical response, up to n binary responses can be created,
+    which in turn can then be used to encode each categorical column specified. This
+    will generate up to n * len(columns) new columns, of with names of the form
+    {column}_{response_level}. The original columns will be removed from the dataframe.
+    This functionality is controlled using the 'level' parameter. Note that the above
+    only works for a n > 1 level categorical response. Do not use 'level' parameter for
+    a n = 1 level numerical response. In this case, use the standard mean response
+    transformer without the 'level' parameter.
 
     If a categorical variable contains null values these will not be transformed.
 
-    The same weights and prior are applied to each response level in the multi-level case.
+    The same weights and prior are applied to each response level in the multi-level
+    case.
 
     Attributes
     ----------
@@ -2143,33 +2329,40 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
         Weights column to use when calculating the mean response.
 
     prior : int, default = 0
-        Regularisation parameter, can be thought of roughly as the size a category should be in order for
-        its statistics to be considered reliable (hence default value of 0 means no regularisation).
+        Regularisation parameter, can be thought of roughly as the size a category
+        should be in order for its statistics to be considered reliable
+        (hence default value of 0 means no regularisation).
 
     level : str, int, float, list or None, default = None
-        Parameter to control encoding against a multi-level categorical response. If None the response will be
-        treated as binary or continuous, if 'all' all response levels will be encoded against and if it is a list of
-        levels then only the levels specified will be encoded against.
+        Parameter to control encoding against a multi-level categorical response.
+        If None the response will be treated as binary or continuous, if 'all' all
+        response levels will be encoded against and if it is a list of levels then
+        only the levels specified will be encoded against.
 
     response_levels : list
-        Only created in the multi-level case. Generated from level, list of all the response levels to encode against.
+        Only created in the multi-level case. Generated from level, list of all
+        the response levels to encode against.
 
     mappings : dict
-        Created in fit. A nested Dict of {column names : column specific mapping dictionary} pairs.  Column
-        specific mapping dictionaries contain {initial value : mapped value} pairs.
+        Created in fit. A nested Dict of {column names : column specific mapping
+        dictionary} pairs. Column specific mapping dictionaries contain
+        {initial value : mapped value} pairs.
 
     unseen_levels_encoding_dict: dict
-        Dict containing the values (based on chosen unseen_level_handling) derived from the encoded columns to use when handling unseen levels in data passed to transform method.
+        Dict containing the values (based on chosen unseen_level_handling)
+        derived from the encoded columns to use when handling unseen levels
+        in data passed to transform method.
 
     return_type: Literal['float32', 'float64']
         What type to cast return column as. Defaults to float32.
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits
+        it's supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted
+        to polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -2183,6 +2376,7 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
     Examples
     --------
     ```pycon
+    >>> from pprint import pprint
     >>> import polars as pl
 
     >>> transformer = MeanResponseTransformer(
@@ -2200,8 +2394,24 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
     >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
 
     >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'MeanResponseTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None, 'prior': 1, 'level': None, 'unseen_level_handling': 'mean', 'return_type': 'Float32'}, 'fit': {'is_fitted_': True, 'mappings': {'a': {'x': 0.25, 'y': 0.75}}, 'return_dtypes': {'a': 'Float32'}, 'column_to_encoded_columns': {'a': ['a']}, 'encoded_columns': ['a'], 'unseen_levels_encoding_dict': {'a': 0.5}}}
+    >>> pprint(json_dump)
+    {'classname': 'MeanResponseTransformer',
+     'fit': {'column_to_encoded_columns': {'a': ['a']},
+             'encoded_columns': ['a'],
+             'is_fitted_': True,
+             'mappings': {'a': {'x': 0.25, 'y': 0.75}},
+             'return_dtypes': {'a': 'Float32'},
+             'unseen_levels_encoding_dict': {'a': 0.5}},
+     'init': {'columns': ['a'],
+              'copy': False,
+              'level': None,
+              'prior': 1,
+              'return_native': True,
+              'return_type': 'Float32',
+              'unseen_level_handling': 'mean',
+              'verbose': False,
+              'weights_column': None},
+     'tubular_version': ...}
     >>> MeanResponseTransformer.from_json(json_dump)
     MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
 
@@ -2238,30 +2448,37 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
         Parameters
         ----------
         columns : None or str or list, default = None
-            Columns to transform, if the default of None is supplied all object and category
-            columns in X are used.
+            Columns to transform, if the default of None is supplied all object
+            and category columns in X are used.
 
         weights_column : str or None
             Weights column to use when calculating the mean response.
 
         prior : int, default = 0
-            Regularisation parameter, can be thought of roughly as the size a category should be in order for
-            its statistics to be considered reliable (hence default value of 0 means no regularisation).
+            Regularisation parameter, can be thought of roughly as the size
+            a category should be in order for its statistics to be considered
+            reliable (hence default value of 0 means no regularisation).
 
         level : str, list or None, default = None
-            Parameter to control encoding against a multi-level categorical response. For a continuous or
-            binary response, leave this as None. In the multi-level case, set to 'all' to encode against every
+            Parameter to control encoding against a multi-level categorical
+            response. For a continuous or binary response, leave this as None.
+            In the multi-level case, set to 'all' to encode against every
             response level or provide a list of response levels to encode against.
 
-        unseen_level_handling : str("mean", "median", "min", "max") or int/float, default = None
-            Parameter to control the logic for handling unseen levels of the categorical features to encode in
-            data when using transform method. Default value of None will output error when attempting to use transform
-            on data with unseen levels in categorical columns to encode. Set this parameter to one of the options above
-            in order to encode unseen levels in each categorical column with the mean, median etc. of
-            each column. One can also pass an arbitrary int/float value to use for encoding unseen levels.
+        unseen_level_handling : str/int/float, default = None
+            Parameter to control the logic for handling unseen levels
+            of the categorical features to encode in data when using
+            transform method. Default value of None will output error
+            when attempting to use transform on data with unseen levels
+            in categorical columns to encode. Set this parameter to one
+            of the options above in order to encode unseen levels in each
+            categorical column with the mean, median etc. of each column.
+            One can also pass an arbitrary int/float value to use for
+            encoding unseen levels.
 
         return_type: Literal['float32', 'float64']
-            What type to cast return column as, consider exploring float32 to save memory. Defaults to float32.
+            What type to cast return column as, consider exploring float32
+            to save memory. Defaults to float32.
 
         **kwargs
             Arbitrary keyword arguments passed onto BaseTransformer.init method.
@@ -2367,7 +2584,9 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
         y_vals: list[int | float],
         response_column: str,
     ) -> None:
-        """Set level-specific attrs needed for fit, delegating to the relevant level encoder.
+        """Set level-specific attrs needed for fit.
+
+        Delegates to the relevant encoder.
 
         Parameters
         ----------
@@ -2404,3 +2623,191 @@ class MeanResponseTransformer(BaseMeanResponseTransformer):
             else RegressionMeanResponseTransformer
         )
         return strategy._get_response_exprs(self, response_column)
+
+
+@deprecated(
+    """This transformer has been deprecated and replaced with type specific transformer
+    classes, please use GroupRareStringLevelsTransformer/GroupRareCategoricalLevelsTransformer
+    from this file instead.
+    """,  # noqa: E501
+)
+@register
+class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
+    """Group together rare levels of nominal variables into a new rare level.
+
+    Rare levels are defined by a cut off percentage, which can either be based on the
+    number of rows or sum of weights. Any levels below this cut off value will be
+    grouped into the rare level.
+
+    Attributes
+    ----------
+    cut_off_percent : dict of {str: float}
+        Cut off percentage (either in terms of number of rows or sum of
+        weight) for a given nominal level to be considered rare per
+        column.
+
+    non_rare_levels : dict
+        Created in fit. A dict of non-rare levels (i.e. levels with more than cut_off_percent weight or rows)
+        that is used to identify rare levels in transform.
+
+    rare_level_name : any
+        Must be of the same type as columns.
+        Label for the new nominal level that will be added to group together rare levels (as
+        defined by cut_off_percent).
+
+    record_rare_levels : bool
+        Should the 'rare' levels that will be grouped together be recorded? If not they will be lost
+        after the fit and the only information remaining will be the 'non'rare' levels.
+
+    rare_levels_record : dict
+        Only created (in fit) if record_rare_levels is True. This is dict containing a list of
+        levels that were grouped into 'rare' for each column the transformer was applied to.
+
+    weights_column : str
+        Name of weights columns to use if cut_off_percent should be in terms of sum of weight
+        not number of rows.
+
+    unseen_levels_to_rare : bool
+        If True, unseen levels in new data will be passed to rare, if set to false they will be left unchanged.
+
+    training_data_levels : dict[set]
+        Dictionary containing the set of values present in the training data for each column in self.columns. It
+        will only exist in if unseen_levels_to_rare is set to False.
+
+    built_from_json: bool
+        indicates if transformer was reconstructed from json, which limits it's supported
+        functionality to .transform
+
+    polars_compatible : bool
+        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+
+    jsonable: bool
+        class attribute, indicates if transformer supports to/from_json methods
+
+    FITS: bool
+        class attribute, indicates whether transform requires fit to be run first
+
+    lazyframe_compatible: bool
+        class attribute, indicates whether transformer works with lazyframes
+
+    Examples
+    --------
+    ```pycon
+    >>> GroupRareLevelsTransformer(
+    ...     columns="a",
+    ...     cut_off_percent=0.02,
+    ...     rare_level_name="rare_level",
+    ... )
+    GroupRareLevelsTransformer(columns=['a'], cut_off_percent={'a': 0.02},
+                               rare_level_name='rare_level')
+
+    ```
+
+    """  # noqa: E501
+
+    # preserves legacy behaviour of accepting a mix of str-like column types
+    allowed_types = (nw.String, nw.Categorical, nw.Enum)
+
+    transform_function = None
+
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions, not implemented for this class.
+
+        Raises
+        ------
+        NotImplementedError: always, for this class
+
+        """
+        msg = f"{self.classname()}: get_transform_exprs is not implemented for this class, use a type specific subclass"  # noqa: E501
+        raise NotImplementedError(msg)
+
+    @beartype
+    def transform(self, X: DataFrame) -> DataFrame:
+        """Group rare levels together into a new 'rare' level.
+
+        Parameters
+        ----------
+        X : DataFrame
+            Data to with catgeorical variables to apply rare level grouping to.
+
+        Returns
+        -------
+        X : DataFrame
+            Transformed input X with rare levels grouped for into a new rare level.
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+
+        >>> transformer = GroupRareLevelsTransformer(
+        ...     columns="a",
+        ...     cut_off_percent=0.5,
+        ...     rare_level_name="rare_level",
+        ... )
+
+        >>> test_df = pl.DataFrame({"a": ["x", "x", "y"], "b": ["w", "z", "z"]})
+
+        >>> _ = transformer.fit(test_df)
+
+        >>> transformer.transform(test_df)
+        shape: (3, 2)
+        ┌────────────┬─────┐
+        │ a          ┆ b   │
+        │ ---        ┆ --- │
+        │ str        ┆ str │
+        ╞════════════╪═════╡
+        │ x          ┆ w   │
+        │ x          ┆ z   │
+        │ rare_level ┆ z   │
+        └────────────┴─────┘
+
+        ```
+
+        """
+        X = BaseTransformer.transform(self, X, return_native_override=False)
+        X = _convert_dataframe_to_narwhals(X)
+
+        schema = X.collect_schema()
+
+        self._check_column_types(schema)
+
+        self.check_is_fitted(["non_rare_levels"])
+
+        str_cols = [col for col in self.columns if isinstance(schema[col], nw.String)]
+        cat_enum_cols = [
+            col
+            for col in self.columns
+            if isinstance(schema[col], (nw.Categorical, nw.Enum))
+        ]
+
+        group_str_cols_expr = rare_encode_str_columns(
+            cols=str_cols,
+            non_rare_levels=self.non_rare_levels,
+            unseen_levels_to_rare=self.unseen_levels_to_rare,
+            training_data_levels=self.training_data_levels,
+            rare_level_name=self.rare_level_name,
+        )
+
+        group_cat_enum_cols_expr = rare_encode_categorical_or_enum_columns(
+            cols=cat_enum_cols,
+            non_rare_levels=self.non_rare_levels,
+            unseen_levels_to_rare=self.unseen_levels_to_rare,
+            training_data_levels=self.training_data_levels,
+            rare_level_name=self.rare_level_name,
+        )
+
+        group_exprs = [
+            *group_cat_enum_cols_expr,
+            *group_str_cols_expr,
+        ]
+
+        X = (
+            X.with_columns(
+                *group_exprs,
+            )
+            if group_exprs
+            else X
+        )
+
+        return _return_narwhals_or_native_dataframe(X, self.return_native)

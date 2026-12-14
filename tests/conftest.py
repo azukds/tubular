@@ -168,6 +168,10 @@ def minimal_attribute_dict():
             "method": ["sin"],
             "units": "month",
         },
+        "_BaseTypedMappingTransformer": {
+            "mappings": {"a": {1: 2, 3: 4}},
+            "return_dtypes": {"a": "Int8"},
+        },
         "_EnumImputer": {
             "columns": ["b"],
             "impute_value": "value",
@@ -177,10 +181,23 @@ def minimal_attribute_dict():
             "by": "@",
             "return_n_components": 1,
         },
+        "BaseGroupRareLevelsTransformer": {
+            "columns": ["b"],
+        },
+        "GroupRareCategoricalLevelsTransformer": {
+            "columns": ["b"],
+        },
         "GroupRareLevelsTransformer": {
             "columns": ["b"],
         },
+        "GroupRareStringLevelsTransformer": {
+            "columns": ["b"],
+        },
         "LowerCaseTransformer": {"columns": ["b"]},
+        "MapBooleanColumnsTransformer": {
+            "mappings": {"a": {True: 1, False: 0}},
+            "return_dtypes": {"a": "Int8"},
+        },
         "MappingTransformer": {
             "mappings": {"a": {1: 2, 3: 4}},
             # this arg is dependent on inputs, so
@@ -338,7 +355,11 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     min_df_dict["WhenThenOtherwiseTransformer"] = when_then_df
     min_df_dict["StringImputer"] = object_df
     min_df_dict["CategoricalImputer"] = categorical_df
+    min_df_dict["GroupRareCategoricalLevelsTransformer"] = create_categorical_df(
+        library=library
+    )
     min_df_dict["BooleanImputer"] = bool_df
+    min_df_dict["MapBooleanColumnsTransformer"] = bool_df
 
     pyarrow_transformers = ["ExtractStringComponentsTransformer"]
 

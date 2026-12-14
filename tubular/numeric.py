@@ -8,6 +8,7 @@ import narwhals as nw
 import numpy as np
 from beartype import beartype
 from sklearn.cluster import KMeans
+from typing_extensions import deprecated
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 
 @register
 class BaseNumericTransformer(BaseTransformer, CheckNumericMixin):
-    """Extends BaseTransformer for datetime scenarios.
+    """Extends BaseTransformer for numeric scenarios.
 
     Attributes
     ----------
@@ -192,6 +193,349 @@ class BaseNumericTransformer(BaseTransformer, CheckNumericMixin):
 
 
 @register
+class DifferenceTransformer(BaseNumericTransformer):
+    """Transformer that performs subtraction operation between two columns.
+
+    This transformer allows performing subtraction between two columns
+    in a DataFrame and stores the result in a new column.
+
+    Attributes
+    ----------
+    columns : ListOfTwoStrs
+        List of exactly two column names to operate on. The second
+        column is subtracted from the first.
+    built_from_json: bool
+        Indicates if transformer was reconstructed from json, which
+        limits it's supported functionality to .transform.
+    polars_compatible : bool
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    FITS: bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    jsonable: bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    lazyframe_compatible: bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
+
+    Examples
+    --------
+    ```pycon
+    >>> transformer = DifferenceTransformer(columns=["a", "b"])
+    >>> transformer.columns
+    ['a', 'b']
+
+    ```
+
+    """
+
+    polars_compatible = True
+
+    FITS = False
+
+    jsonable = True
+
+    lazyframe_compatible = True
+
+    @beartype
+    def __init__(
+        self,
+        columns: ListOfTwoStrs,
+        **kwargs: bool | None,
+    ) -> None:
+        """Initialize the DifferenceTransformer.
+
+        Parameters
+        ----------
+        columns : ListOfTwoStrs
+            List of exactly two column names to operate on. The second
+            column is subtracted from the first.
+        verbose : bool, default=False
+            Whether to print verbose output during transformation.
+        kwargs
+            Bool arguments for base class, e.g. verbose.
+
+        """
+        super().__init__(columns=columns, **kwargs)
+
+        # Set new_column_name or generate a default one
+        self.new_column_name = f"{columns[0]}_minus_{columns[1]}"
+        self.is_fitted_ = True  # Does not fit
+
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions.
+
+        Returns
+        -------
+        list of nw.Expr
+            Transform expressions for class.
+
+        """
+        return [get_difference_of_two_columns(columns=self.columns)]
+
+    @beartype
+    def transform(
+        self,
+        X: DataFrame,
+    ) -> DataFrame:
+        """Add new column with result of the subtraction operation between two columns.
+
+        Parameters
+        ----------
+        X : DataFrame
+            DataFrame containing the columns to operate on.
+
+        Returns
+        -------
+        DataFrame
+            Transformed DataFrame with the new column containing the
+            subtraction results.
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = DifferenceTransformer(columns=["a", "b"])
+        >>> test_df = pl.DataFrame({"a": [100, 200, 300], "b": [80, 150, 200]})
+        >>> transformer.transform(test_df)
+        shape: (3, 3)
+        ┌─────┬─────┬───────────┐
+        │ a   ┆ b   ┆ a_minus_b │
+        │ --- ┆ --- ┆ ---       │
+        │ i64 ┆ i64 ┆ i64       │
+        ╞═════╪═════╪═══════════╡
+        │ 100 ┆ 80  ┆ 20        │
+        │ 200 ┆ 150 ┆ 50        │
+        │ 300 ┆ 200 ┆ 100       │
+        └─────┴─────┴───────────┘
+
+        ```
+
+        """
+        X = _convert_dataframe_to_narwhals(X)
+
+        X = super().transform(X, return_native_override=False)
+
+        transform_exprs = self.get_transform_exprs()
+
+        X = X.with_columns(*transform_exprs)
+
+        return _return_narwhals_or_native_dataframe(X, self.return_native)
+
+    def get_feature_names_out(self) -> list[str]:
+        """Get the names of the output features.
+
+        Returns
+        -------
+        list of str
+            List containing the name of the new column created by the
+            transformation.
+
+        """
+        return [f"{self.columns[0]}_minus_{self.columns[1]}"]
+
+
+@register
+class RatioTransformer(BaseNumericTransformer):
+    """Transformer that performs division operation between two columns.
+
+    This transformer allows performing division between two columns in
+    a DataFrame and stores the result in a new column.
+
+    Attributes
+    ----------
+    columns : ListOfTwoStrs
+        List of exactly two column names to operate on. The first column
+        is the numerator, and the second column is the denominator.
+    return_dtype : str
+        The dtype of the resulting column, either 'Float32' or
+        'Float64'.
+    built_from_json: bool
+        Indicates if transformer was reconstructed from json, which
+        limits it's supported functionality to .transform.
+    polars_compatible : bool
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    FITS: bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    jsonable: bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    lazyframe_compatible: bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
+
+    Examples
+    --------
+    ```pycon
+    >>> transformer = RatioTransformer(columns=["a", "b"], return_dtype="Float32")
+    >>> transformer.columns
+    ['a', 'b']
+    >>> transformer.return_dtype
+    'Float32'
+
+    ```
+
+    """
+
+    polars_compatible = True
+
+    FITS = False
+
+    jsonable = True
+
+    lazyframe_compatible = True
+
+    @block_from_json
+    def to_json(self) -> dict[str, dict[str, Any]]:
+        """Serialize the transformer to a JSON-compatible dictionary.
+
+        Returns
+        -------
+        dict of {str: dict of {str: Any}}
+            JSON representation of the transformer, including init
+            parameters.
+
+        Examples
+        --------
+        ```pycon
+        >>> ratio_transformer = RatioTransformer(
+        ...     columns=["a", "b"], return_dtype="Float32"
+        ... )
+        >>> ratio_transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
+        {'tubular_version': ...,
+         'classname': 'RatioTransformer',
+         'init': {'columns': ['a', 'b'],
+         'copy': False,
+         'verbose': False,
+         'return_native': True,
+         'return_dtype': 'Float32'},
+         'fit': {'is_fitted_': True}}
+
+        ```
+
+        """
+        json_dict = super().to_json()
+        json_dict["init"]["return_dtype"] = self.return_dtype
+
+        return json_dict
+
+    @beartype
+    def __init__(
+        self,
+        columns: ListOfTwoStrs,
+        return_dtype: FloatTypeAnnotated = "Float32",
+        **kwargs: bool | None,
+    ) -> None:
+        """Initialize the RatioTransformer.
+
+        Parameters
+        ----------
+        columns : ListOfTwoStrs
+            List of exactly two column names to operate on. The first
+            column is the numerator, and the second column is the
+            denominator.
+        return_dtype : str, default="Float32"
+            The dtype of the resulting column, either 'Float32' or
+            'Float64'.
+        kwargs: bool
+            Bool arguments for base class, e.g. verbose.
+
+        """
+        super().__init__(columns=columns, **kwargs)
+
+        self.return_dtype = return_dtype
+        self.is_fitted_ = True  # Does not fit
+
+    def get_transform_exprs(self) -> list[nw.Expr]:
+        """Get transform expressions.
+
+        Returns
+        -------
+        list of nw.Expr
+            Transform expressions for class.
+
+        """
+        return [
+            get_ratio_of_two_columns(
+                columns=self.columns,
+                return_dtype=self.return_dtype,
+            )
+        ]
+
+    @beartype
+    def transform(
+        self,
+        X: DataFrame,
+    ) -> DataFrame:
+        """Add new column with result of the division operation between two columns.
+
+        Parameters
+        ----------
+        X : DataFrame
+            DataFrame containing the columns to operate on.
+
+        Returns
+        -------
+        DataFrame
+            Transformed DataFrame with the new column containing the
+            division results.
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = RatioTransformer(columns=["a", "b"], return_dtype="Float32")
+        >>> test_df = pl.DataFrame({"a": [100, 200, 300], "b": [80, 150, 200]})
+        >>> transformer.transform(test_df)
+        shape: (3, 3)
+        ┌─────┬─────┬────────────────┐
+        │ a   ┆ b   ┆ a_divided_by_b │
+        │ --- ┆ --- ┆ ---            │
+        │ i64 ┆ i64 ┆ f32            │
+        ╞═════╪═════╪════════════════╡
+        │ 100 ┆ 80  ┆ 1.25           │
+        │ 200 ┆ 150 ┆ 1.333333       │
+        │ 300 ┆ 200 ┆ 1.5            │
+        └─────┴─────┴────────────────┘
+
+        ```
+
+        """
+        X = _convert_dataframe_to_narwhals(X)
+        X = super().transform(X, return_native_override=False)
+
+        transform_exprs = self.get_transform_exprs()
+
+        X = X.with_columns(*transform_exprs)
+
+        return _return_narwhals_or_native_dataframe(X, self.return_native)
+
+    def get_feature_names_out(self) -> list[str]:
+        """Get the names of the output features.
+
+        Returns
+        -------
+        list of str
+            List containing the name of the new column created by the
+            transformation.
+
+        """
+        return [f"{self.columns[0]}_divided_by_{self.columns[1]}"]
+
+
+# DEPRECATED TRANSFORMERS
+
+
+@register
+@deprecated(
+    """This transformer has been deprecated and will not be further developed.
+    If this transformer is useful to you, then please raise an issue on our board.
+    """,
+)
 class OneDKmeansTransformer(BaseNumericTransformer):
     """Generates a new column based on kmeans algorithm.
 
@@ -240,6 +584,8 @@ class OneDKmeansTransformer(BaseNumericTransformer):
     jsonable = True
 
     FITS = True
+
+    deprecated = True
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:
@@ -527,336 +873,3 @@ class OneDKmeansTransformer(BaseNumericTransformer):
                 backend=native_backend,
             ),
         )
-
-
-@register
-class DifferenceTransformer(BaseNumericTransformer):
-    """Transformer that performs subtraction operation between two columns.
-
-    This transformer allows performing subtraction between two columns
-    in a DataFrame and stores the result in a new column.
-
-    Attributes
-    ----------
-    columns : ListOfTwoStrs
-        List of exactly two column names to operate on. The second
-        column is subtracted from the first.
-    built_from_json: bool
-        Indicates if transformer was reconstructed from json, which
-        limits it's supported functionality to .transform.
-    polars_compatible : bool
-        Class attribute, indicates whether transformer has been
-        converted to polars/pandas agnostic narwhals framework.
-    FITS: bool
-        Class attribute, indicates whether transform requires fit to be
-        run first.
-    jsonable: bool
-        Class attribute, indicates if transformer supports to/from_json
-        methods.
-    lazyframe_compatible: bool
-        Class attribute, indicates whether transformer works with
-        lazyframes.
-
-    Examples
-    --------
-    ```pycon
-    >>> transformer = DifferenceTransformer(columns=["a", "b"])
-    >>> transformer.columns
-    ['a', 'b']
-
-    ```
-
-    """
-
-    polars_compatible = True
-
-    FITS = False
-
-    jsonable = True
-
-    lazyframe_compatible = True
-
-    @beartype
-    def __init__(
-        self,
-        columns: ListOfTwoStrs,
-        **kwargs: bool | None,
-    ) -> None:
-        """Initialize the DifferenceTransformer.
-
-        Parameters
-        ----------
-        columns : ListOfTwoStrs
-            List of exactly two column names to operate on. The second
-            column is subtracted from the first.
-        verbose : bool, default=False
-            Whether to print verbose output during transformation.
-        kwargs
-            Bool arguments for base class, e.g. verbose.
-
-        """
-        super().__init__(columns=columns, **kwargs)
-
-        # Set new_column_name or generate a default one
-        self.new_column_name = f"{columns[0]}_minus_{columns[1]}"
-        self.is_fitted_ = True  # Does not fit
-
-    def get_transform_exprs(self) -> list[nw.Expr]:
-        """Get transform expressions.
-
-        Returns
-        -------
-        list of nw.Expr
-            Transform expressions for class.
-
-        """
-        return get_difference_of_two_columns(columns=self.columns)
-
-    @beartype
-    def transform(
-        self,
-        X: DataFrame,
-    ) -> DataFrame:
-        """Add new column with result of the subtraction operation between two columns.
-
-        Parameters
-        ----------
-        X : DataFrame
-            DataFrame containing the columns to operate on.
-
-        Returns
-        -------
-        DataFrame
-            Transformed DataFrame with the new column containing the
-            subtraction results.
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-        >>> transformer = DifferenceTransformer(columns=["a", "b"])
-        >>> test_df = pl.DataFrame({"a": [100, 200, 300], "b": [80, 150, 200]})
-        >>> transformer.transform(test_df)
-        shape: (3, 3)
-        ┌─────┬─────┬───────────┐
-        │ a   ┆ b   ┆ a_minus_b │
-        │ --- ┆ --- ┆ ---       │
-        │ i64 ┆ i64 ┆ i64       │
-        ╞═════╪═════╪═══════════╡
-        │ 100 ┆ 80  ┆ 20        │
-        │ 200 ┆ 150 ┆ 50        │
-        │ 300 ┆ 200 ┆ 100       │
-        └─────┴─────┴───────────┘
-
-        ```
-
-        """
-        X = _convert_dataframe_to_narwhals(X)
-
-        X = super().transform(X, return_native_override=False)
-
-        transform_expr = self.get_transform_exprs()
-
-        X = X.with_columns(transform_expr)
-
-        return _return_narwhals_or_native_dataframe(X, self.return_native)
-
-    def get_feature_names_out(self) -> list[str]:
-        """Get the names of the output features.
-
-        Returns
-        -------
-        list of str
-            List containing the name of the new column created by the
-            transformation.
-
-        """
-        return [f"{self.columns[0]}_minus_{self.columns[1]}"]
-
-
-@register
-class RatioTransformer(BaseNumericTransformer):
-    """Transformer that performs division operation between two columns.
-
-    This transformer allows performing division between two columns in
-    a DataFrame and stores the result in a new column.
-
-    Attributes
-    ----------
-    columns : ListOfTwoStrs
-        List of exactly two column names to operate on. The first column
-        is the numerator, and the second column is the denominator.
-    return_dtype : str
-        The dtype of the resulting column, either 'Float32' or
-        'Float64'.
-    built_from_json: bool
-        Indicates if transformer was reconstructed from json, which
-        limits it's supported functionality to .transform.
-    polars_compatible : bool
-        Class attribute, indicates whether transformer has been
-        converted to polars/pandas agnostic narwhals framework.
-    FITS: bool
-        Class attribute, indicates whether transform requires fit to be
-        run first.
-    jsonable: bool
-        Class attribute, indicates if transformer supports to/from_json
-        methods.
-    lazyframe_compatible: bool
-        Class attribute, indicates whether transformer works with
-        lazyframes.
-
-    Examples
-    --------
-    ```pycon
-    >>> transformer = RatioTransformer(columns=["a", "b"], return_dtype="Float32")
-    >>> transformer.columns
-    ['a', 'b']
-    >>> transformer.return_dtype
-    'Float32'
-
-    ```
-
-    """
-
-    polars_compatible = True
-
-    FITS = False
-
-    jsonable = True
-
-    lazyframe_compatible = True
-
-    @block_from_json
-    def to_json(self) -> dict[str, dict[str, Any]]:
-        """Serialize the transformer to a JSON-compatible dictionary.
-
-        Returns
-        -------
-        dict of {str: dict of {str: Any}}
-            JSON representation of the transformer, including init
-            parameters.
-
-        Examples
-        --------
-        ```pycon
-        >>> ratio_transformer = RatioTransformer(
-        ...     columns=["a", "b"], return_dtype="Float32"
-        ... )
-        >>> ratio_transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'RatioTransformer',
-         'init': {'columns': ['a', 'b'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'return_dtype': 'Float32'},
-         'fit': {'is_fitted_': True}}
-
-        ```
-
-        """
-        json_dict = super().to_json()
-        json_dict["init"]["return_dtype"] = self.return_dtype
-
-        return json_dict
-
-    @beartype
-    def __init__(
-        self,
-        columns: ListOfTwoStrs,
-        return_dtype: FloatTypeAnnotated = "Float32",
-        **kwargs: bool | None,
-    ) -> None:
-        """Initialize the RatioTransformer.
-
-        Parameters
-        ----------
-        columns : ListOfTwoStrs
-            List of exactly two column names to operate on. The first
-            column is the numerator, and the second column is the
-            denominator.
-        return_dtype : str, default="Float32"
-            The dtype of the resulting column, either 'Float32' or
-            'Float64'.
-        kwargs: bool
-            Bool arguments for base class, e.g. verbose.
-
-        """
-        super().__init__(columns=columns, **kwargs)
-
-        self.return_dtype = return_dtype
-        self.is_fitted_ = True  # Does not fit
-
-    def get_transform_exprs(self) -> list[nw.Expr]:
-        """Get transform expressions.
-
-        Returns
-        -------
-        list of nw.Expr
-            Transform expressions for class.
-
-        """
-        return get_ratio_of_two_columns(
-            columns=self.columns,
-            return_dtype=self.return_dtype,
-        )
-
-    @beartype
-    def transform(
-        self,
-        X: DataFrame,
-    ) -> DataFrame:
-        """Add new column with result of the division operation between two columns.
-
-        Parameters
-        ----------
-        X : DataFrame
-            DataFrame containing the columns to operate on.
-
-        Returns
-        -------
-        DataFrame
-            Transformed DataFrame with the new column containing the
-            division results.
-
-        Examples
-        --------
-        ```pycon
-        >>> import polars as pl
-        >>> transformer = RatioTransformer(columns=["a", "b"], return_dtype="Float32")
-        >>> test_df = pl.DataFrame({"a": [100, 200, 300], "b": [80, 150, 200]})
-        >>> transformer.transform(test_df)
-        shape: (3, 3)
-        ┌─────┬─────┬────────────────┐
-        │ a   ┆ b   ┆ a_divided_by_b │
-        │ --- ┆ --- ┆ ---            │
-        │ i64 ┆ i64 ┆ f32            │
-        ╞═════╪═════╪════════════════╡
-        │ 100 ┆ 80  ┆ 1.25           │
-        │ 200 ┆ 150 ┆ 1.333333       │
-        │ 300 ┆ 200 ┆ 1.5            │
-        └─────┴─────┴────────────────┘
-
-        ```
-
-        """
-        X = _convert_dataframe_to_narwhals(X)
-        X = super().transform(X, return_native_override=False)
-
-        transform_expr = self.get_transform_exprs()
-
-        X = X.with_columns(transform_expr)
-
-        return _return_narwhals_or_native_dataframe(X, self.return_native)
-
-    def get_feature_names_out(self) -> list[str]:
-        """Get the names of the output features.
-
-        Returns
-        -------
-        list of str
-            List containing the name of the new column created by the
-            transformation.
-
-        """
-        return [f"{self.columns[0]}_divided_by_{self.columns[1]}"]

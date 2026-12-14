@@ -165,7 +165,6 @@ class TestTransform(BaseMeanResponseTransformerTransformTests):
     @pytest.mark.parametrize(
         (
             "columns",
-            "level",
             "mappings",
             "column_to_encoded_columns",
             "expected_getter",
@@ -174,7 +173,6 @@ class TestTransform(BaseMeanResponseTransformerTransformTests):
             # binary response
             (
                 ["b", "d", "f"],
-                None,
                 {
                     "b": {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6},
                     "d": {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6},
@@ -189,7 +187,6 @@ class TestTransform(BaseMeanResponseTransformerTransformTests):
         self,
         library,
         columns,
-        level,
         mappings,
         column_to_encoded_columns,
         expected_getter,
@@ -201,7 +198,7 @@ class TestTransform(BaseMeanResponseTransformerTransformTests):
         df = create_MeanResponseTransformer_test_df(library=library)
         expected = expected_getter(library=library)
 
-        x = RegressionMeanResponseTransformer(columns=columns, level=level)
+        x = RegressionMeanResponseTransformer(columns=columns)
 
         if _check_if_skip_test(x, df, lazy=lazy, from_json=from_json):
             return
@@ -220,7 +217,6 @@ class TestTransform(BaseMeanResponseTransformerTransformTests):
         x.mappings_from_null = base_mapping_transformer.mappings_from_null
 
         x.column_to_encoded_columns = column_to_encoded_columns
-        x.response_levels = level
         x.encoded_columns = list(x.mappings.keys())
         x.return_dtypes = dict.fromkeys(x.encoded_columns, "Float32")
 
