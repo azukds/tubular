@@ -39,30 +39,33 @@ pl.enable_string_cache()
 
 @register
 class BaseImputer(BaseTransformer):
-    """Contains transform method that will use fill nulls with values from self.impute_values_.
+    """Base class for imputers.
+
+    Contains transform method that will use fill nulls with values from
+    self.impute_values_.
 
     Other imputers in this module should inherit from this class.
 
     Attributes
     ----------
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -90,23 +93,33 @@ class BaseImputer(BaseTransformer):
 
         Returns
         -------
-        dict[str, dict[str, Any]]:
-            jsonified transformer. Nested dict containing levels for attributes
-            set at init and fit.
+        dict of {str: dict of {str: Any}}
+            Jsonified transformer. Nested dict containing levels for
+            attributes set at init and fit.
 
         Raises
         ------
-        RuntimeError:
-            if class is not jsonable
+        RuntimeError
+            If class is not jsonable.
 
         Examples
         --------
         ```pycon
-        >>> arbitrary_imputer = ArbitraryImputer(columns=["a", "b"], impute_value=1)
+        >>> arbitrary_imputer = ArbitraryImputer(
+        ...     columns=["a", "b"], impute_value=1
+        ... )
 
         >>> # version will vary for local vs CI, so use ... as generic match
-        >>> arbitrary_imputer.to_json()
-        {'tubular_version': ..., 'classname': 'ArbitraryImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'impute_value': 1}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 1, 'b': 1}}}
+        >>> arbitrary_imputer.to_json()  # doctest: +NORMALIZE_WHITESPACE
+        {'tubular_version': ...,
+         'classname': 'ArbitraryImputer',
+         'init': {'columns': ['a', 'b'],
+                  'copy': False,
+                  'verbose': False,
+                  'return_native': True,
+                  'impute_value': 1},
+         'fit': {'is_fitted_': True,
+                 'impute_values_': {'a': 1, 'b': 1}}}
 
         >>> mean_imputer = MeanImputer(columns=["a", "b"])
 
@@ -114,8 +127,16 @@ class BaseImputer(BaseTransformer):
 
         >>> _ = mean_imputer.fit(test_df)
 
-        >>> mean_imputer.to_json()
-        {'tubular_version': ..., 'classname': 'MeanImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 1.0, 'b': 2.0}}}
+        >>> mean_imputer.to_json()  # doctest: +NORMALIZE_WHITESPACE
+        {'tubular_version': ...,
+         'classname': 'MeanImputer',
+         'init': {'columns': ['a', 'b'],
+                  'copy': False,
+                  'verbose': False,
+                  'return_native': True,
+                  'weights_column': None},
+         'fit': {'is_fitted_': True,
+                 'impute_values_': {'a': 1.0, 'b': 2.0}}}
 
         ```
 
@@ -124,9 +145,7 @@ class BaseImputer(BaseTransformer):
             msg = (
                 "This transformer has not yet had to/from json functionality developed"
             )
-            raise RuntimeError(
-                msg,
-            )
+            raise RuntimeError(msg)
 
         self.check_is_fitted("impute_values_")
 
@@ -160,11 +179,12 @@ class BaseImputer(BaseTransformer):
         return json_dict
 
     def _check_for_failed_fit(self) -> None:
-        """Check if fit failed to find needed attrs (if impute_values_ are None).
+        """Check if fit failed to find needed attrs.
 
         Raises
         ------
-        ValueError: if impute_values_ have come out as None
+        ValueError
+            If `impute_values_` have come out as None.
 
         """
         failed_columns = [
@@ -172,7 +192,11 @@ class BaseImputer(BaseTransformer):
         ]
 
         if failed_columns:
-            msg = f"fit has failed for columns {failed_columns}, it is possible that all rows are invalid - check for null/negative weights, all null columns, or other invalid conditions listed in the docstring"
+            msg = (
+                f"fit has failed for columns {failed_columns}, it is possible that "
+                "all rows are invalid - check for null/negative weights, all null "
+                "columns, or other invalid conditions listed in the docstring"
+            )
             raise ValueError(msg)
 
     def get_transform_exprs(self) -> list[nw.Expr]:
@@ -180,7 +204,8 @@ class BaseImputer(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return impute_numeric_or_string_nulls(
@@ -199,15 +224,15 @@ class BaseImputer(BaseTransformer):
         ----------
         X : DataFrame
             Data to impute.
-
-        return_native_override: Optional[bool]
-            option to override return_native attr in transformer, useful when calling parent
-            methods
+        return_native_override : bool, optional
+            Option to override return_native attr in transformer, useful
+            when calling parent methods.
 
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the median value for the specified columns.
+            Transformed input `X` with nulls imputed with the median
+            value for the specified columns.
 
         Examples
         --------
@@ -218,7 +243,9 @@ class BaseImputer(BaseTransformer):
 
         >>> imputer.impute_values_ = {"a": 2, "b": 3.5}
 
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
 
         >>> imputer.transform(test_df)
         shape: (3, 2)
@@ -256,27 +283,26 @@ class NumberImputer(BaseImputer):
 
     Attributes
     ----------
-    impute_value : int | float
+    impute_value : int or float
         Value to impute nulls with.
-
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -301,10 +327,11 @@ class NumberImputer(BaseImputer):
         ----------
         impute_value : int or float
             Value to impute nulls with.
-        columns : str or list of strs
-            Columns to impute
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        **kwargs : bool or None
+            Arbitrary bool/None keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -328,17 +355,21 @@ class NumberImputer(BaseImputer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the specified impute_value, for the specified columns.
+            Transformed input `X` with nulls imputed with the specified
+            impute_value, for the specified columns.
 
         Raises
         ------
-        TypeError: if provided data is incompatible with provided impute value
+        TypeError
+            If provided data is incompatible with provided impute value.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
         >>> imputer = NumberImputer(columns=["a", "b"], impute_value=5)
         >>> imputer.transform(test_df)
         shape: (3, 2)
@@ -366,13 +397,12 @@ class NumberImputer(BaseImputer):
         ]
 
         if bad_types:
-            msg = f"""
-                {self.classname()}: transformer can only handle Float/Int/UInt/Unknown type columns
-                but got columns with types {bad_types}
-                """
-            raise TypeError(
-                msg,
+            msg = (
+                f"{self.classname()}: transformer can only handle "
+                "Float/Int/UInt/Unknown type columns but got columns with types "
+                f"{bad_types}"
             )
+            raise TypeError(msg)
 
         X = BaseTransformer.transform(self, X, return_native_override=False)
 
@@ -389,27 +419,26 @@ class StringImputer(BaseImputer):
 
     Attributes
     ----------
-    impute_value : string
+    impute_value : str
         Value to impute nulls with.
-
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -434,10 +463,11 @@ class StringImputer(BaseImputer):
         ----------
         impute_value : str
             Value to impute nulls with.
-        columns : str or list of strs
-            Columns to impute
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        **kwargs : bool or None
+            Arbitrary bool/None keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -462,18 +492,22 @@ class StringImputer(BaseImputer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the specified impute_value, for the specified columns.
+            Transformed input `X` with nulls imputed with the specified
+            impute_value, for the specified columns.
 
         Raises
         ------
-        TypeError: if provided data is incompatible with provided impute value
+        TypeError
+            If provided data is incompatible with provided impute value.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
         >>> test_df = pl.DataFrame({"a": ["cat", None, "dog"]})
-        >>> imputer = StringImputer(columns=["a"], impute_value="missing")
+        >>> imputer = StringImputer(
+        ...     columns=["a"], impute_value="missing"
+        ... )
         >>> imputer.transform(test_df)
         shape: (3, 1)
         ┌─────────┐
@@ -502,13 +536,11 @@ class StringImputer(BaseImputer):
         ]
 
         if bad_types:
-            msg = f"""
-                {self.classname()}: transformer can only handle String/Unknown type columns
-                but got columns with types {bad_types}
-                """
-            raise TypeError(
-                msg,
+            msg = (
+                f"{self.classname()}: transformer can only handle String/Unknown type "
+                f"columns but got columns with types {bad_types}"
             )
+            raise TypeError(msg)
 
         transform_exprs = self.get_transform_exprs()
 
@@ -525,25 +557,24 @@ class BooleanImputer(BaseImputer):
     ----------
     impute_value : bool
         Value to impute nulls with.
-
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -568,10 +599,11 @@ class BooleanImputer(BaseImputer):
         ----------
         impute_value : bool
             Value to impute nulls with.
-        columns : str or list of strs
-            Columns to impute
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        **kwargs : bool or None
+            Arbitrary bool/None keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -589,7 +621,8 @@ class BooleanImputer(BaseImputer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return impute_boolean_columns(
@@ -608,11 +641,13 @@ class BooleanImputer(BaseImputer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the specified impute_value, for the specified columns.
+            Transformed input `X` with nulls imputed with the specified
+            impute_value, for the specified columns.
 
         Raises
         ------
-        TypeError: if provided data is incompatible with provided impute value
+        TypeError
+            If provided data is incompatible with provided impute value.
 
         Examples
         --------
@@ -651,13 +686,11 @@ class BooleanImputer(BaseImputer):
         ]
 
         if bad_types:
-            msg = f"""
-                {self.classname()}: transformer can only handle {allowed_types_str} type columns
-                but got columns with types {bad_types}
-                """
-            raise TypeError(
-                msg,
+            msg = (
+                f"{self.classname()}: transformer can only handle {allowed_types_str} "
+                f"type columns but got columns with types {bad_types}"
             )
+            raise TypeError(msg)
 
         X = BaseTransformer.transform(self, X, return_native_override=False)
 
@@ -674,27 +707,26 @@ class CategoricalImputer(BaseImputer):
 
     Attributes
     ----------
-    impute_value : string
+    impute_value : str
         Value to impute nulls with.
-
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -719,10 +751,11 @@ class CategoricalImputer(BaseImputer):
         ----------
         impute_value : str
             Value to impute nulls with.
-        columns : str or list of strs
-            Columns to impute
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        **kwargs : bool or None
+            Arbitrary bool/None keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -740,7 +773,8 @@ class CategoricalImputer(BaseImputer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return impute_categorical_columns(
@@ -759,19 +793,25 @@ class CategoricalImputer(BaseImputer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the specified impute_value, for the specified columns.
+            Transformed input `X` with nulls imputed with the specified
+            impute_value, for the specified columns.
 
         Raises
         ------
-        TypeError: if provided data is incompatible with provided impute value
+        TypeError
+            If provided data is incompatible with provided impute value.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
         >>> test_df = pl.DataFrame({"a": ["cat", None, "dog"]})
-        >>> test_df = test_df.with_columns(pl.col("a").cast(pl.Categorical))
-        >>> imputer = CategoricalImputer(columns=["a"], impute_value="missing")
+        >>> test_df = test_df.with_columns(
+        ...     pl.col("a").cast(pl.Categorical)
+        ... )
+        >>> imputer = CategoricalImputer(
+        ...     columns=["a"], impute_value="missing"
+        ... )
         >>> imputer.transform(test_df)
         shape: (3, 1)
         ┌─────────┐
@@ -800,13 +840,11 @@ class CategoricalImputer(BaseImputer):
         ]
 
         if bad_types:
-            msg = f"""
-                {self.classname()}: transformer can only handle Categorical/Unknown type columns
-                but got columns with types {bad_types}
-                """
-            raise TypeError(
-                msg,
+            msg = (
+                f"{self.classname()}: transformer can only handle Categorical/Unknown "
+                f"type columns but got columns with types {bad_types}"
             )
+            raise TypeError(msg)
 
         transform_exprs = self.get_transform_exprs()
 
@@ -825,27 +863,26 @@ class _EnumImputer(BaseImputer):
 
     Attributes
     ----------
-    impute_value : string
+    impute_value : str
         Value to impute nulls with.
-
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     """
 
@@ -870,10 +907,11 @@ class _EnumImputer(BaseImputer):
         ----------
         impute_value : str
             Value to impute nulls with.
-        columns : str or list of strs
-            Columns to impute
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        **kwargs : bool or None
+            Arbitrary bool/None keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -893,12 +931,13 @@ class _EnumImputer(BaseImputer):
 
         Parameters
         ----------
-        columns_to_categories:
-            dict mapping columns to the categories in their enum class
+        columns_to_categories : dict of {str: list}
+            Dict mapping columns to the categories in their enum class.
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return impute_enum_columns(
@@ -919,19 +958,25 @@ class _EnumImputer(BaseImputer):
         Returns
         -------
         X : DataFrame
-            Transformed input X with nulls imputed with the specified impute_value, for the specified columns.
+            Transformed input `X` with nulls imputed with the specified
+            impute_value, for the specified columns.
 
         Raises
         ------
-        TypeError: if provided data is incompatible with provided impute value
+        TypeError
+            If provided data is incompatible with provided impute value.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
         >>> test_df = pl.DataFrame({"a": ["cat", None, "dog"]})
-        >>> test_df = test_df.with_columns(pl.col("a").cast(pl.Enum(categories=["cat", "dog"])))
-        >>> imputer = _EnumImputer(columns=["a"], impute_value="missing")
+        >>> test_df = test_df.with_columns(
+        ...     pl.col("a").cast(pl.Enum(categories=["cat", "dog"]))
+        ... )
+        >>> imputer = _EnumImputer(
+        ...     columns=["a"], impute_value="missing"
+        ... )
         >>> imputer.transform(test_df)
         shape: (3, 1)
         ┌─────────┐
@@ -960,13 +1005,11 @@ class _EnumImputer(BaseImputer):
         ]
 
         if bad_types:
-            msg = f"""
-                {self.classname()}: transformer can only handle Enum/Unknown type columns
-                but got columns with types {bad_types}
-                """
-            raise TypeError(
-                msg,
+            msg = (
+                f"{self.classname()}: transformer can only handle Enum/Unknown type "
+                f"columns but got columns with types {bad_types}"
             )
+            raise TypeError(msg)
 
         columns_to_categories = {}
         for col in self.columns:
@@ -983,32 +1026,32 @@ class _EnumImputer(BaseImputer):
 
 @register
 class MedianImputer(BaseImputer, WeightColumnMixin):
-    """Transformer to impute missing values with the median of the supplied columns.
+    """Transformer to impute missing values with the median.
 
     Attributes
     ----------
     impute_values_ : dict
-        Created during fit method. Dictionary of float / int (median) values of columns
-        in the columns attribute. Keys of impute_values_ give the column names.
-
+        Created during fit method. Dictionary of float / int (median)
+        values of columns in the `columns` attribute. Keys of
+        `impute_values_` give the column names.
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -1019,15 +1062,24 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
     >>> median_imputer
     MedianImputer(columns=['a', 'b'])
 
-    >>> # once fit, transformer can also be dumped to json and reinitialised
+    >>> # once fit, transformer can also be dumped to json and
+    >>> # reinitialised
 
     >>> test_df = pl.DataFrame({"a": [0, None], "b": [None, 1]})
 
     >>> _ = median_imputer.fit(test_df)
 
     >>> json_dump = median_imputer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'MedianImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 0.0, 'b': 1.0}}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'MedianImputer',
+     'init': {'columns': ['a', 'b'],
+              'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'weights_column': None},
+     'fit': {'is_fitted_': True,
+             'impute_values_': {'a': 0.0, 'b': 1.0}}}
 
     >>> MedianImputer.from_json(json_dump)
     MedianImputer(columns=['a', 'b'])
@@ -1055,15 +1107,13 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to impute, if the default of None is supplied all columns in X are used
-            when the transform method is called.
-
-        weights_column: None or str, default=None
-            Column containing weights
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        weights_column : str, optional
+            Column containing weights.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -1078,20 +1128,21 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
         ----------
         X : DataFrame
             Data to "learn" the median values from.
-
-        y : Series or LazyFrame or None, default = None
+        y : Series or LazyFrame, optional
             Not required.
 
         Returns
         -------
-            MedianImputer:
-                fitted class instance.
+        MedianImputer
+            Fitted class instance.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
         >>> imputer = MedianImputer(columns=["a", "b"])
         >>> imputer = imputer.fit(test_df)
         >>> imputer.transform(test_df)
@@ -1116,11 +1167,12 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
 
         self.impute_values_ = {}
 
-        # as median depends on data ordering, it is less amenable to writing in
-        # pure expression form, so implementation here is still
-        # slightly pandas-like
-        # also, the weighted median approach is genuinely different to the unweighted
-        # approach, so have left as two separate logic flows
+        # As median depends on data ordering, it is less amenable to
+        # writing in pure expression form, so implementation here is
+        # still slightly pandas-like.
+        # Also, the weighted median approach is genuinely different to
+        # the unweighted approach, so have left as two separate logic
+        # flows.
         if self.weights_column is not None:
             WeightColumnMixin.check_weights_column(self, X, self.weights_column)
             valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
@@ -1170,32 +1222,32 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
 
 @register
 class MeanImputer(WeightColumnMixin, BaseImputer):
-    """Transformer to impute missing values with the mean of the supplied columns.
+    """Transformer to impute missing values with the mean.
 
     Attributes
     ----------
     impute_values_ : dict
-        Created during fit method. Dictionary of float / int (mean) values of columns
-        in the columns attribute. Keys of impute_values_ give the column names.
-
+        Created during fit method. Dictionary of float / int (mean)
+        values of columns in the columns attribute. Keys of
+        impute_values_ give the column names.
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -1206,15 +1258,24 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
     >>> mean_imputer
     MeanImputer(columns=['a', 'b'])
 
-    >>> # once fit, transformer can also be dumped to json and reinitialised
+    >>> # once fit, transformer can also be dumped to json and
+    >>> # reinitialised
 
     >>> test_df = pl.DataFrame({"a": [0, None], "b": [None, 1]})
 
     >>> _ = mean_imputer.fit(test_df)
 
     >>> json_dump = mean_imputer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'MeanImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 0.0, 'b': 1.0}}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'MeanImputer',
+     'init': {'columns': ['a', 'b'],
+              'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'weights_column': None},
+     'fit': {'is_fitted_': True,
+             'impute_values_': {'a': 0.0, 'b': 1.0}}}
 
     >>> MeanImputer.from_json(json_dump)
     MeanImputer(columns=['a', 'b'])
@@ -1242,15 +1303,13 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to impute, if the default of None is supplied all columns in X are used
-            when the transform method is called.
-
-        weights_column : None or str, default = None
+        columns : str or list of str
+            Columns to impute.
+        weights_column : str, optional
             Column containing weights.
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -1265,20 +1324,21 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
         ----------
         X : DataFrame
             Data to "learn" the mean values from.
-
-        y : Series or LazyFrame or None, default = None
+        y : Series or LazyFrame, optional
             Not required.
 
         Returns
         -------
-            MeanImputer:
-                fitted class instance.
+        MeanImputer
+            Fitted class instance.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
         >>> imputer = MeanImputer(columns=["a", "b"])
         >>> imputer = imputer.fit(test_df)
         >>> imputer.transform(test_df)
@@ -1342,34 +1402,34 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
 
 @register
 class ModeImputer(BaseImputer, WeightColumnMixin):
-    """Transformer to impute missing values with the mode of the supplied columns.
+    """Transformer to impute missing values with the mode.
 
     If mode is NaN, a warning will be raised.
 
     Attributes
     ----------
     impute_values_ : dict
-        Created during fit method. Dictionary of float / int (mode) values of columns
-        in the columns attribute. Keys of impute_values_ give the column names.
-
+        Created during fit method. Dictionary of float / int (mode)
+        values of columns in the columns attribute. Keys of
+        impute_values_ give the column names.
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -1380,15 +1440,24 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
     >>> mode_imputer
     ModeImputer(columns=['a', 'b'])
 
-    >>> # once fit, transformer can also be dumped to json and reinitialised
+    >>> # once fit, transformer can also be dumped to json and
+    >>> # reinitialised
 
     >>> test_df = pl.DataFrame({"a": [0, None], "b": [None, 1]})
 
     >>> _ = mode_imputer.fit(test_df)
 
     >>> json_dump = mode_imputer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'ModeImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'weights_column': None}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 0, 'b': 1}}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'ModeImputer',
+     'init': {'columns': ['a', 'b'],
+              'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'weights_column': None},
+     'fit': {'is_fitted_': True,
+             'impute_values_': {'a': 0, 'b': 1}}}
 
     >>> ModeImputer.from_json(json_dump)
     ModeImputer(columns=['a', 'b'])
@@ -1416,16 +1485,14 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to impute, if the default of None is supplied all columns in X are used
-            when the transform method is called.
-
-        weights_column : str
-            Name of weights columns to use if mode should be in terms of sum of weights
-            not count of rows.
-
-        **kwargs
-            Arbitrary keyword arguments passed onto BaseTransformer.init method.
+        columns : str or list of str
+            Columns to impute.
+        weights_column : str, optional
+            Name of weights columns to use if mode should be in terms of
+            sum of weights not count of rows.
+        **kwargs : bool
+            Arbitrary bool keyword arguments passed onto
+            BaseTransformer.init method.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -1442,20 +1509,21 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
         ----------
         X : DataFrame
             Data to "learn" the mode values from.
-
-        y : Series or LazyFrame or None, default = None
+        y : Series or LazyFrame, optional
             Not required.
 
         Returns
         -------
-        ModeImputer:
-            fitted class instance
+        ModeImputer
+            Fitted class instance.
 
         Examples
         --------
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
         >>> imputer = ModeImputer(columns=["a", "b"])
         >>> imputer = imputer.fit(test_df)
         >>> imputer.transform(test_df)
@@ -1519,10 +1587,11 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
                 mode_value = mode_values[0]
 
             elif n_mode_vals > 1:
-                warnings.warn(
-                    f"ModeImputer: The Mode of column {c} is tied, will sort in descending order and return first candidate",
-                    stacklevel=2,
+                msg = (
+                    f"ModeImputer: The Mode of column {c} is tied, will sort in "
+                    "descending order and return first candidate"
                 )
+                warnings.warn(msg, stacklevel=2)
 
                 mode_value = mode_values[0]
 
@@ -1540,24 +1609,24 @@ class NullIndicator(BaseTransformer):
 
     Attributes
     ----------
-    built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
-
+    built_from_json : bool
+        Indicates if transformer was reconstructed from json, which
+        limits its supported functionality to .transform.
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
-
-    return_native: bool, default = True
-        Controls whether transformer returns narwhals or native pandas/polars type
-
-    jsonable: bool
-        class attribute, indicates if transformer supports to/from_json methods
-
-    FITS: bool
-        class attribute, indicates whether transform requires fit to be run first
-
-    lazyframe_compatible: bool
-        class attribute, indicates whether transformer works with lazyframes
+        Class attribute, indicates whether transformer has been
+        converted to polars/pandas agnostic narwhals framework.
+    return_native: bool, default=True
+        Controls whether transformer returns narwhals or native
+        pandas/polars type.
+    jsonable : bool
+        Class attribute, indicates if transformer supports to/from_json
+        methods.
+    FITS : bool
+        Class attribute, indicates whether transform requires fit to be
+        run first.
+    lazyframe_compatible : bool
+        Class attribute, indicates whether transformer works with
+        lazyframes.
 
     Examples
     --------
@@ -1570,8 +1639,14 @@ class NullIndicator(BaseTransformer):
 
     >>> # transformer can also be dumped to json and reinitialised
     >>> json_dump = null_indicator.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'NullIndicator', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True}, 'fit': {'is_fitted_': True}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'NullIndicator',
+     'init': {'columns': ['a', 'b'],
+              'copy': False,
+              'verbose': False,
+              'return_native': True},
+     'fit': {'is_fitted_': True}}
 
     >>> NullIndicator.from_json(json_dump)
     NullIndicator(columns=['a', 'b'])
@@ -1598,12 +1673,11 @@ class NullIndicator(BaseTransformer):
 
         Parameters
         ----------
-        columns : None or str or list, default = None
-            Columns to produce indicator columns for, if the default of None is supplied all columns in X are used
-            when the transform method is called.
-
-        kwargs: bool
-            arguments for base class, e.g. verbose.
+        columns : str or list of str
+            Columns to produce indicator columns for.
+        kwargs: bool or None
+            Arbitrary bool/None keyword arguments for base class, e.g.
+            verbose.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -1614,7 +1688,8 @@ class NullIndicator(BaseTransformer):
 
         Returns
         -------
-        list[nw.Expr]: transform expressions for class
+        list of nw.Expr
+            Transform expressions for class.
 
         """
         return indicate_nulls_for_columns(
@@ -1623,7 +1698,7 @@ class NullIndicator(BaseTransformer):
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
-        """Create new columns indicating the position of null values for each variable in self.columns.
+        """Create new columns indicating the position of null values.
 
         Parameters
         ----------
@@ -1632,15 +1707,16 @@ class NullIndicator(BaseTransformer):
 
         Returns
         -------
-        DataFrame:
-            dataframe with null indicator columns added
+        DataFrame
+            Dataframe with null indicator columns added.
 
         Examples
         --------
-        --------,
         ```pycon
         >>> import polars as pl
-        >>> test_df = pl.DataFrame({"a": [1, None, 2], "b": [3, None, 4]})
+        >>> test_df = pl.DataFrame(
+        ...     {"a": [1, None, 2], "b": [3, None, 4]}
+        ... )
         >>> imputer = NullIndicator(columns=["a", "b"])
         >>> imputer.transform(test_df)
         shape: (3, 4)
@@ -1673,8 +1749,8 @@ class NullIndicator(BaseTransformer):
 
 @deprecated(
     """This transformer has been deprecated and replaced with type specific transformer
-    classes, please use NumberImputer/BooleanImputer/StringImputer/CategoricalImputer from
-    this file instead.
+    classes, please use NumberImputer/BooleanImputer/StringImputer/CategoricalImputer
+    from this file instead.
     """,
 )
 @register
@@ -1722,7 +1798,7 @@ class ArbitraryImputer(BaseImputer):
 
     ```
 
-    """
+    """  # noqa: E501
 
     polars_compatible = True
 
@@ -1799,7 +1875,7 @@ class ArbitraryImputer(BaseImputer):
 
         ```
 
-        """
+        """  # noqa: E501
         self.check_is_fitted("is_fitted_")
         X = _convert_dataframe_to_narwhals(X)
         schema = X.schema
@@ -1838,12 +1914,13 @@ class ArbitraryImputer(BaseImputer):
                 )
 
             else:
-                msg = f"""{self.classname()}: str impute values can only be used on
-                String/Categorical/Enum type columns, and types must be consistent
-                in each usage, but got:
-                impute_value type: {type(self.impute_value)}
-                column types: {[schema[col] for col in self.columns]}
-                """
+                msg = (
+                    f"{self.classname()}: str impute values can only be used on "
+                    "String/Categorical/Enum type columns, and types must be "
+                    "consistent in each usage, but got: impute_value type: "
+                    f"{type(self.impute_value)}, column types: "
+                    f"{[schema[col] for col in self.columns]}"
+                )
                 raise TypeError(msg)
 
         else:

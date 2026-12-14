@@ -92,10 +92,10 @@ class TestTransform(
 
         bad_types = [nw.from_native(df).schema[column]]
 
-        msg = f"""
-                StringImputer: transformer can only handle String/Unknown type columns
-                but got columns with types {bad_types}
-                """
+        msg = (
+            f"StringImputer: transformer can only handle String/Unknown type columns "
+            f"but got columns with types {bad_types}"
+        )
 
         with pytest.raises(
             TypeError,

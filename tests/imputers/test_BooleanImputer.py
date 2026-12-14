@@ -92,10 +92,10 @@ class TestTransform(
         allowed_types_str = "Boolean/Unknown"
         if library == "pandas":
             allowed_types_str += "/Object"
-        msg = f"""
-                BooleanImputer: transformer can only handle {allowed_types_str} type columns
-                but got columns with types {bad_types}
-                """
+        msg = (
+            f"BooleanImputer: transformer can only handle {allowed_types_str} type columns "
+            f"but got columns with types {bad_types}"
+        )
 
         with pytest.raises(
             TypeError,
