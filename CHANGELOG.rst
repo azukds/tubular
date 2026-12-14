@@ -43,6 +43,7 @@ so this has been banned
 - chore: enable e501 ruff rule for capping.py
 - bugfix: Banned mapping from pandas string type to boolean columns, as it has issues preserving nullability.
 - feat: added MapIntegerColumnsTransformer + tests
+- bugfix: updated int->category mappings to require all levels to be mapped, otherwise pandas can end up with unusual multi-type categorical columns
 
 7.1.0 (04/12/2026)
 -------------------

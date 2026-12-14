@@ -72,28 +72,24 @@ class TestTransform(BaseMappingTransformerTransformTests):
             # float case
             # - map value to None
             # - leave value unmapped
-            "b": {1: 2.0, -5: None, -1: None, 0: 1},
+            "b": {1: 2.0, -5: None, -1: None, 0: 1.0},
             # string case
             # - value mapped to None
-            "d": {1: "one", 10: "ten", -5: "minus five", 0: None},
+            "c": {1: "one", 10: "ten", -5: "minus five", 0: None},
             # categorical case
             # - value mapped to None
-            "f": {1: "one", 10: "ten", -5: "minus five", 0: None},
+            "d": {1: "one", 10: "ten", -5: "minus five", -1: "minus one", 0: None},
             # bool case
             # - value mapped to None
-            "h": {1: True, 10: True, -5: False, -1: False, 0: None},
+            "e": {1: True, 10: True, -5: False, -1: False, 0: None},
         }
 
         return_dtypes = {
             "a": "Int64",
             "b": "Float64",
-            "c": "Float64",
-            "d": "String",
-            "e": "String",
-            "f": "Categorical",
-            "g": "Categorical",
-            "h": "Boolean",
-            "i": "Boolean",
+            "c": "String",
+            "d": "Categorical",
+            "e": "Boolean",
         }
 
         values = [1, 10, -5, -1, 0]
@@ -101,18 +97,17 @@ class TestTransform(BaseMappingTransformerTransformTests):
         input_dict = dict.fromkeys(columns, values)
 
         output_dict = {
-            "a": [0, 1, 1],
-            "b": [None, 1.0, None],
-            "c": [0.0, 1.0, 0.0],
-            "d": [None, "yes", None],
-            "e": ["yes", "hello", "None"],
-            "f": [None, "no", None],
-            "g": ["yes", "hello", "None"],
-            "h": [None, True, None],
-            "i": [False, True, False],
+            "a": [2, 1, 5, -1, 0],
+            "b": [2.0, 10.0, None, None, 1.0],
+            "c": ["one", "ten", "minus five", "-1", None],
+            "d": ["one", "ten", "minus five", "minus one", None],
+            "e": [True, True, False, False, None],
         }
 
         df = dataframe_init_dispatch(input_dict, library)
+
+        if library == "pandas":
+            df["e"] = df["e"].convert_dtypes()
 
         expected = dataframe_init_dispatch(
             dataframe_dict=output_dict,
@@ -126,6 +121,9 @@ class TestTransform(BaseMappingTransformerTransformTests):
                 expected = expected.with_columns(nw.col(col).cast(nw.Categorical))
 
         expected = expected.to_native()
+
+        if library == "pandas":
+            expected["e"] = expected["e"].convert_dtypes()
 
         transformer = MapIntegerColumnsTransformer(
             mappings=mapping, return_dtypes=return_dtypes
@@ -215,6 +213,37 @@ class TestTransform(BaseMappingTransformerTransformTests):
 
         bad_types = {"a": schema["a"]}
         msg = rf"{transformer.classname()}: transformer can only handle Int8/Int16/Int32/Int64/UInt8/UInt16/UInt32/UInt64 type columns but got columns with types {bad_types}"
+
+        with pytest.raises(
+            TypeError,
+            match=re.escape(msg),
+        ):
+            transformer.transform(_convert_to_lazy(df, lazy=lazy))
+
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("from_json", [True, False])
+    def test_error_for_non_nullable_type_mapped_to_bool(
+        self,
+        from_json,
+        lazy,
+    ):
+        """Test expected error is raised for unexpected type."""
+
+        df_dict = {"a": [1, 2, 3]}
+        df = dataframe_init_dispatch(dataframe_dict=df_dict, library="pandas")
+
+        transformer = MapIntegerColumnsTransformer(
+            mappings={"a": {1: True, 2: False, 3: None}}, return_dtypes={"a": "Boolean"}
+        )
+
+        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=False):
+            return
+
+        transformer = _handle_from_json(transformer, from_json)
+
+        dtype = {"a": df["a"].dtype}
+
+        msg = rf"{transformer.classname()}: For pandas, casting to boolean from non-nullable dtypes is unsafe, please use df.convert_dtypes to convert types of bad cols {dtype}."
 
         with pytest.raises(
             TypeError,
