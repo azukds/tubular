@@ -79,6 +79,7 @@ def _is_pandas_nullable_dtype(dtype: np.dtype | ExtensionDtype) -> bool:
 
 def _check_pandas_boolean_safety(
     X: nw.DataFrame,
+    columns: list[str],
     return_dtypes: dict[str, str],
     bool_input: bool,
     classname: str,
@@ -92,6 +93,9 @@ def _check_pandas_boolean_safety(
     ----------
     X: nw.DataFrame
         data to be mapped
+
+    columns: list[str]
+        columns being mapped
 
     return_dtypes: dict[str, str]
         col:dtype for returned columns
@@ -113,8 +117,6 @@ def _check_pandas_boolean_safety(
 
     if not (bool_input or "Boolean" in return_dtypes.values()):
         return
-
-    columns = [col for col in return_dtypes if return_dtypes[col] == "Boolean"]
 
     native_X = X.to_native()
     bad_types = {
@@ -551,6 +553,7 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
 
         _check_pandas_boolean_safety(
             X,
+            columns=self.columns,
             return_dtypes=self.return_dtypes,
             bool_input=self.column_type == "boolean",
             classname=self.classname(),
@@ -928,6 +931,7 @@ class BaseMappingTransformMixin(BaseTransformer):
 
         _check_pandas_boolean_safety(
             X,
+            columns=self.columns,
             return_dtypes=self.return_dtypes,
             bool_input=any(
                 isinstance(schema[col], nw.Boolean) for col in self.mappings
