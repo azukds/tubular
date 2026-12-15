@@ -31,6 +31,7 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- feat: split capping transformers by where capping values come from, added ValueCappingTransformer, QuantileCappingTransformer, ValueOutOfRangeNullTransformer and QuantileOutOfRangeNullTransformer. CappingTransformer and OutOfRangeNullTransformer, which accepted either capping_values or quantiles, are deprecated and will be removed in a future release. ValueOutOfRangeNullTransformer and QuantileOutOfRangeNullTransformer (and the deprecated OutOfRangeNullTransformer) now include dtype in to_json
 - feat: added MapBooleanColumnsTransformer with tests
 - bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
 so this has been banned

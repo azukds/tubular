@@ -5,7 +5,14 @@ from tubular.aggregations import (
     AggregateColumnsOverRowTransformer,
     AggregateRowsOverColumnTransformer,
 )
-from tubular.capping import CappingTransformer, OutOfRangeNullTransformer
+from tubular.capping import (
+    CappingTransformer,
+    OutOfRangeNullTransformer,
+    QuantileCappingTransformer,
+    QuantileOutOfRangeNullTransformer,
+    ValueCappingTransformer,
+    ValueOutOfRangeNullTransformer,
+)
 from tubular.comparison import (
     CompareTwoColumnsTransformer,
     WhenThenOtherwiseTransformer,
@@ -80,12 +87,16 @@ __all__ = [
     "OneDKmeansTransformer",
     "OneHotEncodingTransformer",
     "OutOfRangeNullTransformer",
+    "QuantileCappingTransformer",
+    "QuantileOutOfRangeNullTransformer",
     "RatioTransformer",
     "RemoveCharactersTransformer",
     "RenameColumnsTransformer",
     "SetValueTransformer",
     "StringImputer",
     "ToDatetimeTransformer",
+    "ValueCappingTransformer",
+    "ValueOutOfRangeNullTransformer",
     "WhenThenOtherwiseTransformer",
 ]
 

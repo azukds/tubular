@@ -104,7 +104,13 @@ def minimal_attribute_dict():
             "impute_value": 1,
         },
         "BaseCappingTransformer": {
+            "columns": ["a"],
+        },
+        "BaseValueCappingTransformer": {
             "capping_values": {"a": [0.1, 0.2]},
+        },
+        "BaseQuantileCappingTransformer": {
+            "quantiles": {"a": [0.1, 0.2]},
         },
         "BaseGenericDateTransformer": {
             "columns": ["a"],
@@ -231,6 +237,18 @@ def minimal_attribute_dict():
             "separator": "-",
         },
         "OutOfRangeNullTransformer": {
+            "capping_values": {"a": [0.1, 0.2]},
+        },
+        "QuantileCappingTransformer": {
+            "quantiles": {"a": [0.1, 0.2]},
+        },
+        "QuantileOutOfRangeNullTransformer": {
+            "quantiles": {"a": [0.1, 0.2]},
+        },
+        "ValueCappingTransformer": {
+            "capping_values": {"a": [0.1, 0.2]},
+        },
+        "ValueOutOfRangeNullTransformer": {
             "capping_values": {"a": [0.1, 0.2]},
         },
         "RemoveCharactersTransformer": {

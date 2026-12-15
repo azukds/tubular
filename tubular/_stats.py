@@ -1,5 +1,9 @@
 import narwhals as nw
+import numpy as np
 from beartype import beartype
+
+from tubular._utils import _collect_frame, _convert_dataframe_to_narwhals
+from tubular.types import DataFrame, Number
 
 
 @beartype
@@ -189,3 +193,142 @@ def _weighted_quantile_expr(
     return (nw.col(weights_column).cum_sum().over(order_by=values_column)) / nw.col(
         weights_column
     ).sum()
+
+
+@beartype
+def _get_weighted_quantiles(
+    X: DataFrame,
+    quantiles: list[Number],
+    values_column: str,
+    weights_column: str,
+) -> list[Number | None]:
+    """Calculate weighted quantiles.
+
+    This function is adapted from the "Completely vectorized numpy
+    solution" answer from user Alleo (https://stackoverflow.com/users/498892/alleo)
+    to the following stackoverflow question;
+    https://stackoverflow.com/questions/21844024/weighted-percentile-using-numpy.
+    This method is also licenced under the CC-BY-SA terms, as the
+    original code sample posted to stackoverflow (pre February 1,
+    2016) was.
+
+    Method is similar to numpy.percentile, but supports weights.
+    Supplied quantiles should be in the range [0, 1]. Method
+    calculates cumulative % of weight for each observation, then
+    interpolates between these observations to calculate the desired
+    quantiles. Null values in the observations (values) and 0 weight
+    observations are filtered out before calculating.
+
+    Parameters
+    ----------
+    X : DataFrame
+        Dataframe with relevant columns to calculate quantiles from.
+    quantiles : list of Number
+        Weighted quantiles to calculate. Must all be between 0 and
+        1.
+    values_column : str
+        Name of relevant values column in `X`.
+    weights_column : str
+        Name of relevant weight column in `X`.
+
+    Returns
+    -------
+    interp_quantiles : list of Number
+        List containing computed quantiles.
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+    >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [1, 1, 1]})
+    >>> quantiles_to_compute = [
+    ...     0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0
+    ... ]
+    >>> computed_quantiles = _get_weighted_quantiles(
+    ...     X=df,
+    ...     values_column="a",
+    ...     weights_column="weight",
+    ...     quantiles=quantiles_to_compute
+    ... )
+    >>> [round(q, 1) for q in computed_quantiles]
+    [1.0, 1.0, 1.0, 1.0, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0]
+
+    >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [0, 1, 0]})
+    >>> computed_quantiles = _get_weighted_quantiles(
+    ...     X=df,
+    ...     values_column="a",
+    ...     weights_column="weight",
+    ...     quantiles=quantiles_to_compute
+    ... )
+    >>> [round(q, 1) for q in computed_quantiles]
+    [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
+
+    >>> df = pl.DataFrame({"a": [1, 2, 3], "weight": [1, 1, 0]})
+    >>> computed_quantiles = _get_weighted_quantiles(
+    ...     X=df,
+    ...     values_column="a",
+    ...     weights_column="weight",
+    ...     quantiles=quantiles_to_compute
+    ... )
+    >>> [round(q, 1) for q in computed_quantiles]
+    [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
+
+    >>> df = pl.DataFrame(
+    ...     {"a": [1, 2, 3, 4, 5], "weight": [1, 1, 1, 1, 1]}
+    ... )
+    >>> computed_quantiles = _get_weighted_quantiles(
+    ...     X=df,
+    ...     values_column="a",
+    ...     weights_column="weight",
+    ...     quantiles=quantiles_to_compute
+    ... )
+    >>> [round(q, 1) for q in computed_quantiles]
+    [1.0, 1.0, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
+
+    >>> df = pl.DataFrame(
+    ...     {"a": [1, 2, 3, 4, 5], "weight": [1, 0, 1, 0, 1]}
+    ... )
+    >>> computed_quantiles = _get_weighted_quantiles(
+    ...     X=df,
+    ...     values_column="a",
+    ...     weights_column="weight",
+    ...     quantiles=[0, 0.5, 1.0]
+    ... )
+    >>> [round(q, 1) for q in computed_quantiles]
+    [1.0, 2.0, 5.0]
+
+    ```
+
+    """
+    X = _convert_dataframe_to_narwhals(X)
+
+    quantiles = np.array(quantiles)
+
+    not_null_expr = ~(nw.col(values_column).is_null())
+    nonzero_weight_expr = ~(nw.col(weights_column) == 0)
+    combined_filter = not_null_expr & nonzero_weight_expr
+
+    X_temp = X.sort(by=values_column, descending=False).filter(combined_filter)
+
+    values_expr = nw.col(values_column)
+
+    weighted_quantiles_expr = _weighted_quantile_expr(
+        weights_column=weights_column, values_column=values_column
+    )
+    results_dict = _collect_frame(
+        X_temp.select(weighted_quantiles_expr, values_expr)
+    ).to_dict()
+
+    # NOTE - once narwhals implements interpolate, replace this with nw
+    # syntax
+    weighted_quantiles = results_dict[weights_column].to_numpy()
+    values = results_dict[values_column].to_numpy()
+
+    interp_quantiles = (
+        np.interp(quantiles, weighted_quantiles, values)
+        # if no rows have passed filters, return None
+        if len(values) > 0
+        else [None] * len(quantiles)
+    )
+
+    return [float(value) if value is not None else value for value in interp_quantiles]

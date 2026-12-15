@@ -549,10 +549,6 @@ class EmptyCappingsFitTransformPassTests:
     "test that fit/transform does not error if cappings dicts are empty."
 
     @pytest.mark.parametrize(
-        "arg",
-        ["capping_values", "quantiles"],
-    )
-    @pytest.mark.parametrize(
         "lazy",
         [True, False],
     )
@@ -567,15 +563,14 @@ class EmptyCappingsFitTransformPassTests:
         uninitialized_transformers,
         minimal_dataframe_lookup,
         lazy,
-        arg,
     ):
         "Test fit and transform can run successfully for empty cappings dicts."
 
         df = minimal_dataframe_lookup[self.transformer_name]
         args = minimal_attribute_dict[self.transformer_name]
-        args[arg] = {}
-        other_arg = "quantiles" if arg == "capping_values" else "capping_values"
-        args[other_arg] = None
+        # cap_arg is the arg holding the capping info for the transformer, set
+        # in setup_class of test class
+        args[self.cap_arg] = {}
         x = uninitialized_transformers[self.transformer_name](**args)
 
         # skip polars test if not narwhalified
