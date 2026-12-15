@@ -35,13 +35,13 @@ jobs:
         run: uvx pip-audit --requirement requirements-audit.txt --no-deps --disable-pip
 
   minimum-version-audit:
-    # Advisory only: lower bounds are old by design, so findings here mean
-    # "consider raising a floor at the next major release", not "fix now".
+    # Advisory only: this job fails visibly when a lower bound has a known
+    # vulnerability, but it should NOT be a required check in branch protection.
+    # Lower bounds are old by design, so findings here mean "consider raising a
+    # floor at the next major release", not "fix now".
     name: Audit minimum supported dependency versions (advisory)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
