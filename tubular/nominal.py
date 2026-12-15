@@ -774,17 +774,17 @@ class BaseMeanResponseTransformer(
         >>> pprint(transformer.to_json())
         {'classname': 'RegressionMeanResponseTransformer',
          'fit': {'column_to_encoded_columns': {'a': ['a']},
-                'encoded_columns': ['a'],
-                'is_fitted_': True,
-                'mappings': {'a': {'x': 0.0, 'y': 1.0}},
-                'return_dtypes': {'a': 'Float32'}},
+                 'encoded_columns': ['a'],
+                 'is_fitted_': True,
+                 'mappings': {'a': {'x': 0.0, 'y': 1.0}},
+                 'return_dtypes': {'a': 'Float32'}},
          'init': {'columns': ['a'],
-                'copy': False,
-                'prior': 0,
-                'return_native': True,
-                'return_type': 'Float32',
-                'verbose': False,
-                'weights_column': None},
+                  'copy': False,
+                  'prior': 0,
+                  'return_native': True,
+                  'return_type': 'Float32',
+                  'verbose': False,
+                  'weights_column': None},
          'tubular_version': ...}
 
         ```

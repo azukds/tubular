@@ -276,6 +276,13 @@ class BaseMeanResponseTransformerFitTests(
 
         x.fit(_convert_to_lazy(df, lazy=lazy), df["a"])
 
+        # mappings are stored as float32 by default, so convert expected
+        # values to float32 before comparing
+        expected_mappings = {
+            col: {value: float(np.float32(val)) for value, val in mapping.items()}
+            for col, mapping in expected_mappings.items()
+        }
+
         assert x.mappings == expected_mappings, (
             f"mappings not learnt as expected, expected {expected_mappings} but got {x.mappings}"
         )

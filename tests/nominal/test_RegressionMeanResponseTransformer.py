@@ -1,4 +1,5 @@
 import narwhals as nw
+import numpy as np
 import pytest
 
 from tests.nominal.test_BaseMeanResponseTransformer import (
@@ -41,13 +42,12 @@ class TestFit(BaseMeanResponseTransformerFitTests):
     @pytest.mark.parametrize("library", ["pandas", "polars"])
     def test_response_column_nulls_error(
         self,
-        target_column,
         library,
         lazy,
     ):
         """Test that an exception is raised if nulls are present in response_column."""
         df = create_MeanResponseTransformer_test_df(library=library)
-
+        target_column = "a"
         df = nw.from_native(df)
         df = df.with_columns(
             nw.new_series(
@@ -134,7 +134,10 @@ class TestFit(BaseMeanResponseTransformerFitTests):
 
         x.fit(X=_convert_to_lazy(df, lazy=lazy), y=y)
 
-        global_mean = 2 / 5
+        # global mean is weighted by weights_column
+        global_mean = sum(
+            t * w for t, w in zip(target_values, weight_values, strict=True)
+        ) / sum(weight_values)
 
         # formula: (weight*value + prior*global_mean)/(weight + prior)
         expected = {
@@ -143,6 +146,13 @@ class TestFit(BaseMeanResponseTransformerFitTests):
                 "b": (2 * 1 + 1 * 0 + 1 * 1 + prior * global_mean)
                 / (2 + 1 + 1 + prior),
             }
+        }
+
+        # mappings are stored as float32 by default, so convert expected
+        # values to float32 before comparing
+        expected = {
+            col: {value: float(np.float32(val)) for value, val in mapping.items()}
+            for col, mapping in expected.items()
         }
 
         output = x.mappings

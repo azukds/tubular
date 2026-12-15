@@ -257,6 +257,13 @@ class TestFit(BaseMeanResponseTransformerFitTests):
 
         x.fit(_convert_to_lazy(df, lazy=lazy), df["multi_level_response"])
 
+        # mappings are stored as float32 by default, so convert expected
+        # values to float32 before comparing
+        expected_mappings = {
+            col: {value: float(np.float32(val)) for value, val in mapping.items()}
+            for col, mapping in expected_mappings.items()
+        }
+
         assert x.mappings == expected_mappings, (
             f"mappings not learnt as expected, expected {expected_mappings} but got {x.mappings}"
         )
@@ -438,6 +445,13 @@ class TestFit(BaseMeanResponseTransformerFitTests):
                 "a": ((1 * 0 + 2 * 1 + prior * global_mean["dog"]) / (1 + 2 + prior)),
                 "b": ((2 * 1 + 1 * 0 + prior * global_mean["dog"]) / (1 + 2 + prior)),
             },
+        }
+
+        # mappings are stored as float32 by default, so convert expected
+        # values to float32 before comparing
+        expected = {
+            col: {value: float(np.float32(val)) for value, val in mapping.items()}
+            for col, mapping in expected.items()
         }
 
         output = x.mappings
