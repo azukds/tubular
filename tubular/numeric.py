@@ -402,18 +402,19 @@ class RatioTransformer(BaseNumericTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> ratio_transformer = RatioTransformer(
         ...     columns=["a", "b"], return_dtype="Float32"
         ... )
-        >>> ratio_transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'RatioTransformer',
+        >>> pprint(ratio_transformer.to_json())
+        {'classname': 'RatioTransformer',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a', 'b'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'return_dtype': 'Float32'},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'return_dtype': 'Float32',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -599,6 +600,7 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         Examples
         --------
+        >>> from pprint import pprint
         >>> import polars as pl
         >>> x = OneDKmeansTransformer(
         ...     columns='a',
@@ -610,18 +612,18 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> x.fit(test_df)
         OneDKmeansTransformer(columns=['a'], kmeans_kwargs={'random_state': 42},
                               n_clusters=2, new_column_name='new')
-        >>> x.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'OneDKmeansTransformer',
+        >>> pprint(x.to_json())
+        {'classname': 'OneDKmeansTransformer',
+         'fit': {'bins': [3, 4], 'is_fitted_': True},
          'init': {'columns': ['a'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'new_column_name': 'new',
-         'n_init': 'auto',
-         'n_clusters': 2,
-         'kmeans_kwargs': {'random_state': 42}},
-         'fit': {'is_fitted_': True, 'bins': [3, 4]}}
+                  'copy': False,
+                  'kmeans_kwargs': {'random_state': 42},
+                  'n_clusters': 2,
+                  'n_init': 'auto',
+                  'new_column_name': 'new',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         """
         self.check_is_fitted(["bins"])

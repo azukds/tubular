@@ -134,19 +134,20 @@ class BaseGenericDateTransformer(
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = BaseGenericDateTransformer(
         ...     columns=["a", "b"], new_column_name="bla"
         ... )
 
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'BaseGenericDateTransformer',
+        >>> pprint(transformer.to_json())
+        {'classname': 'BaseGenericDateTransformer',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a', 'b'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'new_column_name': 'bla'},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'new_column_name': 'bla',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -632,21 +633,23 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"], new_column_name="a_diff_b"
         ... )
 
         # version will vary for local vs CI, so use ... as generic match
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'DateDifferenceTransformer',
+        >>> pprint(transformer.to_json())
+        {'classname': 'DateDifferenceTransformer',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a', 'b'],
-         'copy': False, 'verbose': False,
-         'return_native': True,
-         'new_column_name': 'a_diff_b',
-         'units': 'D',
-         'custom_days_divider': None},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'custom_days_divider': None,
+                  'new_column_name': 'a_diff_b',
+                  'return_native': True,
+                  'units': 'D',
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -850,20 +853,21 @@ class ToDatetimeTransformer(BaseTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = ToDatetimeTransformer(
         ...     columns="a", time_format="%d/%m/%Y"
         ... )
 
         # version will vary for local vs CI, so use ... as generic match
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'ToDatetimeTransformer',
+        >>> pprint(transformer.to_json())
+        {'classname': 'ToDatetimeTransformer',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'time_format': '%d/%m/%Y'},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'return_native': True,
+                  'time_format': '%d/%m/%Y',
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -1078,23 +1082,24 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = BetweenDatesTransformer(
         ...     columns=["a", "b", "c"],
         ...     new_column_name="b_between_a_c",
         ...     lower_inclusive=True,
         ...     upper_inclusive=False,
         ... )
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'BetweenDatesTransformer',
+        >>> pprint(transformer.to_json())
+        {'classname': 'BetweenDatesTransformer',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a', 'b', 'c'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'new_column_name': 'b_between_a_c',
-         'lower_inclusive': True,
-         'upper_inclusive': False},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'lower_inclusive': True,
+                  'new_column_name': 'b_between_a_c',
+                  'return_native': True,
+                  'upper_inclusive': False,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -1244,6 +1249,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
     Examples
     --------
     ```pycon
+    >>> from pprint import pprint
     >>> transformer = DatetimeInfoExtractor(
     ...     columns="a",
     ...     include="timeofday",
@@ -1252,8 +1258,17 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
     DatetimeInfoExtractor(columns=['a'], datetime_mappings={},
                           include=['timeofday'])
 
-    >>> transformer.to_json()
-    {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'new_column_name': 'dummy', 'include': ['timeofday'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+    >>> pprint(transformer.to_json())
+    {'classname': 'DatetimeInfoExtractor',
+     'fit': {'is_fitted_': True},
+     'init': {'columns': ['a'],
+              'copy': False,
+              'datetime_mappings': {},
+              'include': ['timeofday'],
+              'new_column_name': 'dummy',
+              'return_native': True,
+              'verbose': False},
+     'tubular_version': ...}
 
     ```
 
@@ -1357,12 +1372,22 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
 
         Examples
         --------
+        >>> from pprint import pprint
         >>> transformer=DatetimeInfoExtractor(columns='a')
 
-        >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'new_column_name': 'dummy', 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+        >>> pprint(transformer.to_json())
+        {'classname': 'DatetimeInfoExtractor',
+         'fit': {'is_fitted_': True},
+         'init': {'columns': ['a'],
+                  'copy': False,
+                  'datetime_mappings': {},
+                  'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'],
+                  'new_column_name': 'dummy',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
-        """  # noqa: E501
+        """
         json_dict = super().to_json()
 
         json_dict["init"].update(
@@ -1660,21 +1685,22 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = DatetimeComponentExtractor(
         ...     columns="a",
         ...     include=["hour", "day"],
         ... )
 
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': '...',
-         'classname': 'DatetimeComponentExtractor',
+        >>> pprint(transformer.to_json())
+        {'classname': 'DatetimeComponentExtractor',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'new_column_name': 'dummy',
-         'include': ['hour', 'day']},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'include': ['hour', 'day'],
+                  'new_column_name': 'dummy',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -1959,23 +1985,24 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = DatetimeSinusoidCalculator(
         ...     columns="a",
         ...     method="sin",
         ...     units="month",
         ... )
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'DatetimeSinusoidCalculator',
+        >>> pprint(transformer.to_json())
+        {'classname': 'DatetimeSinusoidCalculator',
+         'fit': {'is_fitted_': True},
          'init': {'columns': ['a'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'new_column_name': 'dummy',
-         'method': ['sin'],
-         'units': 'month',
-         'period': 6.283185307179586},
-         'fit': {'is_fitted_': True}}
+                  'copy': False,
+                  'method': ['sin'],
+                  'new_column_name': 'dummy',
+                  'period': 6.283185307179586,
+                  'return_native': True,
+                  'units': 'month',
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 

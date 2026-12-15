@@ -322,21 +322,22 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         Example:
         -------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = AggregateRowsOverColumnTransformer(
         ...     columns="a",
         ...     key="c",
         ...     aggregations=["min", "max"],
         ... )
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'AggregateRowsOverColumnTransformer',
-         'init': {'columns': ['a'],
-         'copy': False,
-         'verbose': False,
-         'return_native': True,
-         'aggregations': ['min', 'max'],
-         'key': 'c'},
-         'fit': {'is_fitted_': True}}
+        >>> pprint(transformer.to_json())
+        {'classname': 'AggregateRowsOverColumnTransformer',
+         'fit': {'is_fitted_': True},
+         'init': {'aggregations': ['min', 'max'],
+                  'columns': ['a'],
+                  'copy': False,
+                  'key': 'c',
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
@@ -551,20 +552,21 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
         Example:
         -------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = AggregateColumnsOverRowTransformer(
         ...     columns="a",
         ...     aggregations=["min", "max"],
         ... )
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-            'classname': 'AggregateColumnsOverRowTransformer',
-            'init': {'columns': ['a'],
-            'copy': False,
-            'verbose': False,
-            'return_native': True,
-            'aggregations': ['min', 'max'],
-            'bool_columns': []},
-            'fit': {'is_fitted_': True}}
+        >>> pprint(transformer.to_json())
+        {'classname': 'AggregateColumnsOverRowTransformer',
+         'fit': {'is_fitted_': True},
+         'init': {'aggregations': ['min', 'max'],
+                  'bool_columns': [],
+                  'columns': ['a'],
+                  'copy': False,
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 

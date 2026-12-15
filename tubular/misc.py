@@ -107,13 +107,21 @@ class SetValueTransformer(BaseTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> transformer = SetValueTransformer(columns="a", value=1)
-        >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'SetValueTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'value': 1}, 'fit': {'is_fitted_': True}}
+        >>> pprint(transformer.to_json())
+        {'classname': 'SetValueTransformer',
+         'fit': {'is_fitted_': True},
+         'init': {'columns': ['a'],
+                  'copy': False,
+                  'return_native': True,
+                  'value': 1,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 
-        """  # noqa: E501
+        """
         json_dict = super().to_json()
 
         json_dict["init"]["value"] = self.value

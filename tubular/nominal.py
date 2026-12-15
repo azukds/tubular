@@ -835,6 +835,7 @@ class MeanResponseTransformer(
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> import polars as pl
 
         >>> transformer = MeanResponseTransformer(columns=["a"])
@@ -843,22 +844,23 @@ class MeanResponseTransformer(
 
         >>> _ = transformer.fit(test_df[["a"]], test_df["b"])
 
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'MeanResponseTransformer',
-         'init': {'columns': ['a'],
-                  'copy': False, 'verbose': False,
-                  'return_native': True,
-                  'weights_column': None,
-                  'prior': 0,
-                  'level': None,
-                  'unseen_level_handling': None,
-                  'return_type': 'Float32'},
-         'fit': {'is_fitted_': True,
+        >>> pprint(transformer.to_json())
+        {'classname': 'MeanResponseTransformer',
+         'fit': {'column_to_encoded_columns': {'a': ['a']},
+                 'encoded_columns': ['a'],
+                 'is_fitted_': True,
                  'mappings': {'a': {'x': 0.0, 'y': 1.0}},
-                 'return_dtypes': {'a': 'Float32'},
-                 'column_to_encoded_columns': {'a': ['a']},
-                 'encoded_columns': ['a']}}
+                 'return_dtypes': {'a': 'Float32'}},
+         'init': {'columns': ['a'],
+                  'copy': False,
+                  'level': None,
+                  'prior': 0,
+                  'return_native': True,
+                  'return_type': 'Float32',
+                  'unseen_level_handling': None,
+                  'verbose': False,
+                  'weights_column': None},
+         'tubular_version': ...}
 
         ```
 
@@ -1716,6 +1718,7 @@ class OneHotEncodingTransformer(
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> import polars as pl
 
         >>> transformer = OneHotEncodingTransformer(columns=["a"])
@@ -1725,18 +1728,18 @@ class OneHotEncodingTransformer(
         >>> _ = transformer.fit(test_df)
 
         >>> # version will vary for local vs CI, so use ... as generic match
-        >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'OneHotEncodingTransformer',
+        >>> pprint(transformer.to_json())
+        {'classname': 'OneHotEncodingTransformer',
+         'fit': {'categories_': {'a': ['x', 'y']},
+                 'is_fitted_': True,
+                 'new_feature_names_': {'a': ['a_x', 'a_y']}},
          'init': {'columns': ['a'],
                   'copy': False,
-                  'verbose': False,
                   'return_native': True,
-                  'wanted_values': None,
-                  'separator': '_'},
-         'fit': {'is_fitted_': True,
-                 'categories_': {'a': ['x', 'y']},
-                 'new_feature_names_': {'a': ['a_x', 'a_y']}}}
+                  'separator': '_',
+                  'verbose': False,
+                  'wanted_values': None},
+         'tubular_version': ...}
 
         ```
 

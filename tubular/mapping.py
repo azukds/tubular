@@ -262,10 +262,18 @@ class BaseMappingTransformer(BaseTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> mapping_transformer = BaseMappingTransformer(mappings={"a": {"x": 1}})
 
-        >>> mapping_transformer.to_json()
-        {'tubular_version': ..., 'classname': 'BaseMappingTransformer', 'init': {'copy': False, 'verbose': False, 'return_native': True, 'mappings': {'a': [['x', 1]]}, 'return_dtypes': {'a': 'Int64'}}, 'fit': {'is_fitted_': True}}
+        >>> pprint(mapping_transformer.to_json())
+        {'classname': 'BaseMappingTransformer',
+         'fit': {'is_fitted_': True},
+         'init': {'copy': False,
+                  'mappings': {'a': [['x', 1]]},
+                  'return_dtypes': {'a': 'Int64'},
+                  'return_native': True,
+                  'verbose': False},
+         'tubular_version': ...}
 
         ```
 

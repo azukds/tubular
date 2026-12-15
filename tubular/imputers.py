@@ -105,21 +105,21 @@ class BaseImputer(BaseTransformer):
         Examples
         --------
         ```pycon
+        >>> from pprint import pprint
         >>> arbitrary_imputer = ArbitraryImputer(
         ...     columns=["a", "b"], impute_value=1
         ... )
 
         >>> # version will vary for local vs CI, so use ... as generic match
-        >>> arbitrary_imputer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'ArbitraryImputer',
+        >>> pprint(arbitrary_imputer.to_json())
+        {'classname': 'ArbitraryImputer',
+         'fit': {'impute_values_': {'a': 1, 'b': 1}, 'is_fitted_': True},
          'init': {'columns': ['a', 'b'],
                   'copy': False,
-                  'verbose': False,
+                  'impute_value': 1,
                   'return_native': True,
-                  'impute_value': 1},
-         'fit': {'is_fitted_': True,
-                 'impute_values_': {'a': 1, 'b': 1}}}
+                  'verbose': False},
+         'tubular_version': ...}
 
         >>> mean_imputer = MeanImputer(columns=["a", "b"])
 
@@ -127,16 +127,15 @@ class BaseImputer(BaseTransformer):
 
         >>> _ = mean_imputer.fit(test_df)
 
-        >>> mean_imputer.to_json()  # doctest: +NORMALIZE_WHITESPACE
-        {'tubular_version': ...,
-         'classname': 'MeanImputer',
+        >>> pprint(mean_imputer.to_json())
+        {'classname': 'MeanImputer',
+         'fit': {'impute_values_': {'a': 1.0, 'b': 2.0}, 'is_fitted_': True},
          'init': {'columns': ['a', 'b'],
                   'copy': False,
-                  'verbose': False,
                   'return_native': True,
+                  'verbose': False,
                   'weights_column': None},
-         'fit': {'is_fitted_': True,
-                 'impute_values_': {'a': 1.0, 'b': 2.0}}}
+         'tubular_version': ...}
 
         ```
 
