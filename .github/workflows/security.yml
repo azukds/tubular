@@ -34,6 +34,31 @@ jobs:
       - name: pip-audit
         run: uvx pip-audit --requirement requirements-audit.txt --no-deps --disable-pip
 
+  minimum-version-audit:
+    # Advisory only: lower bounds are old by design, so findings here mean
+    # "consider raising a floor at the next major release", not "fix now".
+    name: Audit minimum supported dependency versions (advisory)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version-file: pyproject.toml
+          python-version: "3.11"
+          enable-cache: false
+
+      - name: Resolve lowest direct dependencies
+        run: uv pip compile pyproject.toml --resolution lowest-direct --python-version 3.11 --output-file requirements-min.txt
+
+      - name: pip-audit
+        run: uvx pip-audit --requirement requirements-min.txt --no-deps --disable-pip
+
   workflow-audit:
     name: Audit GitHub workflows
     runs-on: ubuntu-latest
