@@ -114,12 +114,14 @@ jobs:
           PYTHONPATH="$PWD" "$VENV_PYTHON" -c "import tubular; print(tubular.__file__)"
           # run benchmarks on main and store
           PYTHONPATH="$PWD" "$VENV_PYTHON" -m pytest tests/benchmarks --benchmark-only \
+            -m "not batch_benchmark" \
             --benchmark-storage="$BENCH_STORAGE" --benchmark-save=base \
             -p no:cacheprovider
 
       - name: Benchmark PR and compare to base
         run: |
           PYTHONPATH="$PWD" "$VENV_PYTHON" -m pytest tests/benchmarks --benchmark-only \
+            -m "not batch_benchmark" \
             --benchmark-storage="$BENCH_STORAGE" \
             --benchmark-compare=0001 \
             --benchmark-compare-fail="$BENCHMARK_THRESHOLD" \

@@ -8,6 +8,7 @@ in .github/workflows/python-package.yml, which compares a PR against its base.
 """
 
 import narwhals as nw
+import numpy as np
 import pytest
 
 from tests.benchmarks.utils import transform_with_exprs
@@ -47,3 +48,36 @@ def test_transform_single_row(benchmark, get_single_row_numeric_df):
     transformer = _fitted_transformer()
     transform_exprs = transformer.get_transform_exprs()
     benchmark(transform_with_exprs, transform_exprs, get_single_row_numeric_df)
+
+
+@pytest.fixture(scope="module", params=["pandas", "polars"])
+def get_large_numeric_df(request):
+    "Setup single row dataframe covering main cases for transform."
+
+    library = request.param
+
+    SEED = 42
+    N_ROWS = 100
+
+    rng = np.random.default_rng(SEED)
+    NULL_FRACTION = 0.05
+    data = {}
+    for col in ("a", "b"):
+        values = rng.normal(loc=10, scale=5, size=N_ROWS).tolist()
+        null_mask = rng.random(N_ROWS) < NULL_FRACTION
+        data[col] = [
+            None if is_null else v for v, is_null in zip(values, null_mask, strict=True)
+        ]
+
+    return nw.from_native(dataframe_init_dispatch(data, library=library))
+
+
+@pytest.mark.batch_benchmark
+def test_transform_many_row(benchmark, get_single_row_numeric_df):
+    """Benchmark many row transform.
+
+    (using .transform, as this will generally be the case for fitting
+    pipelines on larger data).
+    """
+    transformer = _fitted_transformer()
+    benchmark(transformer.transform, get_single_row_numeric_df)
