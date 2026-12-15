@@ -46,12 +46,22 @@ jobs:
           latest_tag=$(git tag --sort=-v:refname | head -n 1)
           echo "Baseline: $latest_tag"
           git checkout "$latest_tag"
+          # run the current benchmarks against the release code, so both runs use
+          # the same tests (the release may predate them, or their marker)
+          git checkout "$GITHUB_SHA" -- tests/benchmarks .github/scripts
           uv pip install . --reinstall # reinstall venv in current dir
-          uv run --no-sync pytest tests/benchmarks --benchmark-only -m batch_benchmark --benchmark-save=baseline
+          # benchmarks for classes that don't exist in the release can't be imported
+          # there; the script skips those and fails on anything else
+          .github/scripts/pytest_allow_import_errors.sh tests/benchmarks \
+            --benchmark-only -m batch_benchmark --benchmark-save=baseline
 
       - name: Benchmark current main
         run: |
-          git checkout "$GITHUB_SHA"
+          git checkout --force "$GITHUB_SHA"
           uv pip install . --reinstall # reinstall venv in current dir
+          if ! find .benchmarks -name '0001_baseline*' 2>/dev/null | grep -q .; then
+            echo "::warning::No baseline benchmarks were saved, skipping comparison"
+            exit 0
+          fi
           uv run --no-sync pytest tests/benchmarks --benchmark-only -m batch_benchmark \
             --benchmark-compare=0001_baseline --benchmark-compare-fail=min:15%
