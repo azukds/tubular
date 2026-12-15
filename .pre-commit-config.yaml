@@ -10,6 +10,15 @@ repos:
     - id: check-added-large-files
 - repo: local
   hooks:
+    - id: gitleaks
+      name: gitleaks (skipped with a warning if not installed)
+      # uses a locally installed binary, so commits never need network access.
+      # CI runs gitleaks too, see .github/workflows/security.yml
+      entry: bash -c 'command -v gitleaks >/dev/null || { echo "gitleaks not installed, skipping (https://github.com/gitleaks/gitleaks#installing)"; exit 0; }; gitleaks git --pre-commit --staged --redact --verbose'
+      language: system
+      pass_filenames: false
+- repo: local
+  hooks:
     - id: uv-lock
       name: uv lock
       entry: uv lock
