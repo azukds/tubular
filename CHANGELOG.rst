@@ -39,6 +39,9 @@ so this has been banned
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
 - feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#830 <https://github.com/azukds/tubular/pull/830>`_)
 - bugfix: Banned mapping from pandas string type to boolean columns, as it has issues preserving nullability.
+- chore: added AI contribution policy to contributing.rst
+- feat: various recommended security changes
+- chore: raised minimum supported sklearn version, due to CVE
 
 7.2.0 (10/12/2026)
 -------------------
