@@ -31,7 +31,9 @@ from tubular.imputers import (
 from tubular.mapping import (
     MapBooleanColumnsTransformer,
     MapFloatColumnsTransformer,
+    MapIntegerColumnsTransformer,
     MappingTransformer,
+    MapStringColumnsTransformer,
 )
 from tubular.misc import (
     ColumnDtypeSetter,
@@ -72,6 +74,8 @@ __all__ = [
     "LowerCaseTransformer",
     "MapBooleanColumnsTransformer",
     "MapFloatColumnsTransformer",
+    "MapIntegerColumnsTransformer",
+    "MapStringColumnsTransformer",
     "MappingTransformer",
     "MeanImputer",
     "MeanResponseTransformer",

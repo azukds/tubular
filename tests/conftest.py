@@ -15,6 +15,7 @@ from tests.test_data import (
     create_is_between_dates_df_1,
     create_numeric_df_1,
     create_object_df,
+    create_string_df,
     create_when_then_otherwise_test_df,
 )
 from tubular import base
@@ -201,6 +202,14 @@ def minimal_attribute_dict():
             "mappings": {"a": {34.48: 1.0}},
             "return_dtypes": {"a": "Float64"},
         },
+        "MapIntegerColumnsTransformer": {
+            "mappings": {"a": {1: 2, 3: 4}},
+            "return_dtypes": {"a": "Int8"},
+        },
+        "MapStringColumnsTransformer": {
+            "mappings": {"a": {"f": "x"}},
+            "return_dtypes": {"a": "String"},
+        },
         "MappingTransformer": {
             "mappings": {"a": {1: 2, 3: 4}},
             # this arg is dependent on inputs, so
@@ -318,6 +327,7 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     agg_df = create_aggregate_over_rows_test_df(
         library=library,
     )
+    string_df = create_string_df(library=library)
     bool_df = create_bool_df(library=library)
     when_then_df = create_when_then_otherwise_test_df(library=library)
 
@@ -358,6 +368,7 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
     min_df_dict["BooleanImputer"] = bool_df
     min_df_dict["MapBooleanColumnsTransformer"] = bool_df
     min_df_dict["MapFloatColumnsTransformer"] = num_df
+    min_df_dict["MapStringColumnsTransformer"] = string_df
 
     pyarrow_transformers = ["ExtractStringComponentsTransformer"]
 
