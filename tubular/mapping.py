@@ -118,12 +118,18 @@ def _check_pandas_boolean_safety(
     if not (bool_input or "Boolean" in return_dtypes.values()):
         return
 
-    to_boolean_columns = [col for col in columns if return_dtypes[col] == "Boolean"]
+    schema = X.collect_schema()
+    # only check columns where booleans are actually involved (as input or output)
+    boolean_columns = [
+        col
+        for col in columns
+        if return_dtypes[col] == "Boolean" or isinstance(schema[col], nw.Boolean)
+    ]
 
     native_X = X.to_native()
     bad_types = {
         col: native_X[col].dtype
-        for col in to_boolean_columns
+        for col in boolean_columns
         if (not _is_pandas_nullable_dtype(native_X[col].dtype))
     }
     if bad_types:
