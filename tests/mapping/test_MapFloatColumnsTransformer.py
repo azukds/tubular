@@ -67,47 +67,92 @@ class TestTransform(BaseMappingTransformerTransformTests):
         # - values mapped to null
         mapping = {
             # int case
-            # - leave one value unmapped
-            "a": {1: 2, 10: 1, -5: 5, -1: -1},
+            # - value can't be mapped to None for int return
+            # - none value mapped
+            "a": {0.0: 0, 1.0: 1, None: 1, -1.0: -1, 10.0: 10, -50.0: 50},
+            # int case
+            # - values left unmapped
+            # - none value still mapped as needed for cast
+            "b": {None: 0, 0.0: 1},
             # float case
-            # - map value to None
-            # - leave value unmapped
-            "b": {1: 2.0, -5: None, -1: None, 0: 1.0},
+            # - value mapped to None
+            # - none value unmapped
+            "c": {1.0: None, 0.0: 1.0, -1.0: -10.0, 10.0: 1.0, -50.0: 100.0},
+            # float case
+            # - values left unmapped
+            # - None mapped
+            "d": {10.0: 0.0, None: 1.0},
             # string case
             # - value mapped to None
-            "c": {1: "one", 10: "ten", -5: "minus five", 0: None},
+            # - none value unmapped
+            "e": {-50.0: None, 1.0: "one", -1.0: "neg one", 10.0: "10", 0.0: "zero"},
+            # string case
+            # - values left unmapped
+            # - None mapped
+            "f": {-1: "neg 1", None: "None"},
             # categorical case
             # - value mapped to None
-            "d": {1: "one", 10: "ten", -5: "minus five", -1: "minus one", 0: None},
+            # - none value unmapped
+            "g": {-50.0: None, 1.0: "one", -1.0: "neg one", 10.0: "10", 0.0: "zero"},
+            # categorical case
+            # - leave values unmapped
+            # - None mapped
+            "h": {-1.0: "neg 1", None: "None"},
             # bool case
             # - value mapped to None
-            "e": {1: True, 10: True, -5: False, -1: False, 0: None},
+            # - none value unmapped
+            "i": {1.0: True, -50.0: None, 0.0: False, -1.0: False, 10.0: True},
+            # bool case, None mapped
+            # - still have to map all values
+            # - None mapped
+            "j": {
+                1.0: False,
+                -50.0: False,
+                0.0: True,
+                -1.0: True,
+                10.0: False,
+                None: False,
+            },
         }
 
         return_dtypes = {
             "a": "Int64",
-            "b": "Float64",
-            "c": "String",
-            "d": "Categorical",
-            "e": "Boolean",
+            "b": "Int64",
+            "c": "Float64",
+            "d": "Float64",
+            "e": "String",
+            "f": "String",
+            "g": "Categorical",
+            "h": "Categorical",
+            "i": "Boolean",
+            "j": "Boolean",
         }
 
-        values = [1, 10, -5, -1, 0]
+        values = [1.0, 0.0, -1.0, 10.0, -50.0, None]
         columns = return_dtypes.keys()
         input_dict = dict.fromkeys(columns, values)
 
         output_dict = {
-            "a": [2, 1, 5, -1, 0],
-            "b": [2.0, 10.0, None, None, 1.0],
-            "c": ["one", "ten", "minus five", "-1", None],
-            "d": ["one", "ten", "minus five", "minus one", None],
-            "e": [True, True, False, False, None],
+            "a": [1, 0, -1, 10, 50, 1],
+            "b": [1, 1, -1, 10, -50, 0],
+            "c": [None, 1.0, -10.0, 1.0, 100.0, None],
+            "d": [1.0, 0.0, -1.0, 0.0, -50.0, 1.0],
+            "e": ["one", "zero", "neg one", "10", None, None],
+            "f": ["1.0", "0.0", "neg 1", "10.0", "-50.0", "None"],
+            "g": ["one", "zero", "neg one", "10", None, None],
+            "h": ["1.0", "0.0", "neg 1", "10.0", "-50.0", "None"],
+            "i": [True, False, False, True, None, None],
+            "j": [False, True, True, False, False, False],
         }
 
         df = dataframe_init_dispatch(input_dict, library)
 
+        to_bool = [col for col in return_dtypes if return_dtypes[col] == "Boolean"]
+        to_cat = [col for col in return_dtypes if return_dtypes[col] == "Categorical"]
+
         if library == "pandas":
-            df["e"] = df["e"].convert_dtypes()
+            for col in to_bool:
+                df[col] = df[col].convert_dtypes(convert_integer=False)
 
         expected = dataframe_init_dispatch(
             dataframe_dict=output_dict,
@@ -116,14 +161,14 @@ class TestTransform(BaseMappingTransformerTransformTests):
 
         expected = nw.from_native(expected)
 
-        for col, value in return_dtypes.items():
-            if value == "Categorical":
-                expected = expected.with_columns(nw.col(col).cast(nw.Categorical))
+        for col in to_cat:
+            expected = expected.with_columns(nw.col(col).cast(nw.Categorical))
 
         expected = expected.to_native()
 
         if library == "pandas":
-            expected["e"] = expected["e"].convert_dtypes()
+            for col in to_bool:
+                expected[col] = expected[col].convert_dtypes()
 
         transformer = MapFloatColumnsTransformer(
             mappings=mapping, return_dtypes=return_dtypes
@@ -141,10 +186,6 @@ class TestTransform(BaseMappingTransformerTransformTests):
         # also check single rows
         df = nw.from_native(df)
         expected = nw.from_native(expected)
-        if library == "pandas":
-            cat_cols = [
-                col for col in return_dtypes if return_dtypes[col] == "Categorical"
-            ]
         for i in range(len(df)):
             df_transformed_row = transformer.transform(
                 _convert_to_lazy(df[[i]].to_native(), lazy=lazy)
@@ -154,7 +195,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
             if library == "pandas":
                 # pandas categorical type has info on values, so
                 # update single row categorical types to forget unseen values
-                for col in cat_cols:
+                for col in to_cat:
                     df_expected_row[col] = df_transformed_row[col].astype("category")
 
             assert_frame_equal_dispatch(
@@ -212,7 +253,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
         transformer = _handle_from_json(transformer, from_json)
 
         bad_types = {"a": schema["a"]}
-        msg = rf"{transformer.classname()}: transformer can only handle Int8/Int16/Int32/Int64/UInt8/UInt16/UInt32/UInt64 type columns but got columns with types {bad_types}"
+        msg = rf"{transformer.classname()}: transformer can only handle Float64/Float32 type columns but got columns with types {bad_types}"
 
         with pytest.raises(
             TypeError,
@@ -265,7 +306,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
         """older implementations had issues erroring for too many mappings, include
         this stress test
         """
-        df_dict = {"a": float(range(1000))}
+        df_dict = {"a": [float(i) for i in range(1000)]}
 
         df = dataframe_init_dispatch(dataframe_dict=df_dict, library=library)
 
