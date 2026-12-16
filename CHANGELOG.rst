@@ -39,6 +39,7 @@ so this has been banned
 - feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#830 <https://github.com/azukds/tubular/pull/830>`_)
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
+- chore: dependabot updates to CI package versions
 
 7.2.0 (10/12/2026)
 -------------------
