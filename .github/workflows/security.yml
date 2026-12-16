@@ -75,6 +75,8 @@ jobs:
 
       - name: zizmor
         run: uvx zizmor --format github .github
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   secret-scan:
     name: Scan for committed secrets
