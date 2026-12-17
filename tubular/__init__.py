@@ -30,6 +30,7 @@ from tubular.imputers import (
 )
 from tubular.mapping import (
     MapBooleanColumnsTransformer,
+    MapCategoricalColumnsTransformer,
     MapFloatColumnsTransformer,
     MapIntegerColumnsTransformer,
     MappingTransformer,
@@ -73,6 +74,7 @@ __all__ = [
     "GroupRareStringLevelsTransformer",
     "LowerCaseTransformer",
     "MapBooleanColumnsTransformer",
+    "MapCategoricalColumnsTransformer",
     "MapFloatColumnsTransformer",
     "MapIntegerColumnsTransformer",
     "MapStringColumnsTransformer",

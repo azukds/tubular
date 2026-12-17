@@ -45,6 +45,7 @@ so this has been banned
 - chore: added AI contribution policy to contributing.rst
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
+- feat: added MapCategoricalColumnsTransformer plus tests
 
 7.2.0 (10/12/2026)
 -------------------
