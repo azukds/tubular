@@ -293,7 +293,22 @@ def map_float_columns(
             fix_nans=True,
             mapping_values_cast_type="Float64",
         ).cast(getattr(nw, return_dtypes[col]))
-        if (return_dtypes[col] in {*INT_TYPE_NAMES, "Categorical"})
+        if (return_dtypes[col] in {*INT_TYPE_NAMES})
+        else _get_partial_mapping_expr(
+            col,
+            pre_mapping_expr=nw.col(col),
+            mappings=mappings,
+            mappings_from_null=mappings_from_null,
+            mapping_values_cast_type="Float64",
+        ).cast(getattr(nw, return_dtypes[col]))
+        if return_dtypes[col] in FLOAT_TYPE_NAMES
+        else _get_full_mapping_expr(
+            col,
+            mappings=mappings,
+            mappings_from_null=mappings_from_null,
+        ).cast(getattr(nw, return_dtypes[col]))
+        if (return_dtypes[col] in {"Boolean", "Categorical"})
+        # else, string case
         else _null_safe_string_cast(
             _get_partial_mapping_expr(
                 col,
@@ -304,22 +319,6 @@ def map_float_columns(
                 mapping_values_cast_type="Float64",
             ),
         )
-        if return_dtypes[col] == "String"
-        else _get_partial_mapping_expr(
-            col,
-            pre_mapping_expr=nw.col(col),
-            mappings=mappings,
-            mappings_from_null=mappings_from_null,
-            mapping_values_cast_type="Float64",
-        ).cast(getattr(nw, return_dtypes[col]))
-        if return_dtypes[col] in FLOAT_TYPE_NAMES
-        # boolean case
-        else _get_full_mapping_expr(
-            col,
-            pre_mapping_expr=nw.col(col).fill_nan(None),
-            mappings=mappings,
-            mappings_from_null=mappings_from_null,
-        ).cast(nw.Boolean)
         for col in cols
     ]
 

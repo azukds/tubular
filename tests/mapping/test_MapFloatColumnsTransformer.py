@@ -94,18 +94,14 @@ class TestTransform(BaseMappingTransformerTransformTests):
             # - value mapped to None
             # - none value unmapped
             "g": {-50.0: None, 1.0: "one", -1.0: "neg one", 10.0: "10", 0.0: "zero"},
-            # categorical case
-            # - leave values unmapped
-            # - None mapped
-            "h": {-1.0: "neg 1", None: "None"},
             # bool case
             # - value mapped to None
             # - none value unmapped
-            "i": {1.0: True, -50.0: None, 0.0: False, -1.0: False, 10.0: True},
+            "h": {1.0: True, -50.0: None, 0.0: False, -1.0: False, 10.0: True},
             # bool case, None mapped
             # - still have to map all values
             # - None mapped
-            "j": {
+            "i": {
                 1.0: False,
                 -50.0: False,
                 0.0: True,
@@ -123,9 +119,8 @@ class TestTransform(BaseMappingTransformerTransformTests):
             "e": "String",
             "f": "String",
             "g": "Categorical",
-            "h": "Categorical",
+            "h": "Boolean",
             "i": "Boolean",
-            "j": "Boolean",
         }
 
         values = [1.0, 0.0, -1.0, 10.0, -50.0, None]
@@ -140,9 +135,8 @@ class TestTransform(BaseMappingTransformerTransformTests):
             "e": ["one", "zero", "neg one", "10", None, None],
             "f": ["1.0", "0.0", "neg 1", "10.0", "-50.0", "None"],
             "g": ["one", "zero", "neg one", "10", None, None],
-            "h": ["1.0", "0.0", "neg 1", "10.0", "-50.0", "None"],
-            "i": [True, False, False, True, None, None],
-            "j": [False, True, True, False, False, False],
+            "h": [True, False, False, True, None, None],
+            "i": [False, True, True, False, False, False],
         }
 
         df = dataframe_init_dispatch(input_dict, library)
