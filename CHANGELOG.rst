@@ -42,6 +42,7 @@ so this has been banned
 - feat: added MapIntegerColumnsTransformer + tests
 - bugfix: updated int->category mappings to require all levels to be mapped, otherwise pandas can end up with unusual multi-type categorical columns
 - bugfix: updated float->category mappings to require all levels to be mapped, otherwise pandas can end up with unusual multi-type categorical columns
+- bugfix: Banned mapping from pandas category type to boolean columns, as it has issues preserving nullability.
 - chore: added AI contribution policy to contributing.rst
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE

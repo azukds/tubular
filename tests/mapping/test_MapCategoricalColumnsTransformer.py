@@ -1,6 +1,8 @@
 import re
 
 import narwhals as nw
+import numpy as np
+import pandas as pd
 import pytest
 
 from tests.base_tests import (
@@ -92,14 +94,19 @@ class TestTransform(BaseMappingTransformerTransformTests):
             # - values left unmapped
             # - None mapped
             "g": {"hi": "yes", None: "None"},
-            # bool case
-            # - value mapped to None
-            # - none value unmapped
-            "h": {"hi": None, "hello": True},
-            # bool case
-            # - None mapped
-            "i": {"hi": False, "hello": True, None: False},
         }
+
+        if library == "polars":
+            bool_mappings = {
+                # bool case
+                # - value mapped to None
+                # - none value unmapped
+                "h": {"hi": None, "hello": True},
+                # bool case
+                # - None mapped
+                "i": {"hi": False, "hello": True, None: False},
+            }
+            mapping = {**mapping, **bool_mappings}
 
         return_dtypes = {
             "a": "Int64",
@@ -109,9 +116,13 @@ class TestTransform(BaseMappingTransformerTransformTests):
             "e": "String",
             "f": "Categorical",
             "g": "Categorical",
-            "h": "Boolean",
-            "i": "Boolean",
         }
+        if library == "polars":
+            bool_return_dtypes = {
+                "h": "Boolean",
+                "i": "Boolean",
+            }
+            return_dtypes = {**return_dtypes, **bool_return_dtypes}
 
         values = ["hi", "hello", None]
         columns = return_dtypes.keys()
@@ -125,14 +136,15 @@ class TestTransform(BaseMappingTransformerTransformTests):
             "e": ["yes", "hello", "None"],
             "f": [None, "no", None],
             "g": ["yes", "hello", "None"],
-            "h": [None, True, None],
-            "i": [False, True, False],
         }
+        if library == "polars":
+            bool_output_dict = {
+                "h": [None, True, None],
+                "i": [False, True, False],
+            }
+            output_dict = {**output_dict, **bool_output_dict}
 
         df = dataframe_init_dispatch(input_dict, library)
-        if library == "pandas":
-            for col in ["h", "i"]:
-                df[col] = df[col].convert_dtypes()
 
         df = nw.from_native(df)
         df = df.with_columns(
@@ -188,6 +200,48 @@ class TestTransform(BaseMappingTransformerTransformTests):
                 _collect_frame(df_transformed_row, lazy=lazy),
                 df_expected_row,
             )
+
+    @pytest.mark.parametrize(
+        # test several base types for the categorical column
+        "col_type",
+        [str, pd.StringDtype(na_value=pd.NA), pd.StringDtype(na_value=np.nan)],
+    )
+    @pytest.mark.parametrize("lazy", [True, False])
+    @pytest.mark.parametrize("from_json", [True, False])
+    def test_error_for_pandas_mapped_to_bool(
+        self,
+        from_json,
+        lazy,
+        col_type,
+    ):
+        """Test expected error is raised if attempting to map pandas string to bool.
+
+        This has been blocked as have not found a way to consistently make it preserve
+        nulls in our API.
+        """
+
+        df_dict = {"a": ["one", None]}
+        df = dataframe_init_dispatch(dataframe_dict=df_dict, library="pandas")
+        df["a"] = df["a"].astype(col_type)
+        df["a"] = df["a"].astype("category")
+
+        mapping = {"a": {"one": True}}
+        return_dtypes = {"a": "Boolean"}
+        transformer = MapCategoricalColumnsTransformer(
+            mappings=mapping, return_dtypes=return_dtypes
+        )
+
+        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=False):
+            return
+
+        transformer = _handle_from_json(transformer, from_json)
+        msg = f"{transformer.classname()}: Casting to Boolean from Categorical columns is not allowed for pandas dfs, as it has issues with preserving nullability."
+
+        with pytest.raises(
+            TypeError,
+            match=re.escape(msg),
+        ):
+            transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize("from_json", [True, False])

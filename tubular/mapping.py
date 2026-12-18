@@ -740,6 +740,48 @@ class MapCategoricalColumnsTransformer(_BaseTypedMappingTransformer):
 
     column_type = "categorical"
 
+    @beartype
+    def transform(
+        self,
+        X: DataFrame,
+        return_native_override: bool | None = None,
+    ) -> DataFrame:
+        """Apply mappings to the columns in the columns attribute.
+
+        Parameters
+        ----------
+        X : DataFrame
+            Data with columns to transform.
+
+        return_native_override: Optional[bool]
+            option to override return_native attr in transformer, useful when calling parent
+            methods
+
+        Returns
+        -------
+        X : DataFrame
+            Transformed input X with values mapped according to mappings dict.
+
+        Raises
+        ------
+        TypeError:
+            If columns to be mapped in X have unsupported type.
+
+        """
+        X = nw.from_native(X)
+
+        backend = nw.get_native_namespace(X).__name__
+
+        if backend == "pandas" and "Boolean" in self.return_dtypes.values():
+            msg = (
+                f"{self.classname()}: Casting to Boolean from Categorical columns "
+                "is not allowed for pandas dfs, as it has issues with preserving "
+                "nullability."
+            )
+            raise TypeError(msg)
+
+        return super().transform(X, return_native_override=return_native_override)
+
 
 @register
 class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
