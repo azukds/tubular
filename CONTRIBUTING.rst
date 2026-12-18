@@ -29,7 +29,7 @@ Then install tubular and dependencies for development;
    .. code::
 
      uv sync --group dev
-     source .venv/bin/python 
+     source .venv/bin/python
 
 We use `prek <https://github.com/j178/prek>`_ for this project which is configured to check that code passes several lints:
 - `ruff <https://beta.ruff.rs/docs/>`_ - For a list of ruff rules followed by this project check pyproject.toml.
@@ -52,6 +52,17 @@ General
 
 - Please try and keep each pull request to one change or feature only
 - Make sure to update the `changelog <https://github.com/azukds/tubular/blob/main/CHANGELOG.rst>`_ with details of your change
+
+AI-assisted contributions
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+AI-assisted contributions are welcome, but must meet certain standards. PRs that don't meet the below may be closed without detailed review.
+
+- **Discuss first.** Comment on the relevant issue and get agreement on the approach before opening a PR.
+- **Avoid excessively verbose AI text.** AI text reminds me of the quote "I'm sorry I wrote such a long letter, but I didn't have time to write a short one". Take the time to be concise/to the point. This applies to PR descriptions/comments, code docstrings/comments, and anywhere else AI is producing text.
+- **Review it yourself first.** Read and understand every line before requesting review. Remove odd design choices, dead code, redundant comments, and unnecessary or low-value tests. Current AI has a tendency to bloat repos, help mitigate this!
+- **Keep changes minimal and focused.** Touch only the lines needed to solve the issue, and match existing code style and conventions.
+- **Be able to explain your changes.** If a maintainer asks why something was done, you should be able to answer without going back to an AI tool.
 
 Code formatting
 ^^^^^^^^^^^^^^^
@@ -88,7 +99,7 @@ We have designed our tests to have a high degree of reusability across classes/u
 
 As an example, a test class could look like:
 ```
-# parent class avoids pytest 'Tests...' naming, 
+# parent class avoids pytest 'Tests...' naming,
 # so that test is only run when inherited
 class GenericTransformTests:
 
@@ -117,13 +128,13 @@ class GenericTransformTests:
 
       df = minimal_dataframe_lookup[self.transformer_name]
 
-      # return test as pass if it is not valid to run (e.g. polars test 
+      # return test as pass if it is not valid to run (e.g. polars test
       # on non-polars transformer)
       if _check_if_skip_test(x, df, lazy=lazy, from_json=from_json):
             return
 
       # function handles dumping transformer to json and then
-      # loading back before test logic 
+      # loading back before test logic
       # (if from_json True, otherwise does nothing)
       transformer = _handle_from_json(transformer, from_json)
 

@@ -607,7 +607,7 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
     FITS = True
 
-    DEPRECATED = True
+    deprecated = True
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:

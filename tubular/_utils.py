@@ -198,7 +198,7 @@ def _assess_pandas_object_column(pandas_df: pd.DataFrame, col: str) -> tuple[str
         polars_col_type = "Unknown"
 
     # check if all non-null values are bool
-    elif sum(isinstance(value, bool) for value in pandas_df[col] if value):
+    elif sum(isinstance(value, bool) for value in pandas_df[col] if not pd.isna(value)):
         pandas_col_type = "bool"
         polars_col_type = "Boolean"
 
@@ -239,7 +239,7 @@ def new_narwhals_series_with_optimal_pandas_types(
         series = pd.Series(name=name, data=values)
         series = nw.maybe_convert_dtypes(nw.from_native(series, allow_series=True))
         # for int/float values, we may still want to cast to better type
-        # (e.g. int8)
+        # e.g. int8
         # but for bool/str values, maybe_convert_types has already
         # cast to improved typing, so avoid further casting for these
         if dtype not in {nw.String, nw.Object, nw.Boolean}:

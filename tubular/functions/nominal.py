@@ -41,7 +41,7 @@ def _get_non_rare_condition_expression(
         # if unseen levels are mapped to rare,
         # the condition becomes either in
         # non rare levels OR not in training data
-        # levels (unseen)
+        # levels/are unseen
         else (
             nw.col(col).is_in(non_rare_levels[col])
             | ~nw.col(col).is_in(training_data_levels[col])

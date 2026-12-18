@@ -818,8 +818,7 @@ class TestFitBinaryResponse(GenericFitTests, WeightColumnFitMixinTests):
         # note, previously global mean was learnt during the fit
         # call above and used inside _prior_regularisation
         # now it is derived as an expression inside
-        # _prior_regularisation
-        # formula: (weight*value + prior*global_mean)/(weight + prior)
+        # _prior_regularisation formula (weight*value + prior*global_mean)/(weight + prior)
         expected1 = ((target_values[0] * weight_values[0]) + prior * (global_mean)) / (
             weight_values[0] + prior
         )
