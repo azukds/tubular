@@ -1511,10 +1511,175 @@ class GetFeatureNamesOutTests:
         )
 
 
+class _SelectApplicableMixin:
+    """Lets test classes for abstract/base transformers (which cannot be
+    fitted/transformed directly) opt out of lineage/select tests, by setting
+    select_tests_applicable = False.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _skip_if_select_not_applicable(self):
+        if not getattr(self, "select_tests_applicable", True):
+            pytest.skip(
+                f"{self.transformer_name}: lineage/select tests not applicable",
+            )
+
+
+class GetFeaturesOutLineageTests(_SelectApplicableMixin):
+    """
+    Tests for the BaseTransformer.get_features_out_lineage method.
+    Note this deliberately avoids starting with "Tests" so that the tests are not run on import.
+    """
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_lineage_keys_match_feature_names_out(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """Lineage keys should be exactly the features the transformer outputs,
+        and values should be lists of columns present in the input data."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        lineage = x.get_features_out_lineage()
+
+        assert set(lineage) == set(x.get_feature_names_out()), (
+            f"{x.classname()}: lineage keys {set(lineage)} do not match "
+            f"get_feature_names_out {set(x.get_feature_names_out())}"
+        )
+
+        for output, inputs in lineage.items():
+            assert isinstance(inputs, list), (
+                f"{x.classname()}: lineage for {output} should be a list, got {type(inputs)}"
+            )
+            missing = set(inputs).difference(df.columns)
+            assert not missing, (
+                f"{x.classname()}: lineage for {output} references columns {missing} not in input data"
+            )
+
+
+class SelectTests(_SelectApplicableMixin):
+    """
+    Tests for the BaseTransformer.select method.
+
+    select is only supported on fitted transformers (where fitting applies).
+    Note this deliberately avoids starting with "Tests" so that the tests are not run on import.
+    """
+
+    @staticmethod
+    def _fitted_transformer(transformer_name, initialized_transformers, lookup):
+        """Return a (fitted if needed) transformer, or None if not testable with pandas."""
+        x = initialized_transformers[transformer_name]
+        df = lookup[transformer_name]
+        if x.FITS:
+            x.fit(df, df["c"])
+        return x
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_returns_self(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        x = self._fitted_transformer(
+            self.transformer_name, initialized_transformers, minimal_dataframe_lookup
+        )
+
+        assert x.select(x.get_feature_names_out()) is x, (
+            f"{x.classname()}: select should return self"
+        )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_all_features_is_noop(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        x = self._fitted_transformer(
+            self.transformer_name, initialized_transformers, minimal_dataframe_lookup
+        )
+        expected = list(x.get_feature_names_out())
+
+        x.select(expected)
+
+        assert list(x.get_feature_names_out()) == expected, (
+            f"{x.classname()}: selecting all features changed get_feature_names_out"
+        )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_single_feature_restricts_outputs(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        x = self._fitted_transformer(
+            self.transformer_name, initialized_transformers, minimal_dataframe_lookup
+        )
+
+        for feature in list(x.get_feature_names_out()):
+            selected = copy.deepcopy(x).select([feature])
+
+            assert list(selected.get_feature_names_out()) == [feature], (
+                f"{x.classname()}: select([{feature!r}]) gave "
+                f"{selected.get_feature_names_out()}"
+            )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_selected_transform_matches_full_transform(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """For each output feature, the selected transformer should produce the
+        same values for that feature as the full transformer."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        full = copy.deepcopy(x)
+        full.fit(df, df["c"])
+        full_output = nw.from_native(full.transform(df))
+
+        for feature in list(full.get_feature_names_out()):
+            selected = copy.deepcopy(full).select([feature])
+
+            selected_output = nw.from_native(selected.transform(df))
+
+            assert feature in selected_output.columns, (
+                f"{x.classname()}: {feature} missing from output after select"
+            )
+
+            assert_frame_equal_dispatch(
+                full_output.select(feature).to_native(),
+                selected_output.select(feature).to_native(),
+            )
+
+
 class OtherBaseBehaviourTests(
     ColumnsCheckTests,
     CombineXYTests,
     GetFeatureNamesOutTests,
+    GetFeaturesOutLineageTests,
+    SelectTests,
     ToFromJsonTests,
 ):
     """

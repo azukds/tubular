@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -1462,6 +1462,59 @@ class MeanResponseTransformer(
                     c: unseen_level_results[c].item(0) for c in self.encoded_columns
                 }
 
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = MeanResponseTransformer(
+        ...     columns=["a", "b"],
+        ...     prior=1,
+        ...     unseen_level_handling="mean",
+        ... )
+        >>> df = pl.DataFrame({"a": ["cat", "dog"], "b": ["hi", "hello"], "c": [1, 0]})
+        >>> transformer.fit(df, df["c"])
+        MeanResponseTransformer(columns=['a', 'b'], prior=1,
+                                unseen_level_handling='mean')
+
+        >>> transformer.select(["a"])
+        MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        selected_columns = []
+        for feature in features:
+            if feature in lineage:
+                selected_columns = [*selected_columns, *lineage[feature]]
+
+        self.columns = selected_columns
+
+        # prune learned state/per column arguments, where they exist
+        for attribute in (
+            "mappings",
+            "unseen_levels_encoding_dict",
+            "return_dtypes",
+            "column_to_encoded_columns",
+        ):
+            value = getattr(self, attribute, None)
+            if isinstance(value, dict):
+                setattr(
+                    self,
+                    attribute,
+                    {col: val for col, val in value.items() if col in selected_columns},
+                )
+
+        return self
+
     def get_transform_exprs(self) -> list[nw.Expr]:
         """Get transform expressions.
 
@@ -1816,6 +1869,111 @@ class OneHotEncodingTransformer(
             for column in self.columns
             for level in self.wanted_values[column]
         ]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = OneHotEncodingTransformer(
+        ...     columns="a",
+        ...     wanted_values={"a": ["cat", "dog"]},
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_cat': ['a'], 'a_dog': ['a']}
+
+        ```
+
+        """
+        return {
+            column + self.separator + str(level): [column]
+            for column in self.columns
+            for level in self._get_levels(column)
+        }
+
+    def _get_levels(self, column: str) -> list[Any]:
+        """Get levels which will be encoded for a column.
+
+        Uses wanted_values if provided, otherwise depends on fit having been called.
+
+        Returns
+        -------
+        list[Any]:
+            levels which will be encoded for the column
+
+        """
+        if self.wanted_values:
+            return list(self.wanted_values[column])
+
+        self.check_is_fitted("categories_")
+
+        return list(self.categories_[column])
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = OneHotEncodingTransformer(
+        ...     columns="a",
+        ...     wanted_values={"a": ["cat", "dog"]},
+        ... )
+        >>> transformer
+        OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['cat', 'dog']})
+
+        >>> transformer.select(["a_cat"])
+        OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['cat']})
+
+        ```
+
+        """
+        selected_features = set(features)
+        selected_levels = {
+            column: [
+                level
+                for level in self._get_levels(column)
+                if column + self.separator + str(level) in selected_features
+            ]
+            for column in self.columns
+        }
+        selected_levels = {
+            column: levels for column, levels in selected_levels.items() if levels
+        }
+
+        self.columns = list(selected_levels)
+
+        if self.wanted_values:
+            self.wanted_values = selected_levels
+
+        # prune learned state, if fitted, as this is what drives transform
+        if hasattr(self, "categories_"):
+            self.categories_ = {
+                column: [
+                    level
+                    for level in self.categories_[column]
+                    if str(level) in {str(x) for x in selected_levels[column]}
+                ]
+                for column in self.columns
+            }
+
+        return self
 
     @block_from_json
     @beartype

@@ -304,6 +304,14 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     May need to overwrite specific tests in this class if the tested transformer modifies this behaviour.
     """
 
+    # abstract base class, cannot be fitted/transformed or list output features
+    select_tests_applicable = False
+
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "BaseGenericDateTransformer"
+
+    # method does not make sense for base class, so skip test
+    @pytest.mark.skip
+    def test_get_feature_names_out_matches_new_features(self):
+        return
