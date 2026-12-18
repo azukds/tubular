@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -1428,8 +1428,13 @@ class MeanResponseTransformer(
                     c: unseen_level_results[c].item(0) for c in self.encoded_columns
                 }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -1458,27 +1463,21 @@ class MeanResponseTransformer(
                 selected_columns = [*selected_columns, *lineage[feature]]
 
         self.columns = selected_columns
-        self.mappings = {
-            col: value
-            for col, value in self.mappings.items()
-            if col in selected_columns
-        }
-        if self.unseen_level_handling:
-            self.unseen_levels_encoding_dict = {
-                col: value
-                for col, value in self.unseen_levels_encoding_dict.items()
-                if col in selected_columns
-            }
-        self.return_dtypes = {
-            col: value
-            for col, value in self.return_dtypes.items()
-            if col in selected_columns
-        }
-        self.column_to_encoded_columns = {
-            col: value
-            for col, value in self.column_to_encoded_columns.items()
-            if col in selected_columns
-        }
+
+        # prune learned state/per column arguments, where they exist
+        for attribute in (
+            "mappings",
+            "unseen_levels_encoding_dict",
+            "return_dtypes",
+            "column_to_encoded_columns",
+        ):
+            value = getattr(self, attribute, None)
+            if isinstance(value, dict):
+                setattr(
+                    self,
+                    attribute,
+                    {col: val for col, val in value.items() if col in selected_columns},
+                )
 
         return self
 
@@ -1866,11 +1865,34 @@ class OneHotEncodingTransformer(
         return {
             column + self.separator + str(level): [column]
             for column in self.columns
-            for level in self.wanted_values[column]
+            for level in self._get_levels(column)
         }
 
-    def select(self, features: list[str]) -> None:
+    def _get_levels(self, column: str) -> list[Any]:
+        """Get levels which will be encoded for a column.
+
+        Uses wanted_values if provided, otherwise depends on fit having been called.
+
+        Returns
+        -------
+        list[Any]:
+            levels which will be encoded for the column
+
+        """
+        if self.wanted_values:
+            return list(self.wanted_values[column])
+
+        self.check_is_fitted("categories_")
+
+        return list(self.categories_[column])
+
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -1888,24 +1910,34 @@ class OneHotEncodingTransformer(
         ```
 
         """
-        selected_columns = []
-        selected_levels = {col: [] for col in self.columns}
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                original_column = lineage[feature][0]
-                selected_columns.append(original_column)
-                for level in self.wanted_values[original_column]:
-                    if feature.endswith(f"_{level}"):
-                        selected_levels[original_column].append(level)
-                        break
-
+        selected_features = set(features)
         selected_levels = {
-            key: value for key, value in selected_levels.items() if len(value) > 0
+            column: [
+                level
+                for level in self._get_levels(column)
+                if column + self.separator + str(level) in selected_features
+            ]
+            for column in self.columns
+        }
+        selected_levels = {
+            column: levels for column, levels in selected_levels.items() if levels
         }
 
-        self.columns = selected_columns
-        self.wanted_values = selected_levels
+        self.columns = list(selected_levels)
+
+        if self.wanted_values:
+            self.wanted_values = selected_levels
+
+        # prune learned state, if fitted, as this is what drives transform
+        if hasattr(self, "categories_"):
+            self.categories_ = {
+                column: [
+                    level
+                    for level in self.categories_[column]
+                    if str(level) in {str(x) for x in selected_levels[column]}
+                ]
+                for column in self.columns
+            }
 
         return self
 

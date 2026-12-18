@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 import polars as pl
@@ -159,8 +159,13 @@ class BaseImputer(BaseTransformer):
 
         return json_dict
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -188,11 +193,13 @@ class BaseImputer(BaseTransformer):
 
         self.columns = selected_columns
 
-        self.impute_values_ = {
-            col: value
-            for col, value in self.impute_values_.items()
-            if col in selected_columns
-        }
+        # prune learned state, if fitted
+        if hasattr(self, "impute_values_"):
+            self.impute_values_ = {
+                col: value
+                for col, value in self.impute_values_.items()
+                if col in selected_columns
+            }
 
         return self
 
@@ -1692,8 +1699,13 @@ class NullIndicator(BaseTransformer):
         """
         return {f"{column}_nulls": [column] for column in self.columns}
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------

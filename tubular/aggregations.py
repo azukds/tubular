@@ -1,6 +1,6 @@
 """Contains transformers for performing data aggregations."""
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -394,13 +394,16 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
 
         """
         return {
-            col + "_" + agg: self.columns
-            for col in self.columns
-            for agg in self.aggregations
+            col + "_" + agg: [col] for col in self.columns for agg in self.aggregations
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -415,24 +418,26 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
                                            key='b')
 
         >>> transformer.select(["a_min"])
-        AggregateRowsOverColumnTransformer(aggregations=['min'], columns=['a'],
-                                           key='b')
+        AggregateRowsOverColumnTransformer(aggregations=['min'], columns=['a'], key='b')
 
         ```
 
         """
         lineage = self.get_features_out_lineage()
-        selected_columns = []
-        selected_aggs = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
-                for agg in self.aggregations:
-                    if feature.endswith(f"_{agg}"):
-                        selected_aggs = [*selected_aggs, agg]
+        selected_features = [feature for feature in features if feature in lineage]
 
-        self.columns = selected_columns
-        self.aggregations = selected_aggs
+        # outputs are the cross product of columns and aggregations, so selecting
+        # (e.g.) a_min and b_max keeps both columns and both aggregations
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.aggregations = [
+            agg
+            for agg in self.aggregations
+            if any(f"{col}_{agg}" in selected_features for col in self.columns)
+        ]
 
         return self
 
@@ -690,7 +695,7 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
             for agg in self.aggregations
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
         Parameters
@@ -710,28 +715,28 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
         ...     aggregations=["min", "max"],
         ... )
         >>> transformer
-        AggregateColumnsOverRowTransformer(aggregations=['min', 'max'],
+        AggregateColumnsOverRowTransformer(aggregations=['min', 'max'], bool_columns=[],
                                            columns=['a', 'b'])
 
         >>> transformer.select(["a_b_max"])
-        AggregateColumnsOverRowTransformer(aggregations=['max'], columns=[['a', 'b']])
+        AggregateColumnsOverRowTransformer(aggregations=['max'], bool_columns=[],
+                                           columns=['a', 'b'])
 
         ```
 
         """
         lineage = self.get_features_out_lineage()
-        selected_columns = []
-        selected_aggs = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns.append(lineage[feature])
-                for agg in self.aggregations:
-                    if feature.endswith(f"_{agg}"):
-                        selected_aggs.append(agg)
-                        break
 
-        self.columns = selected_columns
-        self.aggregations = selected_aggs
+        # columns are combined into a single output per aggregation, so are kept
+        # or dropped together
+        self.aggregations = [
+            agg
+            for agg in self.aggregations
+            if "_".join(self.columns) + "_" + agg in lineage
+            and "_".join(self.columns) + "_" + agg in features
+        ]
+        if not self.aggregations:
+            self.columns = []
 
         return self
 

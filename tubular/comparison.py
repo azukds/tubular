@@ -127,6 +127,16 @@ class WhenThenOtherwiseTransformer(BaseTransformer):
 
         Examples
         --------
+        ```pycon
+        >>> transformer = WhenThenOtherwiseTransformer(
+        ...     columns=["a"],
+        ...     when_column="b",
+        ...     then_column="c",
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a': ['a', 'b', 'c']}
+
         ```
 
         """
@@ -447,38 +457,6 @@ class CompareTwoColumnsTransformer(BaseTransformer):
 
         """
         return {f"{self.columns[0]}{self.condition}{self.columns[1]}": self.columns}
-
-    def select(self, features: list[str]) -> None:
-        """Edit transformer to just create selected features.
-
-        Examples
-        --------
-        ```pycon
-        >>> # base classes just return inputs
-        >>> transformer = CompareTwoColumnsTransformer(
-        ...     columns=["a", "b"],
-        ...     condition=">",
-        ... )
-        >>> transformer
-        CompareTwoColumnsTransformer(columns=['a', 'b'], condition='>')
-
-        >>> transformer.select([])
-        CompareTwoColumnsTransformer(columns=[], condition='>')
-
-        ```
-
-        """
-        output_feature = self.get_feature_names_out()
-        selected_columns = None
-        for feature in features:
-            if feature == output_feature:
-                selected_columns = self.columns
-                break
-
-        if selected_columns is None:
-            self.columns = []
-
-        return self
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:

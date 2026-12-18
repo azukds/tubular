@@ -1,6 +1,6 @@
 """Module contains methods for serializing and deserializing pipelines."""
 
-from copy import copy
+from copy import deepcopy
 from typing import Any
 
 from sklearn.pipeline import Pipeline
@@ -120,12 +120,18 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
     Useful to slim down feature selection pipeline to production
     pipeline, without having to rewrite.
 
+    Requested features which no step produces are assumed to be raw input
+    columns that need no engineering, so are passed through untouched (note
+    this means a mistyped feature name will not raise an error). If every
+    requested feature is like this, the returned pipeline is a no-op.
+
     Parameters
     ----------
     pipeline: Pipeline
-        pipeline to filter
+        pipeline to filter. This should already be fitted, filtering an
+        unfitted pipeline is not currently supported.
 
-    features:
+    features: list[str]
         features to filter for
 
     Returns
@@ -156,39 +162,41 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
                     ('imputer',
                      MeanImputer(columns=['a_minus_b', 'a_divided_by_b']))])
     >>> filter_pipeline_for_features(pipeline, ["a", "a_minus_b"])
-    Pipeline(steps=[DifferenceTransformer(columns=[['a', 'b']]),
-                    RatioTransformer(columns=['a', 'b']),
-                    MeanImputer(columns=['a_minus_b'])])
+    Pipeline(steps=[('difference', DifferenceTransformer(columns=['a', 'b'])),
+                    ('imputer', MeanImputer(columns=['a_minus_b']))])
 
     ```
 
     """
-    reversed_pipeline = pipeline.steps[::-1]
+    pipeline = deepcopy(pipeline)
     needed_steps = []
-    needed_columns = copy(features)
+    needed_columns = set(features)
 
-    for _, step in reversed_pipeline:
-        step_outputs = step.get_feature_names_out()
+    # walk backwards, so each step only has to produce what later steps need
+    for name, step in reversed(pipeline.steps):
         step_lineage = step.get_features_out_lineage()
 
-        # find outputs which overlap with needed columns
-        needed_columns_overlap = set(step_outputs).intersection(needed_columns)
+        # outputs of this step which are needed downstream
+        needed_outputs = sorted(set(step_lineage).intersection(needed_columns))
 
-        if needed_columns_overlap:
-            # find inputs needed for these outputs
-            needed_inputs = []
-            for output_column in needed_columns_overlap:
-                needed_inputs = [*needed_inputs, *step_lineage[output_column]]
+        if not needed_outputs:
+            # step contributes nothing needed, so drop it
+            continue
 
-            # filter step to just produce needed inputs
-            step.select(sorted(needed_columns_overlap))
+        # inputs needed to create these outputs become needed in turn
+        for output_column in needed_outputs:
+            needed_columns.update(step_lineage[output_column])
 
-        # add in new needed columns for next round
-        needed_columns.append(set(needed_inputs))
-        needed_columns = sorted(set(needed_columns))
+        # filter step to just produce needed outputs
+        step.select(needed_outputs)
 
-        needed_steps.append(step)
+        needed_steps.append((name, step))
 
     needed_steps.reverse()
+
+    if not needed_steps:
+        # all requested features are untouched by the pipeline, so need no
+        # engineering. sklearn Pipeline cannot be empty, so use a no-op step
+        needed_steps = [("passthrough", "passthrough")]
 
     return Pipeline(needed_steps)

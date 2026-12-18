@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 import pandas as pd
@@ -528,8 +528,13 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
 
     jsonable = True
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -540,11 +545,11 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
         ... )
         >>> transformer
         MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}, 'b': {'no': 0, 'yes': 1}},
-                            return_dtypes={'a': 'Int8', 'b': 'Int8'})
+                           return_dtypes={'a': 'Int8', 'b': 'Int8'})
 
-        >>> transformer.select("a")
+        >>> transformer.select(["a"])
         MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}},
-                            return_dtypes={'a': 'Int8'})
+                           return_dtypes={'a': 'Int8'})
 
         ```
 

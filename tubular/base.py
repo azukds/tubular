@@ -6,7 +6,7 @@ These transformers contain key checks to be applied in all cases.
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 import pandas as pd
@@ -267,8 +267,23 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         """
         return {col: [col] for col in self.columns}
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Uses get_features_out_lineage to work out which input columns are
+        needed for the selected features, and drops the rest from self.columns.
+        Transformers holding per-column learned state, or extra per-column
+        arguments, should overload this to prune those too.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -285,9 +300,15 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         ```
 
         """
-        selected_columns = [feature for feature in features if feature in self.columns]
+        lineage = self.get_features_out_lineage()
+        needed_columns = {
+            column
+            for feature in features
+            if feature in lineage
+            for column in lineage[feature]
+        }
 
-        self.columns = selected_columns
+        self.columns = [column for column in self.columns if column in needed_columns]
 
         return self
 

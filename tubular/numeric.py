@@ -336,6 +336,17 @@ class DifferenceTransformer(BaseNumericTransformer):
         """
         return [f"{self.columns[0]}_minus_{self.columns[1]}"]
 
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        """
+        return {self.get_feature_names_out()[0]: list(self.columns)}
+
 
 @register
 class RatioTransformer(BaseNumericTransformer):
@@ -525,6 +536,17 @@ class RatioTransformer(BaseNumericTransformer):
 
         """
         return [f"{self.columns[0]}_divided_by_{self.columns[1]}"]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        """
+        return {self.get_feature_names_out()[0]: list(self.columns)}
 
 
 # DEPRECATED TRANSFORMERS
@@ -723,6 +745,17 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         return [
             self.new_column_name,
         ]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        """
+        return {self.new_column_name: list(self.columns)}
 
     @block_from_json
     @nw.narwhalify

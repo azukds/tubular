@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -313,8 +313,13 @@ class ExtractStringComponentsTransformer(BaseTransformer):
             for i in range(self.return_n_components)
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -786,8 +791,13 @@ class StringContainsTransformer(BaseTransformer):
             for column in self.columns
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------

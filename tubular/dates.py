@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import narwhals as nw
 import numpy as np
@@ -241,13 +241,18 @@ class BaseGenericDateTransformer(
 
         return {self.new_column_name: self.columns}
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
         Parameters
         ----------
         features:
             list of features to select down to
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Raises
         ------
@@ -1516,8 +1521,10 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         ... )
 
         >>> pprint(transformer.get_features_out_lineage())
-        {'a_timeofday': ['a'], 'a_timeofmonth': ['a'],
-        'b_timeofday': ['b'], 'b_timeofmonth': ['b']}
+        {'a_timeofday': ['a'],
+         'a_timeofmonth': ['a'],
+         'b_timeofday': ['b'],
+         'b_timeofmonth': ['b']}
 
         ```
 
@@ -1528,8 +1535,13 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
             for include_option in self.include
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -1543,25 +1555,35 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
                               include=['timeofday', 'timeofmonth'])
 
         >>> transformer.select(["a_timeofday"])
-        DatetimeInfoExtractor(columns=[['a']], datetime_mappings={},
+        DatetimeInfoExtractor(columns=['a'], datetime_mappings={},
                               include=['timeofday'])
 
         ```
 
         """
-        selected_columns = []
-        selected_include = []
         lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                selected_columns.append(lineage[feature])
-                for include_option in self.include:
-                    if feature.endswith(f"_{include_option}"):
-                        selected_include.append(include_option)
-                        break
+        selected_features = [feature for feature in features if feature in lineage]
 
-        self.columns = selected_columns
-        self.include = selected_include
+        # outputs are the cross product of columns and include options, so
+        # selecting (e.g.) a_hour and b_day keeps both columns and both options
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.include = [
+            include_option
+            for include_option in self.include
+            if any(
+                f"{col}_{include_option}" in selected_features for col in self.columns
+            )
+        ]
+
+        self.datetime_mappings = {
+            key: value
+            for key, value in self.datetime_mappings.items()
+            if key in self.include
+        }
 
         return self
 
@@ -1844,8 +1866,13 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
             for include_option in self.include
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -1858,24 +1885,28 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
         DatetimeComponentExtractor(columns=['a', 'b'], include=['hour', 'day'])
 
         >>> transformer.select(["a_hour"])
-        DatetimeComponentExtractor(columns=[['a']], include=['hour'])
+        DatetimeComponentExtractor(columns=['a'], include=['hour'])
 
         ```
 
         """
-        selected_columns = []
-        selected_include = []
         lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                selected_columns.append(lineage[feature])
-                for include_option in self.include:
-                    if feature.endswith(f"_{include_option}"):
-                        selected_include.append(include_option)
-                        break
+        selected_features = [feature for feature in features if feature in lineage]
 
-        self.columns = selected_columns
-        self.include = selected_include
+        # outputs are the cross product of columns and include options, so
+        # selecting (e.g.) a_hour and b_day keeps both columns and both options
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.include = [
+            include_option
+            for include_option in self.include
+            if any(
+                f"{col}_{include_option}" in selected_features for col in self.columns
+            )
+        ]
 
         return self
 
@@ -2167,14 +2198,25 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
 
         """
         return [
-            get_datetime_sinusoid_transformed_col_name(
-                method=method,
-                unit=self.units_dict[column],
-                column=column,
-            )
+            self._get_output_name(method, column)
             for column in self.columns
             for method in self.method
         ]
+
+    def _get_output_name(self, method: str, column: str) -> str:
+        """Get name of output feature for a method/column combination.
+
+        Returns
+        -------
+        str:
+            name of output feature
+
+        """
+        return get_datetime_sinusoid_transformed_col_name(
+            method=method,
+            unit=self.units_dict[column],
+            column=column,
+        )
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
         """Map output features to inputs which they depend on.
@@ -2204,16 +2246,18 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
 
         """
         return {
-            f"{method}_"
-            "{self.period if not isinstance(self.period, dict) else self.period[column]}_"  # noqa: E501
-            "{self.units if not isinstance(self.units, dict) else self.units[column]}_"
-            "{column}": [column]
+            self._get_output_name(method, column): [column]
             for column in self.columns
             for method in self.method
         }
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -2226,25 +2270,29 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
         >>> transformer
         DatetimeSinusoidCalculator(columns=['a'], method=['sin'], units='month')
 
-        >>> transformer.select([])
-        DatetimeSinusoidCalculator(columns=[], method=[], units='month')
+        >>> transformer.select(["sin_month_a"])
+        DatetimeSinusoidCalculator(columns=['a'], method=['sin'], units='month')
 
         ```
 
         """
-        selected_columns = []
-        selected_methods = []
         lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                selected_columns.append(lineage[feature])
-                for method in self.method:
-                    if feature.startswith(f"{method}_"):
-                        selected_methods.append(method)
-                        break
+        selected_features = [feature for feature in features if feature in lineage]
 
-        self.columns = selected_columns
-        self.method = selected_methods
+        # outputs are the cross product of columns and methods
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.method = [
+            method
+            for method in self.method
+            if any(
+                self._get_output_name(method, col) in selected_features
+                for col in self.columns
+            )
+        ]
 
         return self
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -336,8 +336,13 @@ class RenameColumnsTransformer(BaseTransformer):
         """
         return {value: [key] for key, value in self.new_column_names.items()}
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------

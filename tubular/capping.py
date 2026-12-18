@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import warnings
+from typing import Self
 
 import narwhals as nw
 import numpy as np
@@ -700,8 +701,13 @@ class CappingTransformer(BaseCappingTransformer):
         self.is_fitted_ = True
         return self
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------
@@ -1009,8 +1015,13 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
         self.is_fitted_ = True
         return self
 
-    def select(self, features: list[str]) -> None:
+    def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
 
         Examples
         --------

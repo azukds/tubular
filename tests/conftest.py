@@ -218,6 +218,7 @@ def minimal_attribute_dict():
         "OneDKmeansTransformer": {
             "columns": "a",
             "new_column_name": "new",
+            "kmeans_kwargs": {"random_state": 42},
         },
         "OneHotEncodingTransformer": {
             "columns": ["a", "b"],
