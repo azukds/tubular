@@ -41,6 +41,7 @@ so this has been banned
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
+- feat: added function to filter pipelines in pipeline.py `#575 <https://github.com/azukds/tubular/issues/575>`_
 - feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>_`
 
 7.2.0 (10/12/2026)
