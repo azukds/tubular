@@ -557,6 +557,9 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     May need to overwrite specific tests in this class if the tested transformer modifies this behaviour.
     """
 
+    # abstract base class, cannot be fitted/transformed or list output features
+    select_tests_applicable = False
+
     # overload test as class needs special  handling to run
     @pytest.mark.parametrize(
         "minimal_dataframe_lookup",

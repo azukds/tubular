@@ -6,7 +6,7 @@ These transformers contain key checks to be applied in all cases.
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 import pandas as pd
@@ -239,6 +239,78 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
 
         """
         return self.columns
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = BaseTransformer(
+        ...     columns="a",
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a': ['a']}
+
+        ```
+
+        """
+        return {col: [col] for col in self.columns}
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Uses get_features_out_lineage to work out which input columns are
+        needed for the selected features, and drops the rest from self.columns.
+        Transformers holding per-column learned state, or extra per-column
+        arguments, should overload this to prune those too.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = BaseTransformer(
+        ...     columns=["a", "b"],
+        ... )
+        >>> transformer
+        BaseTransformer(columns=['a', 'b'])
+
+        >>> transformer.select(["a"])
+        BaseTransformer(columns=['a'])
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        needed_columns = {
+            column
+            for feature in features
+            if feature in lineage
+            for column in lineage[feature]
+        }
+
+        self.columns = [column for column in self.columns if column in needed_columns]
+
+        return self
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:

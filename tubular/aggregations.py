@@ -1,6 +1,6 @@
 """Contains transformers for performing data aggregations."""
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -370,6 +370,77 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         """
         return [f"{col}_{agg}" for col in self.columns for agg in self.aggregations]
 
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = AggregateRowsOverColumnTransformer(
+        ...     columns="a",
+        ...     aggregations=["min", "max"],
+        ...     key="b",
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_min': ['a'], 'a_max': ['a']}
+
+        ```
+
+        """
+        return {
+            col + "_" + agg: [col] for col in self.columns for agg in self.aggregations
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = AggregateRowsOverColumnTransformer(
+        ...     columns="a",
+        ...     aggregations=["min", "max"],
+        ...     key="b",
+        ... )
+        >>> transformer
+        AggregateRowsOverColumnTransformer(aggregations=['min', 'max'], columns=['a'],
+                                           key='b')
+
+        >>> transformer.select(["a_min"])
+        AggregateRowsOverColumnTransformer(aggregations=['min'], columns=['a'], key='b')
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        selected_features = [feature for feature in features if feature in lineage]
+
+        # outputs are the cross product of columns and aggregations, so selecting
+        # (e.g.) a_min and b_max keeps both columns and both aggregations
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.aggregations = [
+            agg
+            for agg in self.aggregations
+            if any(f"{col}_{agg}" in selected_features for col in self.columns)
+        ]
+
+        return self
+
     def get_transform_exprs(self) -> list[nw.Expr]:
         """Get transform expressions.
 
@@ -596,6 +667,78 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
 
         """
         return ["_".join(self.columns) + "_" + agg for agg in self.aggregations]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = AggregateColumnsOverRowTransformer(
+        ...     columns=["a", "b"],
+        ...     aggregations=["min", "max"],
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_b_min': ['a', 'b'], 'a_b_max': ['a', 'b']}
+
+        ```
+
+        """
+        return {
+            "_".join(self.columns) + "_" + agg: self.columns
+            for agg in self.aggregations
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Parameters
+        ----------
+        features:
+            list of features to select down to
+
+        Returns
+        -------
+        self
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = AggregateColumnsOverRowTransformer(
+        ...     columns=["a", "b"],
+        ...     aggregations=["min", "max"],
+        ... )
+        >>> transformer
+        AggregateColumnsOverRowTransformer(aggregations=['min', 'max'], bool_columns=[],
+                                           columns=['a', 'b'])
+
+        >>> transformer.select(["a_b_max"])
+        AggregateColumnsOverRowTransformer(aggregations=['max'], bool_columns=[],
+                                           columns=['a', 'b'])
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+
+        # columns are combined into a single output per aggregation, so are kept
+        # or dropped together
+        self.aggregations = [
+            agg
+            for agg in self.aggregations
+            if "_".join(self.columns) + "_" + agg in lineage
+            and "_".join(self.columns) + "_" + agg in features
+        ]
+        if not self.aggregations:
+            self.columns = []
+
+        return self
 
     def get_transform_exprs(self) -> list[nw.Expr]:
         """Get transform expressions.
