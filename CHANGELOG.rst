@@ -42,6 +42,7 @@ so this has been banned
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
 - feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>_`
+- bugfix: due to typo ToDatetimeTransformer was not running OtherBaseBehaviour tests, fixed this
 
 7.2.0 (10/12/2026)
 -------------------
