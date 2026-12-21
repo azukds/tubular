@@ -96,6 +96,4 @@ Module contents
 ---------------
 
 .. automodule:: tubular
-   :members:
-   :undoc-members:
-   :show-inheritance:
+   :no-members:

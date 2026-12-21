@@ -6,14 +6,28 @@
 Welcome to tubular's documentation!
 ===================================
 
+tubular implements feature engineering and pre-processing steps for tabular
+data, as scikit-learn compatible transformers that work on both pandas and
+polars dataframes.
+
+.. toctree::
+   :maxdepth: 1
+   :caption: User guide
+
+   Getting started <getting_started>
+   Choosing a transformer <transformers>
+   DataFrame backends <backends>
+   Pipelines and saving to JSON <pipelines>
+
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :caption: Reference
 
    API Documentation <tubular>
 
 .. toctree::
    :maxdepth: 1
+   :caption: Project
 
    Changelog <changelog>
    Contributing <contributing>

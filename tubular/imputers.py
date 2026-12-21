@@ -42,7 +42,7 @@ class BaseImputer(BaseTransformer):
     """Base class for imputers.
 
     Contains transform method that will use fill nulls with values from
-    self.impute_values_.
+    ``self.impute_values_``.
 
     Other imputers in this module should inherit from this class.
 
@@ -1033,7 +1033,7 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
     impute_values_ : dict
         Created during fit method. Dictionary of float / int (median)
         values of columns in the `columns` attribute. Keys of
-        `impute_values_` give the column names.
+        ``impute_values_`` give the column names.
     built_from_json: bool
         Indicates if transformer was reconstructed from json, which
         limits its supported functionality to .transform.
@@ -1229,7 +1229,7 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
     impute_values_ : dict
         Created during fit method. Dictionary of float / int (mean)
         values of columns in the columns attribute. Keys of
-        impute_values_ give the column names.
+        ``impute_values_`` give the column names.
     built_from_json: bool
         Indicates if transformer was reconstructed from json, which
         limits its supported functionality to .transform.
@@ -1411,7 +1411,7 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
     impute_values_ : dict
         Created during fit method. Dictionary of float / int (mode)
         values of columns in the columns attribute. Keys of
-        impute_values_ give the column names.
+        ``impute_values_`` give the column names.
     built_from_json: bool
         Indicates if transformer was reconstructed from json, which
         limits its supported functionality to .transform.
