@@ -33,7 +33,7 @@ class TestInit(
         with pytest.raises(
             BeartypeCallHintParamViolation,
         ):
-            OneDKmeansTransformer(columns=["b", "c"], new_column_name="a")
+            OneDKmeansTransformer(columns=["b", "c"])
 
 
 class TestFit(BaseNumericTransformerFitTests):
@@ -65,7 +65,6 @@ class TestFit(BaseNumericTransformerFitTests):
 
         df = df_generator(library=library)
         transformer = OneDKmeansTransformer(
-            new_column_name="b",
             columns="a",
         )
 
@@ -94,7 +93,7 @@ def expected_numeric_df_1(library="pandas"):
     df_dict = {
         "a": [4, 5, 4, 5, 2, 1, 3, 2, 1, 5],
         "b": [43, 77, 61, 29, 84, 29, 24, 40, 84, 96],
-        "new": [0, 1, 0, 0, 1, 0, 0, 0, 1, 1],
+        "kmeans_b": [0, 1, 0, 0, 1, 0, 0, 0, 1, 1],
     }
 
     return u.dataframe_init_dispatch(df_dict, library)
@@ -151,7 +150,7 @@ def expected_numeric_df_2(library="pandas"):
             "c",
             "a",
         ],
-        "new": [3, 0, 0, 3, 4, 3, 1, 3, 4, 0, 2, 1, 2, 1, 2],
+        "kmeans_b": [3, 0, 0, 3, 4, 3, 1, 3, 4, 0, 2, 1, 2, 1, 2],
     }
 
     return u.dataframe_init_dispatch(df_dict, library)
@@ -185,7 +184,6 @@ class TestTransform(
         x = OneDKmeansTransformer(
             columns="b",
             n_clusters=2,
-            new_column_name="new",
             kmeans_kwargs={"random_state": 42},
         ).fit(df)
 
@@ -214,7 +212,6 @@ class TestTransform(
         x = OneDKmeansTransformer(
             columns="b",
             n_clusters=2,
-            new_column_name="new",
             kmeans_kwargs={"random_state": 42},
         ).fit(df)
 
@@ -242,7 +239,6 @@ class TestTransform(
         x = OneDKmeansTransformer(
             columns="b",
             n_clusters=5,
-            new_column_name="new",
             kmeans_kwargs={"random_state": 42},
         ).fit(df)
         x = u._handle_from_json(x, from_json)
