@@ -776,13 +776,27 @@ class StringContainsTransformer(BaseTransformer):
         >>> transformer = StringContainsTransformer(columns=["a", "b"], reference="c")
 
         >>> transformer.get_features_out_lineage()
+        {'a_contains_c': ['a'], 'b_contains_c': ['b']}
+
+        # reference is only a dependency if it is a column
+        >>> transformer = StringContainsTransformer(
+        ...     columns=["a", "b"], reference="c", reference_as_column=True
+        ... )
+
+        >>> transformer.get_features_out_lineage()
         {'a_contains_c': ['a', 'c'], 'b_contains_c': ['b', 'c']}
 
         ```
 
         """
+        # reference is only an input column if reference_as_column, otherwise
+        # it is a literal value
         return {
-            f"{column}_contains_{self.reference}": [column, self.reference]
+            f"{column}_contains_{self.reference}": list(
+                dict.fromkeys(
+                    [column, self.reference] if self.reference_as_column else [column]
+                )
+            )
             for column in self.columns
         }
 

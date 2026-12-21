@@ -267,3 +267,44 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "StringContainsTransformer"
+
+    def test_lineage_excludes_literal_reference(self):
+        """A literal reference is not an input column, even if a column of the
+        same name exists."""
+        x = StringContainsTransformer(columns=["a", "b"], reference="c")
+
+        assert x.get_features_out_lineage() == {
+            "a_contains_c": ["a"],
+            "b_contains_c": ["b"],
+        }
+
+    def test_lineage_includes_column_reference(self):
+        x = StringContainsTransformer(
+            columns=["a", "b"], reference="c", reference_as_column=True
+        )
+
+        assert x.get_features_out_lineage() == {
+            "a_contains_c": ["a", "c"],
+            "b_contains_c": ["b", "c"],
+        }
+
+    def test_lineage_column_reference_also_in_columns(self):
+        """No duplicate dependency when the reference column is also transformed."""
+        x = StringContainsTransformer(
+            columns=["a", "c"], reference="c", reference_as_column=True
+        )
+
+        assert x.get_features_out_lineage() == {
+            "a_contains_c": ["a", "c"],
+            "c_contains_c": ["c"],
+        }
+
+    def test_select_with_column_reference_keeps_reference(self):
+        """Dropping outputs should not drop the reference arg or its column."""
+        x = StringContainsTransformer(
+            columns=["a", "b"], reference="c", reference_as_column=True
+        ).select(["b_contains_c"])
+
+        assert x.columns == ["b"]
+        assert x.reference == "c"
+        assert x.reference_as_column is True
