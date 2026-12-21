@@ -573,3 +573,55 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "OneHotEncodingTransformer"
+
+
+class TestSelect:
+    """Tests for select pruning of learnt values."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    @pytest.mark.parametrize(
+        "wanted_values", [None, {"b": ["a", "d"], "c": ["c", "e"]}]
+    )
+    @pytest.mark.parametrize(
+        ("features", "expected_columns", "expected_levels"),
+        [
+            # levels dropped within columns
+            (["b_a", "c_e"], ["b", "c"], {"b": ["a"], "c": ["e"]}),
+            # whole column dropped, levels in original order not select order
+            (["c_e", "c_c"], ["c"], {"c": ["c", "e"]}),
+        ],
+    )
+    def test_select_prunes_learnt_values_from_json(
+        self, library, wanted_values, features, expected_columns, expected_levels
+    ):
+        """Dropped columns and levels should not be retained in learnt values,
+        including in json, and a reloaded transformer should match."""
+        df = d.create_df_6(library=library)
+        x = OneHotEncodingTransformer(columns=["b", "c"], wanted_values=wanted_values)
+        x.fit(df)
+        full_output = nw.from_native(x.transform(df))
+
+        x.select(features)
+
+        expected_feature_names = {
+            column: [f"{column}_{level}" for level in levels]
+            for column, levels in expected_levels.items()
+        }
+
+        json_dict = x.to_json()
+        assert x.columns == expected_columns
+        assert json_dict["fit"]["categories_"] == expected_levels
+        assert json_dict["fit"]["new_feature_names_"] == expected_feature_names
+
+        output_features = [
+            feature for names in expected_feature_names.values() for feature in names
+        ]
+        output = nw.from_native(x.transform(df))
+        assert output.columns == [*df.columns, *output_features]
+        assert_frame_equal_dispatch(
+            output.select(output_features).to_native(),
+            full_output.select(output_features).to_native(),
+        )
+
+        reloaded = OneHotEncodingTransformer.from_json(json_dict)
+        assert_frame_equal_dispatch(reloaded.transform(df), output.to_native())

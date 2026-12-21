@@ -2109,6 +2109,10 @@ class OneHotEncodingTransformer(
                 ]
                 for column in self.columns
             }
+            # derived from categories_ in fit, and dumped to json
+            self.new_feature_names_ = {
+                column: self._get_feature_names(column) for column in self.columns
+            }
 
         return self
 
