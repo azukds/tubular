@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import narwhals as nw
 import numpy as np
@@ -765,6 +765,26 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         """
         return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Depends on fit having been called.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        """
+        self.check_is_fitted(["bins"])
+
+        return super().select(features)
+
     @block_from_json
     @nw.narwhalify
     def fit(self, X: FrameT, y: IntoSeriesT | None = None) -> OneDKmeansTransformer:
@@ -900,6 +920,8 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         ```
 
         """
+        self.check_is_fitted(["bins"])
+
         X = super().transform(X)
 
         # nothing to do if no columns (e.g. after select)
