@@ -821,9 +821,15 @@ class StringContainsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = self._get_columns_for_select(features)
+        # reference may be a column which is also in columns, so can't use
+        # lineage to decide which columns to keep
+        selected_features = set(features)
 
-        self.columns = selected_columns
+        self.columns = [
+            col
+            for col in self.columns
+            if f"{col}_contains_{self.reference}" in selected_features
+        ]
 
         return self
 

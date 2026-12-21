@@ -274,6 +274,11 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         in the order they appear in self.columns. Features which are not
         created by the transformer are ignored.
 
+        Note this assumes every column in the lineage which is also in
+        self.columns is transformed because it is needed. Transformers whose
+        outputs also depend on other columns (e.g. a reference column which
+        may itself be one of self.columns) should override select.
+
         Parameters
         ----------
         features: list[str]

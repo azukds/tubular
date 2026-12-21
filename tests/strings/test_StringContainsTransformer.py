@@ -308,3 +308,21 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
         assert x.columns == ["b"]
         assert x.reference == "c"
         assert x.reference_as_column is True
+
+    def test_select_column_reference_also_in_columns(self):
+        """A reference column which is also transformed is an input to every
+        output, but should not be kept unless its own output is selected."""
+        x = StringContainsTransformer(
+            columns=["a", "c"], reference="c", reference_as_column=True
+        ).select(["a_contains_c"])
+
+        assert x.columns == ["a"]
+        assert x.reference == "c"
+        assert x.get_feature_names_out() == ["a_contains_c"]
+
+    def test_select_own_output_of_reference_column(self):
+        x = StringContainsTransformer(
+            columns=["a", "c"], reference="c", reference_as_column=True
+        ).select(["c_contains_c", "c_contains_c"])
+
+        assert x.columns == ["c"]
