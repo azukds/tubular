@@ -1676,12 +1676,13 @@ class TestLineageAndSelectWithLevel:
         assert x.get_features_out_lineage() == {"b": ["b"], "c": ["c"]}
 
     def test_lineage_and_select_require_fit(self):
+        # lineage looks up fitted state directly, select checks it is fitted
         x = MeanResponseTransformer(columns=["b", "c"], level=["blue", "green"])
 
         with pytest.raises(AttributeError, match="column_to_encoded_columns"):
             x.get_features_out_lineage()
 
-        with pytest.raises(AttributeError, match="column_to_encoded_columns"):
+        with pytest.raises(NotFittedError):
             x.select(["b_blue"])
 
     @pytest.mark.parametrize("library", ["pandas", "polars"])

@@ -821,6 +821,10 @@ class CappingTransformer(BaseCappingTransformer):
         ```
 
         """
+        # learnt values are only needed if capping values come from quantiles
+        if self.capping_values is None:
+            self.check_is_fitted(["quantile_capping_values", "_replacement_values"])
+
         selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
@@ -1167,6 +1171,10 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
         ```
 
         """
+        # learnt values are only needed if capping values come from quantiles
+        if self.capping_values is None:
+            self.check_is_fitted(["quantile_capping_values", "_replacement_values"])
+
         selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns

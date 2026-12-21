@@ -1,6 +1,7 @@
 import narwhals as nw
 import polars as pl
 import pytest
+from sklearn.exceptions import NotFittedError
 
 import tests.test_data as d
 from tests.base_tests import (
@@ -182,3 +183,18 @@ class TestSelect:
 
         reloaded = CappingTransformer.from_json(json_dict)
         assert_frame_equal_dispatch(reloaded.transform(df), output)
+
+    def test_select_unfitted(self):
+        """select needs fit if capping values come from quantiles, but not if
+        they are provided directly."""
+        quantiles_transformer = CappingTransformer(
+            quantiles={"a": [0.1, 0.9], "b": [0.2, 0.8]}
+        )
+        with pytest.raises(NotFittedError):
+            quantiles_transformer.select(["a"])
+
+        capping_values_transformer = CappingTransformer(
+            capping_values={"a": [1, 5], "b": [2, 6]},
+        )
+        capping_values_transformer.select(["a"])
+        assert capping_values_transformer.columns == ["a"]

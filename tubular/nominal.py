@@ -407,6 +407,10 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
         ```
 
         """
+        self.check_is_fitted(
+            ["non_rare_levels", "rare_levels_record", "training_data_levels"]
+        )
+
         selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
@@ -1595,6 +1599,15 @@ class MeanResponseTransformer(
         ```
 
         """
+        self.check_is_fitted(
+            [
+                "mappings",
+                "return_dtypes",
+                "column_to_encoded_columns",
+                "encoded_columns",
+            ],
+        )
+
         selected_features = set(features)
 
         # filter down attr to wanted outputs
@@ -2068,10 +2081,12 @@ class OneHotEncodingTransformer(
         Examples
         --------
         ```pycon
+        >>> import polars as pl
         >>> transformer = OneHotEncodingTransformer(
         ...     columns="a",
         ...     wanted_values={"a": ["cat", "dog"]},
         ... )
+        >>> _ = transformer.fit(pl.DataFrame({"a": ["cat", "dog"]}))
         >>> transformer
         OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['cat', 'dog']})
 
@@ -2081,6 +2096,8 @@ class OneHotEncodingTransformer(
         ```
 
         """
+        self.check_is_fitted(["categories_", "new_feature_names_"])
+
         selected_features = set(features)
         selected_levels = {
             column: [
@@ -2099,20 +2116,19 @@ class OneHotEncodingTransformer(
         if self.wanted_values:
             self.wanted_values = selected_levels
 
-        # prune learned state, if fitted, as this is what drives transform
-        if hasattr(self, "categories_"):
-            self.categories_ = {
-                column: [
-                    level
-                    for level in self.categories_[column]
-                    if str(level) in {str(x) for x in selected_levels[column]}
-                ]
-                for column in self.columns
-            }
-            # derived from categories_ in fit, and dumped to json
-            self.new_feature_names_ = {
-                column: self._get_feature_names(column) for column in self.columns
-            }
+        # prune learned state, as this is what drives transform
+        self.categories_ = {
+            column: [
+                level
+                for level in self.categories_[column]
+                if str(level) in {str(x) for x in selected_levels[column]}
+            ]
+            for column in self.columns
+        }
+        # derived from categories_ in fit, and dumped to json
+        self.new_feature_names_ = {
+            column: self._get_feature_names(column) for column in self.columns
+        }
 
         return self
 

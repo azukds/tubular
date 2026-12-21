@@ -1737,6 +1737,33 @@ class SelectTests(_SelectApplicableMixin):
 
         assert_frame_equal_dispatch(df, x.transform(df))
 
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_unfitted_raises_not_fitted_error(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        """If transform needs the transformer to be fitted, then so does select,
+        and it should raise a clear NotFittedError (not e.g. an AttributeError)."""
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        # quick check if transformer needs to fit
+        # the FITS attr is not reliable due to e.g.
+        # CappingTransformer having fitting and non-fitting
+        # paths
+        try:
+            x.transform(df)
+        except NotFittedError:
+            pass
+        else:
+            # transform works unfitted, so select should too
+            x.select([])
+            return
+
+        with pytest.raises(NotFittedError):
+            x.select([])
+
 
 class OtherBaseBehaviourTests(
     ColumnsCheckTests,

@@ -204,17 +204,18 @@ class BaseImputer(BaseTransformer):
         ```
 
         """
+        self.check_is_fitted("impute_values_")
+
         selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
 
-        # prune learned state, if fitted
-        if hasattr(self, "impute_values_"):
-            self.impute_values_ = {
-                col: value
-                for col, value in self.impute_values_.items()
-                if col in selected_columns
-            }
+        # prune learned state
+        self.impute_values_ = {
+            col: value
+            for col, value in self.impute_values_.items()
+            if col in selected_columns
+        }
 
         return self
 
