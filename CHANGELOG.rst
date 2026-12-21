@@ -41,8 +41,13 @@ so this has been banned
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
-- feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>_`
+- feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>`_
 - bugfix: due to typo ToDatetimeTransformer was not running OtherBaseBehaviour tests, fixed this
+- bugfix: CompareTwoColumnsTransformer.get_feature_names_out now returns the column it creates (e.g. ['a>b']), rather than the input columns (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: BaseGenericDateTransformer and BaseDatetimeTransformer now raise a TypeError for get_feature_names_out (previously returned the input columns), get_features_out_lineage and select, as these methods only make sense for child classes (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: MeanResponseTransformer.get_feature_names_out now requires the transformer to be fitted whenever ``level`` is set (previously worked unfitted for a list of levels). For level='all', names are now ordered by column then level (previously sorted across all names), and fit now sorts the response levels so this is deterministic (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: CompareTwoColumnsTransformer, DifferenceTransformer, RatioTransformer, DateDifferenceTransformer, BetweenDatesTransformer and OneDKmeansTransformer now accept empty columns (previously an init error) and do nothing, so that select can remove all of their features (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: OneDKmeansTransformer.transform now raises a NotFittedError if not fitted (previously an AttributeError) (`#836 <https://github.com/azukds/tubular/pull/836>`_)
 - chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 
 7.2.0 (10/12/2026)
