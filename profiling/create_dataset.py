@@ -1,35 +1,66 @@
+"""Synthetic dataset for profiling the tubular pipeline."""
+
+from __future__ import annotations
+
+import numpy as np
 import pandas as pd
-from sklearn.datasets import fetch_california_housing
+import polars as pl
+
+BASE_NUMERIC_COLUMNS = ["AveOccup", "HouseAge", "Population"]
+N_COPIES = 7
 
 
-def create_standard_pandas_dataset() -> pd.DataFrame:
-    """Function to create the california housing dataset and alter it so that it can be transformed on by every transformer in fubular."""
-    # Load dataset
-    cali = fetch_california_housing()
-    cali_df = pd.DataFrame(cali["data"], columns=cali["feature_names"])
+def create_dataset(n_rows: int = 20_640, seed: int = 0) -> pl.DataFrame:
+    """Create a seeded synthetic dataset that every transformer in the profiling pipeline can use.
 
-    # Sample to introduce missing vals
-    cali_df["AveOccup"] = cali_df["AveOccup"].sample(frac=0.99, random_state=1)
-    cali_df["HouseAge"] = cali_df["HouseAge"].sample(frac=0.95, random_state=2)
-    cali_df["Population"] = cali_df["Population"].sample(frac=0.995, random_state=3)
+    Mimics the shape of the California housing data: numeric columns with
+    nulls, several categorical columns (one with a rare level, one with
+    two levels for OHE) and a numeric target ('AveRooms').
 
-    # Create a mock categorical feature same length as cali dataset
-    cat_list = ["a", "b", "c", "d", "e", "f", "g", "d", "h", "a"] * 2064
-    # Introduce rare level
-    cat_list[20] = "z"
-    # Fewer categorical leveles for OHE
-    cat_list_ohe = ["a", "b"] * 2064 * 5
+    Args:
+    ----
+        n_rows: number of rows to generate
+        seed: random seed
 
-    # Creating copies of levels so that later transformers still have e.g. missing values to impute
-    for i in ["1", "2", "3", "4"]:
-        cali_df["categorical_" + i] = cat_list
+    Returns:
+    -------
+        pl.DataFrame: dataset
 
-    cali_df["categorical_ohe"] = cat_list_ohe
+    """
+    rng = np.random.default_rng(seed)
 
-    for i in range(1, 8):
-        str_i = str(i)
-        cali_df[["HouseAge_" + str_i, "AveOccup_" + str_i, "Population_" + str_i]] = (
-            cali_df[["HouseAge", "AveOccup", "Population"]].copy()
-        )
+    def with_nulls(values: np.ndarray, null_frac: float) -> np.ndarray:
+        values = values.astype("float64")
+        values[rng.random(n_rows) < null_frac] = np.nan
+        return values
 
-    return cali_df
+    base = {
+        "AveRooms": rng.gamma(shape=9.0, scale=0.6, size=n_rows),
+        "AveOccup": with_nulls(rng.gamma(shape=3.0, scale=1.0, size=n_rows), 0.01),
+        "HouseAge": with_nulls(rng.integers(1, 53, size=n_rows), 0.05),
+        "Population": with_nulls(rng.gamma(shape=2.0, scale=700.0, size=n_rows), 0.005),
+    }
+
+    levels = np.array(["a", "b", "c", "d", "e", "f", "g", "d", "h", "a"])
+    cat = levels[rng.integers(0, len(levels), size=n_rows)].astype(object)
+    # rare level
+    cat[rng.random(n_rows) < 0.0005] = "z"
+
+    data = dict(base)
+    for i in range(1, 5):
+        data[f"categorical_{i}"] = cat
+    data["categorical_ohe"] = np.where(rng.random(n_rows) < 0.5, "a", "b").astype(
+        object
+    )
+
+    for i in range(1, N_COPIES + 1):
+        for col in BASE_NUMERIC_COLUMNS:
+            data[f"{col}_{i}"] = base[col]
+
+    # nan -> null for polars
+    return pl.DataFrame(data, nan_to_null=True)
+
+
+def to_pandas(df: pl.DataFrame) -> pd.DataFrame:
+    """Convert to pandas, keeping missing numerics as NaN."""
+    return df.to_pandas()

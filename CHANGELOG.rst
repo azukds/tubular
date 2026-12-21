@@ -41,6 +41,10 @@ so this has been banned
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
+- feat: replaced profiling scripts with profiling/benchmark_pipeline.py, which times fit, bulk transform and single row transform (via pre-built get_transform_exprs) of a full pipeline on pandas and polars, using a seeded synthetic dataset
+- feat: added gather_transform_exprs and apply_transform_exprs to tubular.pipeline, for low latency scoring with the expressions of a fitted pipeline
+- feat: added profiling/benchmark_threads.py, which sweeps POLARS_MAX_THREADS against batch size, and README/docs notes on live scoring
+- chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
 
 7.2.0 (10/12/2026)
 -------------------

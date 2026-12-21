@@ -10,7 +10,7 @@ from tubular.imputers import (
 )
 from tubular.mapping import MappingTransformer
 from tubular.nominal import (
-    GroupRareLevelsTransformer,
+    GroupRareStringLevelsTransformer,
     MeanResponseTransformer,
     OneHotEncodingTransformer,
 )
@@ -30,7 +30,7 @@ class TubularPipelineGenerator:
             "NullIndicator",
             "MappingTransformer",
             "MeanResponseTransformer",
-            "GroupRareLevelsTransformer",
+            "GroupRareStringLevelsTransformer",
             "OneHotEncodingTransformer",
         ]
 
@@ -74,8 +74,8 @@ class TubularPipelineGenerator:
         return MeanResponseTransformer(columns=["categorical_3"])
 
     @staticmethod
-    def get_GroupRareLevelsTransformer() -> GroupRareLevelsTransformer:
-        return GroupRareLevelsTransformer(columns=["categorical_4"])
+    def get_GroupRareStringLevelsTransformer() -> GroupRareStringLevelsTransformer:
+        return GroupRareStringLevelsTransformer(columns=["categorical_4"])
 
     @staticmethod
     def get_OneHotEncodingTransformer() -> OneHotEncodingTransformer:

@@ -29,6 +29,14 @@ There are a variety of transformers to assist with;
 - categorical encoding
 - numeric operations
 
+## Installation
+
+The easiest way to get `tubular` is directly from [pypi](https://pypi.org/project/tubular/) with;
+
+ `pip install tubular`
+
+## Quick start
+
 Here is a simple example of applying capping to two columns;
 
 ```python
@@ -125,57 +133,58 @@ print(pipeline)
 #                 ('MeanImputer', MeanImputer(columns=['b']))])
 ```
 
-We are currently in the process of rolling out support for polars lazyframes!
+## Live scoring
 
-track our progress below:
+For low latency scoring, gather the transformers' narwhals expressions once at start-up, then apply them directly to incoming rows.
 
-<!-- AUTO-GENERATED feature table -->
-|                                       | polars_compatible   | pandas_compatible   | jsonable           | lazyframe_compatible   |
-|---------------------------------------|---------------------|---------------------|--------------------|------------------------|
-| AggregateColumnsOverRowTransformer    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| AggregateRowsOverColumnTransformer    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| ArbitraryImputer                      | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| BetweenDatesTransformer               | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| BooleanImputer                        | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| CappingTransformer                    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| CategoricalImputer                    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| ColumnDtypeSetter                     | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| CompareTwoColumnsTransformer          | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| DateDifferenceTransformer             | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| DatetimeComponentExtractor            | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| DatetimeInfoExtractor                 | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| DatetimeSinusoidCalculator            | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| DifferenceTransformer                 | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| ExtractStringComponentsTransformer    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| GroupRareCategoricalLevelsTransformer | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| GroupRareLevelsTransformer            | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| GroupRareStringLevelsTransformer      | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| LowerCaseTransformer                  | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| MapBooleanColumnsTransformer          | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| MappingTransformer                    | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| MeanImputer                           | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| MeanResponseTransformer               | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| MedianImputer                         | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| ModeImputer                           | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| NullIndicator                         | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| NumberImputer                         | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| OneHotEncodingTransformer             | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| OutOfRangeNullTransformer             | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| RatioTransformer                      | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| RemoveCharactersTransformer           | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| RenameColumnsTransformer              | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| SetValueTransformer                   | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| StringContainsTransformer             | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| StringImputer                         | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| ToDatetimeTransformer                 | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-| WhenThenOtherwiseTransformer          | :heavy_check_mark:  | :heavy_check_mark:  | :heavy_check_mark: | :heavy_check_mark:     |
-<!-- /AUTO-GENERATED feature table -->
+### Scoring with expressions
 
-## Installation
+```python
+import polars as pl
+from sklearn.pipeline import Pipeline
 
-The easiest way to get `tubular` is directly from [pypi](https://pypi.org/project/tubular/) with;
+from tubular.imputers import MeanImputer
+from tubular.numeric import RatioTransformer
+from tubular.pipeline import apply_transform_exprs, gather_transform_exprs
 
- `pip install tubular`
+pipeline = Pipeline(
+    [
+        ("mean imputation", MeanImputer(columns=["a", "b"])),
+        ("divide_b_by_c", RatioTransformer(columns=["b", "c"])),
+    ],
+)
+
+fit_df = pl.DataFrame({"a": [1, 15, 18, 25], "b": [6, 2, 7, 1], "c": [1, 2, 3, 4]})
+pipeline.fit(fit_df)
+
+# exprs should be gathered offline, e.g. in container init
+exprs_list = gather_transform_exprs(pipeline)
+
+# scoring then works directly with the gathered expressions
+row_to_score = pl.DataFrame({"a": [1], "b": [None], "c": [1]})
+apply_transform_exprs(row_to_score, exprs_list)
+```
+
+### Limiting polars threads
+
+**For processes that only score single rows or small batches with polars, set `POLARS_MAX_THREADS=1`.** Polars spreads work across all available cores, and for small inputs that thread pool overhead can cost more than the transformation itself.
+
+Polars reads the setting once, at import, so it has to be applied before polars is imported:
+
+```shell
+POLARS_MAX_THREADS=1 python score.py
+```
+
+Full pipeline `transform` on polars, median / p95, on one machine (polars 2.1.0, WSL2, 14 logical CPUs, tubular 8.0.0):
+
+| Rows      | Default threads   | `POLARS_MAX_THREADS=1` |
+|-----------|-------------------|------------------------|
+| 1         | 36.1 ms / 44.8 ms | 4.3 ms / 6.8 ms        |
+| 10,000    | 36.4 ms / 43.5 ms | 5.4 ms / 6.8 ms        |
+| 100,000   | 46.5 ms / 48.2 ms | 17.0 ms / 18.9 ms      |
+| 1,000,000 | 134 ms / 138 ms   | 143 ms / 148 ms        |
+
+To reproduce the table, run [`profiling/benchmark_threads.py`](profiling/benchmark_threads.py) from the `profiling` directory. See the [live scoring docs](https://tubular.readthedocs.io/en/latest/live_scoring.html) for more detail.
 
 ## Documentation
 

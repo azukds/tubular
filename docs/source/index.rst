@@ -11,6 +11,7 @@ Welcome to tubular's documentation!
    :caption: Contents:
 
    API Documentation <tubular>
+   Live scoring <live_scoring>
 
 .. toctree::
    :maxdepth: 1
