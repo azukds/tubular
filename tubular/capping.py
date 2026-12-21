@@ -837,6 +837,12 @@ class CappingTransformer(BaseCappingTransformer):
                 for col, value in self.quantiles.items()
                 if col in selected_columns
             }
+            # learnt from quantiles in fit, and dumped to json
+            self.quantile_capping_values = {
+                col: value
+                for col, value in self.quantile_capping_values.items()
+                if col in selected_columns
+            }
 
         self._replacement_values = {
             col: value
@@ -1183,6 +1189,12 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
                 for col, value in self.quantile_capping_values.items()
                 if col in selected_columns
             }
+
+        self._replacement_values = {
+            col: value
+            for col, value in self._replacement_values.items()
+            if col in selected_columns
+        }
 
         return self
 

@@ -154,3 +154,31 @@ class TestOtherBaseBehaviour(
             transformer.get_params()
         except AttributeError as e:
             pytest.fail(f"AttributeError was raised: {e}")
+
+
+class TestSelect:
+    """Tests for select pruning of learnt values."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_prunes_quantile_values_from_json(self, library):
+        """Dropped columns should not be retained in learnt values, including
+        in json, and a reloaded transformer should match."""
+        df = d.create_numeric_df_1(library=library)
+        x = CappingTransformer(quantiles={"a": [0.1, 0.9], "b": [0.2, 0.8]}).fit(df)
+        full_output = nw.from_native(x.transform(df))
+
+        x.select(["a"])
+
+        json_dict = x.to_json()
+        assert set(json_dict["init"]["quantiles"]) == {"a"}
+        assert set(json_dict["fit"]["quantile_capping_values"]) == {"a"}
+        assert set(json_dict["fit"]["_replacement_values"]) == {"a"}
+
+        output = x.transform(df)
+        assert_frame_equal_dispatch(
+            nw.from_native(output).select("a").to_native(),
+            full_output.select("a").to_native(),
+        )
+
+        reloaded = CappingTransformer.from_json(json_dict)
+        assert_frame_equal_dispatch(reloaded.transform(df), output)
