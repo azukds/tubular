@@ -208,11 +208,10 @@ class BaseGenericDateTransformer(
         ```pycon
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
 
         >>> transformer.get_features_out_lineage()
-        {'bla': ['a', 'b']}
+        {'a_b_difference_D': ['a', 'b']}
 
         ```
 
@@ -253,13 +252,12 @@ class BaseGenericDateTransformer(
         ```pycon
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
         >>> transformer
-        DateDifferenceTransformer(columns=['a', 'b'], new_column_name='bla')
+        DateDifferenceTransformer(columns=['a', 'b'])
 
         >>> transformer.select([])
-        DateDifferenceTransformer(columns=[], new_column_name='bla')
+        DateDifferenceTransformer(columns=[])
 
         ```
 
