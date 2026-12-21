@@ -337,12 +337,7 @@ class ExtractStringComponentsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = []
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                original_column = lineage[feature][0]
-                selected_columns.append(original_column)
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
 
@@ -781,13 +776,27 @@ class StringContainsTransformer(BaseTransformer):
         >>> transformer = StringContainsTransformer(columns=["a", "b"], reference="c")
 
         >>> transformer.get_features_out_lineage()
+        {'a_contains_c': ['a'], 'b_contains_c': ['b']}
+
+        # reference is only a dependency if it is a column
+        >>> transformer = StringContainsTransformer(
+        ...     columns=["a", "b"], reference="c", reference_as_column=True
+        ... )
+
+        >>> transformer.get_features_out_lineage()
         {'a_contains_c': ['a', 'c'], 'b_contains_c': ['b', 'c']}
 
         ```
 
         """
+        # reference is only an input column if reference_as_column, otherwise
+        # it is a literal value
         return {
-            f"{column}_contains_{self.reference}": [column, self.reference]
+            f"{column}_contains_{self.reference}": list(
+                dict.fromkeys(
+                    [column, self.reference] if self.reference_as_column else [column]
+                )
+            )
             for column in self.columns
         }
 
@@ -812,14 +821,15 @@ class StringContainsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = []
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                original_column = lineage[feature][0]
-                selected_columns.append(original_column)
+        # reference may be a column which is also in columns, so can't use
+        # lineage to decide which columns to keep
+        selected_features = set(features)
 
-        self.columns = selected_columns
+        self.columns = [
+            col
+            for col in self.columns
+            if f"{col}_contains_{self.reference}" in selected_features
+        ]
 
         return self
 

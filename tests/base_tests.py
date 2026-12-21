@@ -153,33 +153,6 @@ class ColumnStrListInitTests(GenericInitTests):
             uninitialized_transformers[self.transformer_name](**args)
 
 
-class NewColumnNameInitMixintests:
-    """
-    Tests for BaseTransformer.init() behaviour specific to when a transformer accepts a "new_column_name" column.
-    Note this deliberately avoids starting with "Tests" so that the tests are not run on import.
-    """
-
-    @pytest.mark.parametrize(
-        "new_column_type",
-        [1, True, {"a": 1}, [1, 2], None, np.inf, np.nan],
-    )
-    def test_new_column_name_type_error(
-        self,
-        new_column_type,
-        minimal_attribute_dict,
-        uninitialized_transformers,
-    ):
-        """Test an error is raised if any type other than str passed to new_column_name"""
-
-        args = minimal_attribute_dict[self.transformer_name].copy()
-        args["new_column_name"] = new_column_type
-
-        with pytest.raises(
-            BeartypeCallHintParamViolation,
-        ):
-            uninitialized_transformers[self.transformer_name](**args)
-
-
 class SeparatorInitMixintests:
     """
     Tests for BaseTransformer.init() behaviour specific to when a transformer accepts a "separator" column.
@@ -1569,6 +1542,51 @@ class GetFeaturesOutLineageTests(_SelectApplicableMixin):
                 f"{x.classname()}: lineage for {output} references columns {missing} not in input data"
             )
 
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_lineage_is_independent_of_transformer(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """Mutating the returned lineage should not change the transformer, and
+        each output should have its own list of inputs."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        columns_before = list(x.columns)
+        lineage_before = {
+            output: list(inputs)
+            for output, inputs in x.get_features_out_lineage().items()
+        }
+
+        lineage = x.get_features_out_lineage()
+
+        # check that there are n different list mem allocations for
+        # n different lineage keys
+        assert len({id(inputs) for inputs in lineage.values()}) == len(lineage), (
+            f"{x.classname()}: lineage outputs share the same list of inputs"
+        )
+
+        for inputs in lineage.values():
+            inputs.append("mutated")
+        lineage.clear()
+
+        assert x.columns == columns_before, (
+            f"{x.classname()}: mutating lineage changed columns to {x.columns}"
+        )
+        assert x.get_features_out_lineage() == lineage_before, (
+            f"{x.classname()}: mutating lineage changed later lineage"
+        )
+
 
 class SelectTests(_SelectApplicableMixin):
     """
@@ -1672,6 +1690,222 @@ class SelectTests(_SelectApplicableMixin):
                 full_output.select(feature).to_native(),
                 selected_output.select(feature).to_native(),
             )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_select_multiple_and_repeated_features_gives_no_duplicates(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """Selecting several features from one column, or repeating features,
+        should not duplicate columns, and transform should match the full
+        transformer."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        full = copy.deepcopy(x)
+        full.fit(df, df["c"])
+        full_output = nw.from_native(full.transform(df))
+        features = list(full.get_feature_names_out())
+
+        selected = copy.deepcopy(full).select([*features, *reversed(features)])
+
+        assert len(selected.columns) == len(set(selected.columns)), (
+            f"{x.classname()}: select produced duplicate columns {selected.columns}"
+        )
+        assert list(selected.get_feature_names_out()) == features, (
+            f"{x.classname()}: select of all features changed outputs"
+        )
+
+        assert_frame_equal_dispatch(
+            full_output.to_native(),
+            nw.from_native(selected.transform(df)).to_native(),
+        )
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_nothing_gives_no_features(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        """Selecting no features should leave a transformer which creates none,
+        without errors from get_feature_names_out or get_features_out_lineage."""
+        x = self._fitted_transformer(
+            self.transformer_name, initialized_transformers, minimal_dataframe_lookup
+        )
+
+        x.select([])
+
+        assert list(x.get_feature_names_out()) == [], (
+            f"{x.classname()}: select([]) left features {x.get_feature_names_out()}"
+        )
+        assert x.get_features_out_lineage() == {}, (
+            f"{x.classname()}: select([]) left lineage {x.get_features_out_lineage()}"
+        )
+
+    @pytest.mark.parametrize("from_json", [True, False])
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_select_nothing_then_transform_does_nothing(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+        from_json,
+    ):
+        """After selecting no features, the transformer (including once
+        reconstructed from json) should still transform without error, and
+        leave the data unchanged."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False, from_json=from_json):
+            return
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        x.select([])
+
+        x = _handle_from_json(x, from_json=from_json)
+
+        assert_frame_equal_dispatch(df, x.transform(df))
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_unfitted_raises_not_fitted_error(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        """If transform needs the transformer to be fitted, then so does select,
+        and it should raise a clear NotFittedError (not e.g. an AttributeError)."""
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        # quick check if transformer needs to fit
+        # the FITS attr is not reliable due to e.g.
+        # CappingTransformer having fitting and non-fitting
+        # paths
+        try:
+            x.transform(df)
+        except NotFittedError:
+            pass
+        else:
+            # transform works unfitted, so select should too
+            x.select([])
+            return
+
+        with pytest.raises(NotFittedError):
+            x.select([])
+
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_select_then_json_round_trip_matches(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """A transformer reconstructed from json after select should transform
+        in the same way as the selected transformer."""
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False, from_json=True):
+            pytest.skip(f"{self.transformer_name}: json not applicable")
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        # first feature only
+        x.select(list(x.get_feature_names_out())[:1])
+
+        expected = x.transform(df)
+        reloaded = x.from_json(x.to_json())
+
+        assert reloaded.columns == x.columns
+        assert list(reloaded.get_feature_names_out()) == list(x.get_feature_names_out())
+        assert_frame_equal_dispatch(reloaded.transform(df), expected)
+
+    @pytest.mark.parametrize(
+        "two_column_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["two_column_dataframe_lookup"],
+    )
+    def test_select_reordered_features_gives_same_transformer(
+        self,
+        two_column_attribute_dict,
+        two_column_dataframe_lookup,
+        uninitialized_transformers,
+    ):
+        """The order features are requested in should not change the transformer."""
+        if self.transformer_name not in two_column_attribute_dict:
+            pytest.skip(f"{self.transformer_name}: no two column config")
+
+        x = uninitialized_transformers[self.transformer_name](
+            **two_column_attribute_dict[self.transformer_name]
+        )
+        df = two_column_dataframe_lookup[self.transformer_name]
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        features = list(x.get_feature_names_out())
+        columns = list(x.columns)
+        expected = x.transform(df)
+
+        x.select(list(reversed(features)))
+
+        assert list(x.columns) == columns
+        assert list(x.get_feature_names_out()) == features
+        assert_frame_equal_dispatch(x.transform(df), expected)
+
+    @pytest.mark.parametrize(
+        "two_column_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["two_column_dataframe_lookup"],
+    )
+    def test_two_column_select_then_json_round_trip_matches(
+        self,
+        two_column_attribute_dict,
+        two_column_dataframe_lookup,
+        uninitialized_transformers,
+    ):
+        """After selecting one feature of a two column transformer, a transformer
+        rebuilt from json should behave the same."""
+        if self.transformer_name not in two_column_attribute_dict:
+            pytest.skip(f"{self.transformer_name}: no two column config")
+
+        x = uninitialized_transformers[self.transformer_name](
+            **two_column_attribute_dict[self.transformer_name]
+        )
+        df = two_column_dataframe_lookup[self.transformer_name]
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        if _check_if_skip_test(x, df, lazy=False, from_json=True):
+            pytest.skip(f"{self.transformer_name}: json not applicable")
+
+        x.select(list(x.get_feature_names_out())[:1])
+
+        expected = x.transform(df)
+        reloaded = x.from_json(x.to_json())
+
+        assert reloaded.columns == x.columns
+        assert list(reloaded.get_feature_names_out()) == list(x.get_feature_names_out())
+        assert_frame_equal_dispatch(reloaded.transform(df), expected)
 
 
 class OtherBaseBehaviourTests(

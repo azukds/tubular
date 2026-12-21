@@ -529,3 +529,55 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "DatetimeSinusoidCalculator"
+
+
+class TestSelect:
+    """Tests for select pruning of per column attributes."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    @pytest.mark.parametrize(
+        ("units", "period", "expected_units", "expected_period"),
+        [
+            # per column dicts should be pruned
+            (
+                {"a": "month", "b": "day"},
+                {"a": 12, "b": 31},
+                {"a": "month"},
+                {"a": 12},
+            ),
+            # scalars are shared across columns, so are unchanged
+            ("month", 12, "month", 12),
+        ],
+    )
+    def test_select_prunes_per_column_args(
+        self, library, units, period, expected_units, expected_period
+    ):
+        """Dropped columns should not be retained in units/period (including in
+        json), and a reloaded transformer should match."""
+        df = d.create_datediff_test_df(library=library)
+        x = DatetimeSinusoidCalculator(
+            columns=["a", "b"], method="sin", units=units, period=period
+        )
+        full_output = nw.from_native(x.transform(df))
+
+        x.select(["sin_month_a"])
+
+        assert x.columns == ["a"]
+        assert x.units == expected_units
+        assert x.period == expected_period
+        assert x.units_dict == {"a": "month"}
+        assert x.period_dict == {"a": 12}
+
+        json_dict = x.to_json()
+        assert json_dict["init"]["units"] == expected_units
+        assert json_dict["init"]["period"] == expected_period
+
+        output = nw.from_native(x.transform(df))
+        assert output.columns == [*df.columns, "sin_month_a"]
+        assert_frame_equal_dispatch(
+            output.select("sin_month_a").to_native(),
+            full_output.select("sin_month_a").to_native(),
+        )
+
+        reloaded = DatetimeSinusoidCalculator.from_json(json_dict)
+        assert_frame_equal_dispatch(reloaded.transform(df), output.to_native())

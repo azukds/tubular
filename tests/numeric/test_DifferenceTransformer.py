@@ -6,7 +6,7 @@ from beartype.roar import BeartypeCallHintParamViolation
 
 from tests import utils as u
 from tests.base_tests import (
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
     OtherBaseBehaviourTests,
 )
 from tests.numeric.test_BaseNumericTransformer import (
@@ -25,7 +25,7 @@ def create_difference_test_df(library="pandas"):
 
 
 class TestDifferenceTransformerInit(
-    BaseNumericTransformerInitTests, EmptyColumnsFailTests
+    BaseNumericTransformerInitTests, EmptyColumnsFitTransformPassTests
 ):
     """Tests for init method in DifferenceTransformer."""
 

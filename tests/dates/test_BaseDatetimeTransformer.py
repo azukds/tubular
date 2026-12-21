@@ -9,7 +9,6 @@ from tests.base_tests import (
     ColumnStrListInitTests,
     GenericFitTests,
     GenericTransformTests,
-    NewColumnNameInitMixintests,
     OtherBaseBehaviourTests,
     ReturnNativeTests,
 )
@@ -87,7 +86,6 @@ class DatetimeMixinTransformTests:
 
 
 class TestInit(
-    NewColumnNameInitMixintests,
     ColumnStrListInitTests,
 ):
     """Generic tests for transformer.init()."""
@@ -135,3 +133,34 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     @pytest.mark.skip
     def test_get_feature_names_out_matches_new_features(self):
         return
+
+
+class TestChildClassOnlyMethods:
+    """Tests for methods which can only be called on child classes of BaseDatetimeTransformer."""
+
+    @classmethod
+    def setup_class(cls):
+        cls.transformer_name = "BaseDatetimeTransformer"
+
+    @pytest.mark.parametrize(
+        ("method", "args"),
+        [
+            ("get_feature_names_out", []),
+            ("get_features_out_lineage", []),
+            ("select", [["a"]]),
+        ],
+    )
+    def test_child_class_only_methods_raise_for_base_class(
+        self, uninitialized_transformers, minimal_attribute_dict, method, args
+    ):
+        """Methods which only make sense for child classes should raise a
+        TypeError naming the method called."""
+        x = uninitialized_transformers[self.transformer_name](
+            **minimal_attribute_dict[self.transformer_name]
+        )
+
+        with pytest.raises(
+            TypeError,
+            match=f"{self.transformer_name}: {method} method can only be called",
+        ):
+            getattr(x, method)(*args)

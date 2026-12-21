@@ -18,6 +18,7 @@ from tubular._utils import (
     _collect_series,
     _convert_dataframe_to_narwhals,
     _convert_series_to_narwhals,
+    _filter_column_dict,
     _is_null,
     _return_narwhals_or_native_dataframe,
     _sort_dict,
@@ -373,6 +374,57 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
                 self.training_data_levels[c] = present_levels[c]
 
         self.is_fitted_ = True
+
+        return self
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Per column attributes (including fitted state) are pruned to the
+        selected columns. Depends on fit having been called.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = GroupRareStringLevelsTransformer(columns=["a", "b"])
+        >>> df = pl.DataFrame({"a": ["x", "y"], "b": ["p", "q"]})
+        >>> _ = transformer.fit(df)
+
+        >>> transformer.select(["a"]).cut_off_percent
+        {'a': 0.01}
+
+        ```
+
+        """
+        self.check_is_fitted(
+            ["non_rare_levels", "rare_levels_record", "training_data_levels"]
+        )
+
+        selected_columns = self._get_columns_for_select(features)
+
+        self.columns = selected_columns
+
+        for attribute in (
+            "cut_off_percent",
+            "non_rare_levels",
+            "rare_levels_record",
+            "training_data_levels",
+        ):
+            value = getattr(self, attribute)
+            # training_data_levels is None if unseen_levels_to_rare
+            if value is not None:
+                setattr(self, attribute, _filter_column_dict(value, selected_columns))
 
         return self
 
@@ -926,20 +978,15 @@ class MeanResponseTransformer(
         >>> transformer.get_feature_names_out()
         ['a']
 
-        >>> transformer = MeanResponseTransformer(
-        ...     columns="a",
-        ...     prior=1,
-        ...     level=["x", "y"],
-        ...     unseen_level_handling="mean",
+        >>> test_df = pl.DataFrame(
+        ...     {"a": ["x", "y", "x"], "b": ["cat", "dog", "rat"]}
         ... )
 
-        >>> transformer.get_feature_names_out()
-        ['a_x', 'a_y']
-
+        # multi level cases depend on fit having been called
         >>> transformer = MeanResponseTransformer(
         ...     columns="a",
         ...     prior=1,
-        ...     level="all",
+        ...     level=["cat", "dog"],
         ...     unseen_level_handling="mean",
         ... )
 
@@ -948,8 +995,16 @@ class MeanResponseTransformer(
         ...
         sklearn.exceptions.NotFittedError: ...
 
-        >>> test_df = pl.DataFrame(
-        ...     {"a": ["x", "y", "x"], "b": ["cat", "dog", "rat"]}
+        >>> _ = transformer.fit(test_df, test_df["b"])
+
+        >>> transformer.get_feature_names_out()
+        ['a_cat', 'a_dog']
+
+        >>> transformer = MeanResponseTransformer(
+        ...     columns="a",
+        ...     prior=1,
+        ...     level="all",
+        ...     unseen_level_handling="mean",
         ... )
 
         >>> _ = transformer.fit(test_df, test_df["b"])
@@ -960,22 +1015,16 @@ class MeanResponseTransformer(
         ```
 
         """
-        # if level is specified as 'all', this function
-        # depends on fit having been called
-        if self.level == "all":
-            self.check_is_fitted("encoded_columns")
+        if self.MULTI_LEVEL:
+            self.check_is_fitted("column_to_encoded_columns")
 
-            return self.encoded_columns
-
-        return (
-            self.columns
-            if not self.MULTI_LEVEL
-            else [
-                column + "_" + str(level)
+            return [
+                encoded_column
                 for column in self.columns
-                for level in self.level
+                for encoded_column in self.column_to_encoded_columns[column]
             ]
-        )
+
+        return self.columns
 
     @block_from_json
     def _prior_regularisation(
@@ -1218,11 +1267,12 @@ class MeanResponseTransformer(
             weights_column, self.verbose
         )
 
-        y_vals = y.unique().to_list()
-
         if (response_null_count := y.is_null().sum()) > 0:
             msg = f"{self.classname()}: y has {response_null_count} null values"
             raise ValueError(msg)
+
+        # sort, so level order (and so output names) is deterministic
+        y_vals = sorted(y.unique().to_list())
 
         X_y = self._combine_X_y(X, y, return_native_override=False)
         response_column = "_temporary_response"
@@ -1462,8 +1512,56 @@ class MeanResponseTransformer(
                     c: unseen_level_results[c].item(0) for c in self.encoded_columns
                 }
 
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        With `level` set, output features are named
+        [column]_[level], and depend on the single input column.
+        Depends on fit having been called.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = MeanResponseTransformer(
+        ...     columns="a",
+        ...     prior=1,
+        ...     level="all",
+        ...     unseen_level_handling="mean",
+        ... )
+        >>> df = pl.DataFrame({"a": ["x", "y"], "b": ["cat", "dog"]})
+        >>> _ = transformer.fit(df, df["b"])
+
+        >>> # sorted, as level order depends on the response values seen in fit
+        >>> sorted(transformer.get_features_out_lineage().items())
+        [('a_cat', ['a']), ('a_dog', ['a'])]
+
+        ```
+
+        """
+        return {
+            encoded_column: [column]
+            for column in self.columns
+            for encoded_column in self.column_to_encoded_columns[column]
+        }
+
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Features are the output names, so [column]_[level] when `level` is
+        set. Any combination of columns and levels can be selected. Note
+        that `level` is not edited, and is not used for output names once
+        fitted. Depends on fit having been called.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
 
         Returns
         -------
@@ -1487,31 +1585,82 @@ class MeanResponseTransformer(
         >>> transformer.select(["a"])
         MeanResponseTransformer(columns=['a'], prior=1, unseen_level_handling='mean')
 
+        >>> transformer = MeanResponseTransformer(
+        ...     columns=["a", "b"],
+        ...     prior=1,
+        ...     level="all",
+        ...     unseen_level_handling="mean",
+        ... )
+        >>> df = df.with_columns(c=pl.Series(["u", "v"]))
+        >>> _ = transformer.fit(df, df["c"])
+        >>> transformer.select(["a_u"]).get_feature_names_out()
+        ['a_u']
+
         ```
 
         """
-        lineage = self.get_features_out_lineage()
-        selected_columns = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
+        self.check_is_fitted(
+            [
+                "mappings",
+                "return_dtypes",
+                "column_to_encoded_columns",
+                "encoded_columns",
+            ],
+        )
 
-        self.columns = selected_columns
+        selected_features = set(features)
 
-        # prune learned state/per column arguments, where they exist
+        # filter down attr to wanted outputs
+        selected = {
+            column: [
+                encoded_column
+                for encoded_column in self.column_to_encoded_columns[column]
+                if encoded_column in selected_features
+            ]
+            for column in self.columns
+        }
+
+        # filter out empty dict entries
+        selected = {
+            column: selected_encoded_columns
+            for column, selected_encoded_columns in selected.items()
+            if selected_encoded_columns
+        }
+
+        # flatted to list of selected columns
+        selected_encoded_columns_flat = {
+            selected_encoded_column
+            for selected_encoded_columns in selected.values()
+            for selected_encoded_column in selected_encoded_columns
+        }
+
+        self.columns = list(selected)
+
+        # prune learned state, keyed by encoded column
         for attribute in (
             "mappings",
+            "mappings_from_null",
             "unseen_levels_encoding_dict",
             "return_dtypes",
-            "column_to_encoded_columns",
+            "encoded_columns_to_columns",
+            "encoded_columns_to_response_columns",
         ):
-            value = getattr(self, attribute, None)
-            if isinstance(value, dict):
-                setattr(
-                    self,
-                    attribute,
-                    {col: val for col, val in value.items() if col in selected_columns},
-                )
+            setattr(
+                self,
+                attribute,
+                {
+                    k: v
+                    for k, v in getattr(self, attribute).items()
+                    if k in selected_encoded_columns_flat
+                },
+            )
+
+        self.column_to_encoded_columns = selected
+        self.encoded_columns = [
+            encoded_column
+            for encoded_column in self.encoded_columns
+            if encoded_column in selected_encoded_columns_flat
+        ]
 
         return self
 
@@ -1890,8 +2039,9 @@ class OneHotEncodingTransformer(
         ...     wanted_values={"a": ["cat", "dog"]},
         ... )
 
-        >>> transformer.get_features_out_lineage()
-        {'a_cat': ['a'], 'a_dog': ['a']}
+        >>> # sorted, as level order depends on the response values seen in fit
+        >>> sorted(transformer.get_features_out_lineage().items())
+        [('a_cat', ['a']), ('a_dog', ['a'])]
 
         ```
 
@@ -1931,10 +2081,12 @@ class OneHotEncodingTransformer(
         Examples
         --------
         ```pycon
+        >>> import polars as pl
         >>> transformer = OneHotEncodingTransformer(
         ...     columns="a",
         ...     wanted_values={"a": ["cat", "dog"]},
         ... )
+        >>> _ = transformer.fit(pl.DataFrame({"a": ["cat", "dog"]}))
         >>> transformer
         OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['cat', 'dog']})
 
@@ -1944,6 +2096,8 @@ class OneHotEncodingTransformer(
         ```
 
         """
+        self.check_is_fitted(["categories_", "new_feature_names_"])
+
         selected_features = set(features)
         selected_levels = {
             column: [
@@ -1962,16 +2116,19 @@ class OneHotEncodingTransformer(
         if self.wanted_values:
             self.wanted_values = selected_levels
 
-        # prune learned state, if fitted, as this is what drives transform
-        if hasattr(self, "categories_"):
-            self.categories_ = {
-                column: [
-                    level
-                    for level in self.categories_[column]
-                    if str(level) in {str(x) for x in selected_levels[column]}
-                ]
-                for column in self.columns
-            }
+        # prune learned state, as this is what drives transform
+        self.categories_ = {
+            column: [
+                level
+                for level in self.categories_[column]
+                if str(level) in {str(x) for x in selected_levels[column]}
+            ]
+            for column in self.columns
+        }
+        # derived from categories_ in fit, and dumped to json
+        self.new_feature_names_ = {
+            column: self._get_feature_names(column) for column in self.columns
+        }
 
         return self
 

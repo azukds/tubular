@@ -44,7 +44,7 @@ def _fitted_transformer() -> DateDifferenceTransformer:
 
     This transformer does not fit, so it is ready after init.
     """
-    return DateDifferenceTransformer(columns=["a", "b"], new_column_name="a_diff_b")
+    return DateDifferenceTransformer(columns=["a", "b"])
 
 
 def test_transform_single_row(benchmark, get_single_row_dates_df):

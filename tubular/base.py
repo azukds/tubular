@@ -267,6 +267,52 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         """
         return {col: [col] for col in self.columns}
 
+    def _get_columns_for_select(self, features: list[str]) -> list[str]:
+        """Get input columns needed to create selected output features.
+
+        Uses get_features_out_lineage, and returns columns without duplicates,
+        in the order they appear in self.columns. Features which are not
+        created by the transformer are ignored.
+
+        Note this assumes every column in the lineage which is also in
+        self.columns is transformed because it is needed. Transformers whose
+        outputs also depend on other columns (e.g. a reference column which
+        may itself be one of self.columns) should override select.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        list[str]:
+            input columns needed for the selected features
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = BaseTransformer(
+        ...     columns=["a", "b"],
+        ... )
+
+        >>> transformer._get_columns_for_select(["b", "b", "c"])
+        ['b']
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        needed_columns = {
+            column
+            for feature in features
+            if feature in lineage
+            for column in lineage[feature]
+        }
+
+        # note, fromkeys converts to set while preserving order
+        return list(dict.fromkeys(col for col in self.columns if col in needed_columns))
+
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
@@ -300,15 +346,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         ```
 
         """
-        lineage = self.get_features_out_lineage()
-        needed_columns = {
-            column
-            for feature in features
-            if feature in lineage
-            for column in lineage[feature]
-        }
-
-        self.columns = [column for column in self.columns if column in needed_columns]
+        self.columns = self._get_columns_for_select(features)
 
         return self
 

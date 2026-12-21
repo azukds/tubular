@@ -53,6 +53,19 @@ def create_object_df(library="pandas"):
     return u.dataframe_init_dispatch(df_dict, library)
 
 
+def create_two_object_df(library="pandas"):
+    """Example with two string columns (b, d) and two numeric columns (a, c) - c is numeric target"""
+
+    df_dict = {
+        "a": [1, 2, 3, 4, 5],
+        "b": ["f", "g", "h", "i", "j"],
+        "c": [1, 0, 1, 0, 1],
+        "d": ["k", "l", "m", "n", "o"],
+    }
+
+    return u.dataframe_init_dispatch(df_dict, library)
+
+
 def create_categorical_df(library="pandas"):
     """Example with object columns - c is numeric target"""
 

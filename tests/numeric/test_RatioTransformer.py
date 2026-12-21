@@ -5,7 +5,7 @@ import pytest
 from beartype.roar import BeartypeCallHintParamViolation
 
 from tests import utils as u
-from tests.base_tests import EmptyColumnsFailTests
+from tests.base_tests import EmptyColumnsFitTransformPassTests, OtherBaseBehaviourTests
 from tests.numeric.test_BaseNumericTransformer import (
     BaseNumericTransformerInitTests,
     BaseNumericTransformerTransformTests,
@@ -21,7 +21,9 @@ def create_ratio_test_df(library="pandas"):
     return u.dataframe_init_dispatch(df_dict, library)
 
 
-class TestRatioTransformerInit(BaseNumericTransformerInitTests, EmptyColumnsFailTests):
+class TestRatioTransformerInit(
+    BaseNumericTransformerInitTests, EmptyColumnsFitTransformPassTests
+):
     """Tests for init method in RatioTransformer."""
 
     @classmethod
@@ -258,3 +260,15 @@ class TestRatioTransformerTransform(BaseNumericTransformerTransformTests):
             u._collect_frame(transformed_df, lazy),
             expected_df,
         )
+
+
+class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
+    """
+    Class to run tests for RatioTransformer outside the three standard methods.
+
+    May need to overwrite specific tests in this class if the tested transformer modifies this behaviour.
+    """
+
+    @classmethod
+    def setup_class(cls):
+        cls.transformer_name = "RatioTransformer"

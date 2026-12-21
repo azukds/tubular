@@ -821,11 +821,11 @@ class CappingTransformer(BaseCappingTransformer):
         ```
 
         """
-        lineage = self.get_features_out_lineage()
-        selected_columns = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
+        # learnt values are only needed if capping values come from quantiles
+        if self.capping_values is None:
+            self.check_is_fitted(["quantile_capping_values", "_replacement_values"])
+
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
         if self.capping_values is not None:
@@ -839,6 +839,12 @@ class CappingTransformer(BaseCappingTransformer):
             self.quantiles = {
                 col: value
                 for col, value in self.quantiles.items()
+                if col in selected_columns
+            }
+            # learnt from quantiles in fit, and dumped to json
+            self.quantile_capping_values = {
+                col: value
+                for col, value in self.quantile_capping_values.items()
                 if col in selected_columns
             }
 
@@ -1165,11 +1171,11 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
         ```
 
         """
-        lineage = self.get_features_out_lineage()
-        selected_columns = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
+        # learnt values are only needed if capping values come from quantiles
+        if self.capping_values is None:
+            self.check_is_fitted(["quantile_capping_values", "_replacement_values"])
+
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
 
@@ -1191,6 +1197,12 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
                 for col, value in self.quantile_capping_values.items()
                 if col in selected_columns
             }
+
+        self._replacement_values = {
+            col: value
+            for col, value in self._replacement_values.items()
+            if col in selected_columns
+        }
 
         return self
 

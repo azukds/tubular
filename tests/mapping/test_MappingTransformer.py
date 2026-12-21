@@ -676,3 +676,44 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "MappingTransformer"
+
+
+class TestSelect:
+    """Tests for select pruning of per column attributes."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_prunes_per_column_args_from_json(self, library):
+        """Dropped columns should not be retained in mappings/return_dtypes
+        (including in json), and a reloaded transformer should match."""
+        df = dataframe_init_dispatch(
+            {"a": ["x", "y"], "b": ["p", "q"]},
+            library=library,
+        )
+        transformer = MappingTransformer(
+            mappings={"a": {"x": 1, "y": 2}, "b": {"p": 3, "q": 4}},
+            return_dtypes={"a": "Int8", "b": "Int8"},
+        )
+        expected = nw.from_native(transformer.transform(df)).select("a")
+
+        transformer.select(["a"])
+
+        assert transformer.columns == ["a"]
+        assert transformer.mappings == {"a": {"x": 1, "y": 2}}
+        assert transformer.mappings_from_null == {"a": None}
+        assert transformer.return_dtypes == {"a": "Int8"}
+
+        json_dict = transformer.to_json()
+        assert set(json_dict["init"]["mappings"]) == {"a"}
+        assert set(json_dict["init"]["return_dtypes"]) == {"a"}
+
+        output = nw.from_native(transformer.transform(df))
+        assert_frame_equal_dispatch(
+            output.select("a").to_native(), expected.to_native()
+        )
+        # b was dropped, so is left as is
+        assert_frame_equal_dispatch(
+            output.select("b").to_native(), nw.from_native(df).select("b").to_native()
+        )
+
+        reloaded = MappingTransformer.from_json(json_dict)
+        assert_frame_equal_dispatch(reloaded.transform(df), output.to_native())

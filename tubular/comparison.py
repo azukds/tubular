@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -140,7 +140,52 @@ class WhenThenOtherwiseTransformer(BaseTransformer):
         ```
 
         """
-        return {col: [col, self.when_column, self.then_column] for col in self.columns}
+        return {
+            col: list(dict.fromkeys([col, self.when_column, self.then_column]))
+            for col in self.columns
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Each output overwrites the column it is named after, so columns are
+        kept based on their own outputs. The lineage can not be used for this,
+        as `when_column` and `then_column` are inputs to every output (and may
+        also be in `columns`).
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = WhenThenOtherwiseTransformer(
+        ...     columns=["a", "b"],
+        ...     when_column="b",
+        ...     then_column="c",
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a': ['a', 'b', 'c'], 'b': ['b', 'c']}
+
+        >>> transformer.select(["a"])
+        WhenThenOtherwiseTransformer(columns=['a'], then_column='c', when_column='b')
+
+        ```
+
+        """
+        selected_features = set(features)
+
+        self.columns = [col for col in self.columns if col in selected_features]
+
+        return self
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:
@@ -401,6 +446,9 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         list[nw.Expr]: transform expressions for class
 
         """
+        if not self.columns:
+            return []
+
         return [
             compare_two_columns(
                 columns=self.columns,
@@ -431,6 +479,10 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         ```
 
         """
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [f"{self.columns[0]}{self.condition}{self.columns[1]}"]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -456,7 +508,7 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         ```
 
         """
-        return {f"{self.columns[0]}{self.condition}{self.columns[1]}": self.columns}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
@@ -542,6 +594,6 @@ class CompareTwoColumnsTransformer(BaseTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)

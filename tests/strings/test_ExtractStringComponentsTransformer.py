@@ -193,3 +193,52 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "ExtractStringComponentsTransformer"
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_both_entries_of_one_column(self, library):
+        """Selecting two entries of one column should not duplicate the column."""
+        df = dataframe_init_dispatch(
+            {"a": ["x@y", "p@q"], "b": ["1@2", "3@4"]}, library=library
+        )
+        if library == "pandas":
+            df = df.convert_dtypes(dtype_backend="pyarrow")
+
+        x = ExtractStringComponentsTransformer(
+            columns=["a", "b"], by="@", return_n_components=2
+        )
+        expected = nw.from_native(x.transform(df)).select(
+            "a_split_by_@_entry_0", "a_split_by_@_entry_1"
+        )
+
+        x.select(["a_split_by_@_entry_1", "a_split_by_@_entry_0"])
+
+        assert x.columns == ["a"]
+        assert x.get_feature_names_out() == [
+            "a_split_by_@_entry_0",
+            "a_split_by_@_entry_1",
+        ]
+
+        result = nw.from_native(x.transform(df))
+        assert result.columns == [
+            "a",
+            "b",
+            "a_split_by_@_entry_0",
+            "a_split_by_@_entry_1",
+        ]
+        assert_frame_equal_dispatch(
+            result.select("a_split_by_@_entry_0", "a_split_by_@_entry_1").to_native(),
+            expected.to_native(),
+        )
+
+    def test_select_one_entry_still_outputs_all_entries(self):
+        """Known limitation: return_n_components is shared, so selecting a single
+        entry over-selects."""
+        x = ExtractStringComponentsTransformer(
+            columns=["a", "b"], by="@", return_n_components=2
+        ).select(["a_split_by_@_entry_1"])
+
+        assert x.columns == ["a"]
+        assert x.get_feature_names_out() == [
+            "a_split_by_@_entry_0",
+            "a_split_by_@_entry_1",
+        ]
