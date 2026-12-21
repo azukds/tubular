@@ -80,9 +80,8 @@ class BaseGenericDateTransformer(
     ```pycon
     >>> BaseGenericDateTransformer(
     ...     columns=["a", "b"],
-    ...     new_column_name="bla",
     ... )
-    BaseGenericDateTransformer(columns=['a', 'b'], new_column_name='bla')
+    BaseGenericDateTransformer(columns=['a', 'b'])
 
     ```
 
@@ -100,7 +99,6 @@ class BaseGenericDateTransformer(
     def __init__(
         self,
         columns: list[str] | str,
-        new_column_name: str,
         **kwargs: bool | None,
     ) -> None:
         """Initialise class instance.
@@ -109,8 +107,6 @@ class BaseGenericDateTransformer(
         ----------
         columns : list of str or str
             Columns to apply the transformation to.
-        new_column_name : str
-            Name for the new column containing result of transformation.
         **kwargs
             Arbitrary bool keyword arguments passed onto
             BaseTransformer.init method.
@@ -118,7 +114,6 @@ class BaseGenericDateTransformer(
         """
         super().__init__(columns=columns, **kwargs)
 
-        self.new_column_name = new_column_name
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -135,7 +130,7 @@ class BaseGenericDateTransformer(
         --------
         ```pycon
         >>> transformer = BaseGenericDateTransformer(
-        ...     columns=["a", "b"], new_column_name="bla"
+        ...     columns=["a", "b"]
         ... )
 
         >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
@@ -144,18 +139,13 @@ class BaseGenericDateTransformer(
          'init': {'columns': ['a', 'b'],
          'copy': False,
          'verbose': False,
-         'return_native': True,
-         'new_column_name': 'bla'},
+         'return_native': True},
          'fit': {'is_fitted_': True}}
 
         ```
 
         """
-        json_dict = super().to_json()
-
-        json_dict["init"]["new_column_name"] = self.new_column_name
-
-        return json_dict
+        return super().to_json()
 
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
@@ -175,11 +165,10 @@ class BaseGenericDateTransformer(
         ```pycon
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
 
         >>> transformer.get_feature_names_out()
-        ['bla']
+        ['a_b_difference_D']
 
         ```
 
@@ -332,7 +321,6 @@ class BaseGenericDateTransformer(
 
         >>> transformer = BaseGenericDateTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
 
         >>> test_df = pl.DataFrame(
@@ -436,7 +424,6 @@ class BaseGenericDateTransformer(
 
         >>> transformer = BaseGenericDateTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
 
         >>> test_df = pl.DataFrame(
@@ -501,9 +488,8 @@ class BaseDatetimeTransformer(BaseGenericDateTransformer):
     ```pycon
     >>> BaseDatetimeTransformer(
     ...     columns=["a", "b"],
-    ...     new_column_name="bla",
     ... )
-    BaseDatetimeTransformer(columns=['a', 'b'], new_column_name='bla')
+    BaseDatetimeTransformer(columns=['a', 'b'])
 
     ```
 
@@ -521,7 +507,6 @@ class BaseDatetimeTransformer(BaseGenericDateTransformer):
     def __init__(
         self,
         columns: list[str] | str,
-        new_column_name: str,
         **kwargs: bool | None,
     ) -> None:
         """Initialise class instance.
@@ -530,8 +515,6 @@ class BaseDatetimeTransformer(BaseGenericDateTransformer):
         ----------
         columns : list of str or str
             Columns to apply the transformation to.
-        new_column_name : str
-            Name for the new column containing result of transformation.
         **kwargs
             Arbitrary bool keyword arguments passed onto
             BaseTransformer.init method.
@@ -539,7 +522,6 @@ class BaseDatetimeTransformer(BaseGenericDateTransformer):
         """
         super().__init__(
             columns=columns,
-            new_column_name=new_column_name,
             **kwargs,
         )
         self.is_fitted_ = True  # Does not fit
@@ -573,7 +555,6 @@ class BaseDatetimeTransformer(BaseGenericDateTransformer):
 
         >>> transformer = BaseDatetimeTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="bla",
         ... )
 
         >>> test_df = pl.DataFrame(
@@ -636,12 +617,10 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
     ```pycon
     >>> transformer = DateDifferenceTransformer(
     ...     columns=["a", "b"],
-    ...     new_column_name="bla",
     ...     units="common_year",
     ... )
     >>> transformer
-    DateDifferenceTransformer(columns=['a', 'b'], new_column_name='bla',
-                              units='common_year')
+    DateDifferenceTransformer(columns=['a', 'b'], units='common_year')
 
     # transformer can also be dumped to json and reinitialised
     >>> json_dump = transformer.to_json()
@@ -652,14 +631,12 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
      'copy': False,
      'verbose': False,
      'return_native': True,
-     'new_column_name': 'bla',
      'units': 'common_year',
      'custom_days_divider': None},
      'fit': {'is_fitted_': True}}
 
     >>> DateDifferenceTransformer.from_json(json_dump)
-    DateDifferenceTransformer(columns=['a', 'b'], new_column_name='bla',
-                              units='common_year')
+    DateDifferenceTransformer(columns=['a', 'b'], units='common_year')
 
     ```
 
@@ -677,7 +654,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
     def __init__(
         self,
         columns: ListOfTwoStrs,
-        new_column_name: str,
         units: DateDifferenceUnitsOptionsStr = "D",
         custom_days_divider: int | None = None,
         **kwargs: bool,
@@ -689,8 +665,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         columns : ListOfTwoStrs
             List of 2 columns. First column will be subtracted from
             second.
-        new_column_name : str
-            Name given to calculated datediff column.
         units : str, default='D'
             Accepted values are "week", "fortnight", "lunar_month",
             "common_year", "custom_days", 'D', 'h', 'm', 's'.
@@ -702,10 +676,10 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         """
         self.units = units
         self.custom_days_divider = custom_days_divider
+        self.new_column_name = f"{columns[0]}_{columns[1]}_difference_{units}"
 
         super().__init__(
             columns=columns,
-            new_column_name=new_column_name,
             **kwargs,
         )
 
@@ -729,9 +703,7 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         Examples
         --------
         ```pycon
-        >>> transformer = DateDifferenceTransformer(
-        ...     columns=["a", "b"], new_column_name="a_diff_b"
-        ... )
+        >>> transformer = DateDifferenceTransformer(columns=["a", "b"])
 
         # version will vary for local vs CI, so use ... as generic match
         >>> transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
@@ -740,7 +712,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
          'init': {'columns': ['a', 'b'],
          'copy': False, 'verbose': False,
          'return_native': True,
-         'new_column_name': 'a_diff_b',
          'units': 'D',
          'custom_days_divider': None},
          'fit': {'is_fitted_': True}}
@@ -752,7 +723,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
 
         json_dict["init"].update(
             {
-                "new_column_name": self.new_column_name,
                 "units": self.units,
                 "custom_days_divider": self.custom_days_divider,
             },
@@ -800,7 +770,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
 
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"],
-        ...     new_column_name="a_b_difference_years",
         ...     units="common_year",
         ... )
 
@@ -815,14 +784,14 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
 
         >>> transformer.transform(test_df)
         shape: (2, 3)
-        ┌────────────┬────────────┬──────────────────────┐
-        │ a          ┆ b          ┆ a_b_difference_years │
-        │ ---        ┆ ---        ┆ ---                  │
-        │ date       ┆ date       ┆ f64                  │
-        ╞════════════╪════════════╪══════════════════════╡
-        │ 1993-09-27 ┆ 1991-05-22 ┆ -2.353425            │
-        │ 2005-10-07 ┆ 2001-12-10 ┆ -3.827397            │
-        └────────────┴────────────┴──────────────────────┘
+        ┌────────────┬────────────┬────────────────────────────┐
+        │ a          ┆ b          ┆ a_b_difference_common_year │
+        │ ---        ┆ ---        ┆ ---                        │
+        │ date       ┆ date       ┆ f64                        │
+        ╞════════════╪════════════╪════════════════════════════╡
+        │ 1993-09-27 ┆ 1991-05-22 ┆ -2.353425                  │
+        │ 2005-10-07 ┆ 2001-12-10 ┆ -3.827397                  │
+        └────────────┴────────────┴────────────────────────────┘
 
         ```
 
@@ -1068,9 +1037,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
     columns : list of str
         Contains the names of the columns to compare in the order
         [`column_lower`, `column_between`, `column_upper`].
-    new_column_name : str
-        new_column_name argument passed when initialising the
-        transformer.
     lower_inclusive : bool
         lower_inclusive argument passed when initialising the
         transformer.
@@ -1095,12 +1061,10 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
     ```pycon
     >>> BetweenDatesTransformer(
     ...     columns=["a", "b", "c"],
-    ...     new_column_name="b_between_a_c",
     ...     lower_inclusive=True,
     ...     upper_inclusive=True,
     ... )
-    BetweenDatesTransformer(columns=['a', 'b', 'c'],
-                            new_column_name='b_between_a_c')
+    BetweenDatesTransformer(columns=['a', 'b', 'c'])
 
     ```
 
@@ -1118,7 +1082,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
     def __init__(
         self,
         columns: ListOfThreeStrs,
-        new_column_name: str,
         lower_inclusive: bool = True,
         upper_inclusive: bool = True,
         **kwargs: bool,
@@ -1130,8 +1093,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         columns : ListOfThreeStrs
             List of columns for comparison, in format
             [lower, to_compare, upper].
-        new_column_name : str
-            Name for new column to be added to X.
         lower_inclusive : bool, default=True
             If `lower_inclusive` is True the comparison to column_lower
             will be column_lower <= column_between, otherwise the
@@ -1147,10 +1108,10 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         """
         self.lower_inclusive = lower_inclusive
         self.upper_inclusive = upper_inclusive
+        self.new_column_name = f"{columns[1]}_between_{columns[0]}_{columns[2]}"
 
         super().__init__(
             columns=columns,
-            new_column_name=new_column_name,
             **kwargs,
         )
 
@@ -1158,8 +1119,8 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         # instead. Here only as a fix to allow string representation of
         # transformer.
         self.column_lower = columns[0]
+        self.column_between = columns[1]
         self.column_upper = columns[2]
-        self.column_between = columns[2]
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -1177,7 +1138,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         ```pycon
         >>> transformer = BetweenDatesTransformer(
         ...     columns=["a", "b", "c"],
-        ...     new_column_name="b_between_a_c",
         ...     lower_inclusive=True,
         ...     upper_inclusive=False,
         ... )
@@ -1188,7 +1148,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
          'copy': False,
          'verbose': False,
          'return_native': True,
-         'new_column_name': 'b_between_a_c',
          'lower_inclusive': True,
          'upper_inclusive': False},
          'fit': {'is_fitted_': True}}
@@ -1252,7 +1211,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
 
         >>> transformer = BetweenDatesTransformer(
         ...     columns=["a", "b", "c"],
-        ...     new_column_name="b_between_a_c",
         ...     lower_inclusive=True,
         ...     upper_inclusive=True,
         ... )
@@ -1350,7 +1308,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
                           include=['timeofday'])
 
     >>> transformer.to_json()
-    {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'new_column_name': 'dummy', 'include': ['timeofday'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+    {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'include': ['timeofday'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
 
     ```
 
@@ -1414,18 +1372,8 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         if include is None:
             include = self.INCLUDE_OPTIONS
 
-        if "new_column_name" in kwargs:
-            msg = (
-                f"{self.classname()}: new_column_name argument is not used for this "
-                "class"
-            )
-            warnings.warn(msg, stacklevel=2)
-
-            kwargs.pop("new_column_name")
-
         super().__init__(
             columns=columns,
-            new_column_name="dummy",
             **kwargs,
         )
 
@@ -1457,7 +1405,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         >>> transformer=DatetimeInfoExtractor(columns='a')
 
         >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'new_column_name': 'dummy', 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+        {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
 
         """  # noqa: E501
         json_dict = super().to_json()
@@ -1746,7 +1694,6 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
      'copy': False,
      'verbose': False,
      'return_native': True,
-     'new_column_name': 'dummy',
      'include': ['hour', 'day']},
      'fit': {'is_fitted_': True}}
 
@@ -1790,16 +1737,8 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
         if isinstance(include, str):
             include = [include]
 
-        if "new_column_name" in kwargs:
-            msg = (
-                f"{self.classname()}: new_column_name arg is unused by this transformer"
-            )
-            warnings.warn(msg, stacklevel=2)
-            kwargs.pop("new_column_name", None)
-
         super().__init__(
             columns=columns,
-            new_column_name="dummy",
             **kwargs,
         )
 
@@ -1933,7 +1872,6 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
          'copy': False,
          'verbose': False,
          'return_native': True,
-         'new_column_name': 'dummy',
          'include': ['hour', 'day']},
          'fit': {'is_fitted_': True}}
 
@@ -2127,16 +2065,8 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
             match provided columns.
 
         """
-        if "new_column_name" in kwargs:
-            msg = (
-                f"{self.classname()}: new_column_name arg is unused by this transformer"
-            )
-            warnings.warn(msg, stacklevel=2)
-            kwargs.pop("new_column_name", None)
-
         super().__init__(
             columns=columns,
-            new_column_name="dummy",
             **kwargs,
         )
 
@@ -2321,7 +2251,6 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
          'copy': False,
          'verbose': False,
          'return_native': True,
-         'new_column_name': 'dummy',
          'method': ['sin'],
          'units': 'month',
          'period': 6.283185307179586},

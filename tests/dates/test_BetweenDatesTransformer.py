@@ -12,7 +12,6 @@ from tests.base_tests import (
     ColumnStrListInitTests,
     EmptyColumnsFailTests,
     GenericTransformTests,
-    NewColumnNameInitMixintests,
     OtherBaseBehaviourTests,
 )
 from tests.dates.test_BaseGenericDateTransformer import (
@@ -32,7 +31,6 @@ from tubular.dates import TIME_UNITS, BetweenDatesTransformer
 
 class TestInit(
     ColumnStrListInitTests,
-    NewColumnNameInitMixintests,
     EmptyColumnsFailTests,
 ):
     "tests for BetweenDatesTransformer.__init__."
@@ -57,7 +55,6 @@ class TestInit(
         ):
             BetweenDatesTransformer(
                 columns=["a", "b", "c"],
-                new_column_name="d",
                 **param_dict,
             )
 
@@ -76,7 +73,6 @@ class TestInit(
         ):
             BetweenDatesTransformer(
                 columns=columns,
-                new_column_name="d",
             )
 
 
@@ -88,7 +84,7 @@ def expected_df_1(library="pandas"):
     native_backend = nw.get_native_namespace(df)
     df = df.with_columns(
         nw.new_series(
-            name="d",
+            name="b_between_a_c",
             values=[True, False],
             backend=native_backend.__name__,
         ),
@@ -105,7 +101,7 @@ def expected_df_2(library="pandas"):
     native_backend = nw.get_native_namespace(df)
     df = df.with_columns(
         nw.new_series(
-            name="e",
+            name="b_between_a_c",
             values=[False, False, True, True, False, False],
             backend=native_backend.__name__,
         ),
@@ -122,7 +118,7 @@ def expected_df_3(library="pandas"):
     native_backend = nw.get_native_namespace(df)
     df = df.with_columns(
         nw.new_series(
-            name="e",
+            name="b_between_a_c",
             values=[False, False, True, True, True, False],
             backend=native_backend.__name__,
         ),
@@ -139,7 +135,7 @@ def expected_df_4(library="pandas"):
     native_backend = nw.get_native_namespace(df)
     df = df.with_columns(
         nw.new_series(
-            name="e",
+            name="b_between_a_c",
             values=[False, True, True, True, False, False],
             backend=native_backend.__name__,
         ),
@@ -156,7 +152,7 @@ def expected_df_5(library="pandas"):
     native_backend = nw.get_native_namespace(df)
     df = df.with_columns(
         nw.new_series(
-            name="e",
+            name="b_between_a_c",
             values=[False, True, True, True, True, False],
             backend=native_backend.__name__,
         ),
@@ -194,7 +190,6 @@ class TestTransform(
         """Test the output of transform is as expected."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="d",
             lower_inclusive=False,
             upper_inclusive=False,
         )
@@ -230,7 +225,6 @@ class TestTransform(
         """Test the output of transform is as expected if both limits are exclusive."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="e",
             lower_inclusive=False,
             upper_inclusive=False,
         )
@@ -266,7 +260,6 @@ class TestTransform(
         """Test the output of transform is as expected if the lower limits are exclusive only."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="e",
             lower_inclusive=False,
             upper_inclusive=True,
         )
@@ -302,7 +295,6 @@ class TestTransform(
         """Test the output of transform is as expected if the upper limits are exclusive only."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="e",
             lower_inclusive=True,
             upper_inclusive=False,
         )
@@ -338,7 +330,6 @@ class TestTransform(
         """Test the output of transform is as expected if the both limits are inclusive."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="e",
             lower_inclusive=True,
             upper_inclusive=True,
         )
@@ -361,7 +352,6 @@ class TestTransform(
         """Test rows where lower_column > upper_column return null instead of raising a warning."""
         x = BetweenDatesTransformer(
             columns=["a", "b", "c"],
-            new_column_name="e",
             lower_inclusive=True,
             upper_inclusive=True,
         )
@@ -382,7 +372,7 @@ class TestTransform(
                 "a": df_dict["a"],
                 "b": df_dict["b"],
                 "c": df_dict["c"],
-                "e": [None, True],
+                "b_between_a_c": [None, True],
             },
             library="polars",
         )
@@ -418,7 +408,6 @@ class TestTransform(
         """Test the output of transform is as expected if both limits are exclusive."""
         x = BetweenDatesTransformer(
             columns=columns,
-            new_column_name="e",
             lower_inclusive=False,
             upper_inclusive=False,
         )
@@ -429,16 +418,17 @@ class TestTransform(
         output = [False, False, True, True, False, False]
         df = nw.from_native(df)
         expected = df.clone()
+        col_name = f"{columns[1]}_between_{columns[0]}_{columns[2]}"
         if library == "pandas":
             expected = expected.with_columns(
                 [
-                    nw.from_native(pd.Series(output), series_only=True).alias("e"),
+                    nw.from_native(pd.Series(output), series_only=True).alias(col_name),
                 ],
             ).to_native()
         if library == "polars":
             expected = expected.with_columns(
                 [
-                    nw.from_native(pl.Series(output), series_only=True).alias("e"),
+                    nw.from_native(pl.Series(output), series_only=True).alias(col_name),
                 ],
             ).to_native()
 
@@ -479,7 +469,6 @@ class TestTransform(
 
         transformer = uninitialized_transformers[self.transformer_name](
             columns=columns,
-            new_column_name="c",
         )
 
         transformer = _handle_from_json(transformer, from_json)

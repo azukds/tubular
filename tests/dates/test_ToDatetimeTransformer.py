@@ -8,7 +8,6 @@ from tests.base_tests import (
     ColumnStrListInitTests,
     EmptyColumnsFitTransformPassTests,
     GenericTransformTests,
-    NewColumnNameInitMixintests,
     OtherBaseBehaviourTests,
 )
 from tests.utils import (
@@ -23,7 +22,6 @@ from tubular.dates import ToDatetimeTransformer
 
 
 class TestInit(
-    NewColumnNameInitMixintests,
     ColumnStrListInitTests,
 ):
     """Generic tests for transformer.init()."""

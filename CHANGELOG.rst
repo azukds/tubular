@@ -43,6 +43,7 @@ so this has been banned
 - chore: dependabot updates to CI package versions
 - feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>_`
 - bugfix: due to typo ToDatetimeTransformer was not running OtherBaseBehaviour tests, fixed this
+- chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 
 7.2.0 (10/12/2026)
 -------------------

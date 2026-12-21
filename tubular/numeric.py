@@ -260,8 +260,6 @@ class DifferenceTransformer(BaseNumericTransformer):
         """
         super().__init__(columns=columns, **kwargs)
 
-        # Set new_column_name or generate a default one
-        self.new_column_name = f"{columns[0]}_minus_{columns[1]}"
         self.is_fitted_ = True  # Does not fit
 
     def get_transform_exprs(self) -> list[nw.Expr]:
@@ -589,11 +587,10 @@ class OneDKmeansTransformer(BaseNumericTransformer):
     >>> OneDKmeansTransformer(
     ...     columns="a",
     ...     n_clusters=2,
-    ...     new_column_name="new",
     ...     kmeans_kwargs={"random_state": 42},
     ... )
     OneDKmeansTransformer(columns=['a'], kmeans_kwargs={'random_state': 42},
-                          n_clusters=2, new_column_name='new')
+                          n_clusters=2)
 
     ```
 
@@ -625,13 +622,12 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> x = OneDKmeansTransformer(
         ...     columns='a',
         ...     n_clusters=2,
-        ...     new_column_name="new",
         ...     kmeans_kwargs={"random_state": 42},
         ... )
         >>> test_df=pl.DataFrame({'a': [1,2,3,4], 'b': [5,6,7,8]})
         >>> x.fit(test_df)
         OneDKmeansTransformer(columns=['a'], kmeans_kwargs={'random_state': 42},
-                              n_clusters=2, new_column_name='new')
+                              n_clusters=2)
         >>> x.to_json()  # doctest: +NORMALIZE_WHITESPACE
         {'tubular_version': ...,
          'classname': 'OneDKmeansTransformer',
@@ -639,7 +635,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
          'copy': False,
          'verbose': False,
          'return_native': True,
-         'new_column_name': 'new',
          'n_init': 'auto',
          'n_clusters': 2,
          'kmeans_kwargs': {'random_state': 42}},
@@ -651,7 +646,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         json_dict["init"].update(
             {
-                "new_column_name": self.new_column_name,
                 "n_init": self.n_init,
                 "n_clusters": self.n_clusters,
                 "kmeans_kwargs": self.kmeans_kwargs,
@@ -665,7 +659,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
     def __init__(
         self,
         columns: str | ListOfOneStr,
-        new_column_name: str,
         n_init: str | int = "auto",
         n_clusters: int = 8,
         kmeans_kwargs: dict[str, object] | None = None,
@@ -677,8 +670,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         ----------
         columns : str or ListOfOneStr
             Name of the column to discretise.
-        new_column_name : str
-            Name given to the new discrete column.
         n_clusters : int, default=8
             The number of clusters to form as well as the number of
             centroids to generate.
@@ -707,7 +698,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
             kmeans_kwargs = {}
 
         self.n_clusters = n_clusters
-        self.new_column_name = new_column_name
         self.n_init = n_init
         self.kmeans_kwargs = kmeans_kwargs
 
@@ -717,6 +707,8 @@ class OneDKmeansTransformer(BaseNumericTransformer):
             self.columns = columns
 
         super().__init__(columns=self.columns, **kwargs)
+
+        self.new_column_name = f"kmeans_{self.columns[0]}"
 
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
@@ -732,19 +724,16 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> transformer = OneDKmeansTransformer(
         ...     columns="a",
         ...     n_clusters=2,
-        ...     new_column_name="kmeans_column",
         ...     kmeans_kwargs={"random_state": 42},
         ... )
 
         >>> transformer.get_feature_names_out()
-        ['kmeans_column']
+        ['kmeans_a']
 
         ```
 
         """
-        return [
-            self.new_column_name,
-        ]
+        return [self.new_column_name]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
         """Map output features to inputs which they depend on.
@@ -787,7 +776,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> transformer = OneDKmeansTransformer(
         ...     columns="a",
         ...     n_clusters=2,
-        ...     new_column_name="new",
         ...     kmeans_kwargs={"random_state": 42},
         ... )
 
@@ -795,7 +783,7 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         >>> transformer.fit(test_df)
         OneDKmeansTransformer(columns=['a'], kmeans_kwargs={'random_state': 42},
-                              n_clusters=2, new_column_name='new')
+                              n_clusters=2)
 
         ```
 
@@ -865,7 +853,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> transformer = OneDKmeansTransformer(
         ...     columns="a",
         ...     n_clusters=2,
-        ...     new_column_name="new",
         ...     kmeans_kwargs={"random_state": 42},
         ... )
 
@@ -874,16 +861,16 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         >>> _ = transformer.fit(test_df)
         >>> transformer.transform(test_df)
         shape: (4, 3)
-        ┌─────┬─────┬─────┐
-        │ a   ┆ b   ┆ new │
-        │ --- ┆ --- ┆ --- │
-        │ i64 ┆ i64 ┆ i64 │
-        ╞═════╪═════╪═════╡
-        │ 1   ┆ 5   ┆ 0   │
-        │ 2   ┆ 6   ┆ 0   │
-        │ 3   ┆ 7   ┆ 0   │
-        │ 4   ┆ 8   ┆ 1   │
-        └─────┴─────┴─────┘
+        ┌─────┬─────┬──────────┐
+        │ a   ┆ b   ┆ kmeans_a │
+        │ --- ┆ --- ┆ ---      │
+        │ i64 ┆ i64 ┆ i64      │
+        ╞═════╪═════╪══════════╡
+        │ 1   ┆ 5   ┆ 0        │
+        │ 2   ┆ 6   ┆ 0        │
+        │ 3   ┆ 7   ┆ 0        │
+        │ 4   ┆ 8   ┆ 1        │
+        └─────┴─────┴──────────┘
 
         ```
 

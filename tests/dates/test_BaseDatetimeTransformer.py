@@ -9,7 +9,6 @@ from tests.base_tests import (
     ColumnStrListInitTests,
     GenericFitTests,
     GenericTransformTests,
-    NewColumnNameInitMixintests,
     OtherBaseBehaviourTests,
     ReturnNativeTests,
 )
@@ -87,7 +86,6 @@ class DatetimeMixinTransformTests:
 
 
 class TestInit(
-    NewColumnNameInitMixintests,
     ColumnStrListInitTests,
 ):
     """Generic tests for transformer.init()."""
