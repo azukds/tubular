@@ -401,6 +401,9 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         list[nw.Expr]: transform expressions for class
 
         """
+        if not self.columns:
+            return []
+
         return [
             compare_two_columns(
                 columns=self.columns,
@@ -431,6 +434,10 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         ```
 
         """
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [f"{self.columns[0]}{self.condition}{self.columns[1]}"]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -456,7 +463,7 @@ class CompareTwoColumnsTransformer(BaseTransformer):
         ```
 
         """
-        return {f"{self.columns[0]}{self.condition}{self.columns[1]}": self.columns}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
     @beartype
     def transform(self, X: DataFrame) -> DataFrame:
@@ -542,6 +549,6 @@ class CompareTwoColumnsTransformer(BaseTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)

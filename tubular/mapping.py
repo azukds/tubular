@@ -249,6 +249,46 @@ class BaseMappingTransformer(BaseTransformer):
         super().__init__(columns=columns, **kwargs)
         self.is_fitted_ = True  # Does not fit
 
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = MappingTransformer(
+        ...     mappings={"a": {"Y": 1, "N": 0}, "b": {"yes": 1, "no": 0}},
+        ...     return_dtypes={"a": "Int8", "b": "Int8"},
+        ... )
+        >>> transformer
+        MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}, 'b': {'no': 0, 'yes': 1}},
+                           return_dtypes={'a': 'Int8', 'b': 'Int8'})
+
+        >>> transformer.select(["a"])
+        MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}},
+                           return_dtypes={'a': 'Int8'})
+
+        ```
+
+        """
+        selected_columns = self._get_columns_for_select(features)
+
+        self.columns = selected_columns
+
+        # prune per column attributes, so nothing is retained (including in json)
+        # for dropped columns
+        self.mappings = _filter_column_dict(self.mappings, selected_columns)
+        self.mappings_from_null = _filter_column_dict(
+            self.mappings_from_null, selected_columns
+        )
+        self.return_dtypes = _filter_column_dict(self.return_dtypes, selected_columns)
+
+        return self
+
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:
         """Dump transformer to json dict.
@@ -841,48 +881,6 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     FITS = False
 
     jsonable = True
-
-    def select(self, features: list[str]) -> Self:
-        """Edit transformer to just create selected features.
-
-        Returns
-        -------
-        Self:
-            self, edited in place
-
-        Examples
-        --------
-        ```pycon
-        >>> transformer = MappingTransformer(
-        ...     mappings={"a": {"Y": 1, "N": 0}, "b": {"yes": 1, "no": 0}},
-        ...     return_dtypes={"a": "Int8", "b": "Int8"},
-        ... )
-        >>> transformer
-        MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}, 'b': {'no': 0, 'yes': 1}},
-                           return_dtypes={'a': 'Int8', 'b': 'Int8'})
-
-        >>> transformer.select(["a"])
-        MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}},
-                           return_dtypes={'a': 'Int8'})
-
-        ```
-
-        """
-        selected_columns = self._get_columns_for_select(features)
-
-        self.columns = selected_columns
-        self.mappings = {
-            col: value
-            for col, value in self.mappings.items()
-            if col in selected_columns
-        }
-        self.return_dtypes = {
-            col: value
-            for col, value in self.return_dtypes.items()
-            if col in selected_columns
-        }
-
-        return self
 
     @beartype
     def transform(

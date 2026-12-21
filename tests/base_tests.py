@@ -1685,6 +1685,58 @@ class SelectTests(_SelectApplicableMixin):
             nw.from_native(selected.transform(df)).to_native(),
         )
 
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_select_nothing_gives_no_features(
+        self, initialized_transformers, minimal_dataframe_lookup
+    ):
+        """Selecting no features should leave a transformer which creates none,
+        without errors from get_feature_names_out or get_features_out_lineage."""
+        x = self._fitted_transformer(
+            self.transformer_name, initialized_transformers, minimal_dataframe_lookup
+        )
+
+        x.select([])
+
+        assert list(x.get_feature_names_out()) == [], (
+            f"{x.classname()}: select([]) left features {x.get_feature_names_out()}"
+        )
+        assert x.get_features_out_lineage() == {}, (
+            f"{x.classname()}: select([]) left lineage {x.get_features_out_lineage()}"
+        )
+
+    @pytest.mark.parametrize("from_json", [True, False])
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_select_nothing_then_transform_does_nothing(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+        from_json,
+    ):
+        """After selecting no features, the transformer (including once
+        reconstructed from json) should still transform without error, and
+        leave the data unchanged."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False, from_json=from_json):
+            return
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        x.select([])
+
+        x = _handle_from_json(x, from_json=from_json)
+
+        assert_frame_equal_dispatch(df, x.transform(df))
+
 
 class OtherBaseBehaviourTests(
     ColumnsCheckTests,

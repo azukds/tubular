@@ -271,6 +271,9 @@ class DifferenceTransformer(BaseNumericTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [get_difference_of_two_columns(columns=self.columns)]
 
     @beartype
@@ -318,7 +321,7 @@ class DifferenceTransformer(BaseNumericTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
 
@@ -332,6 +335,10 @@ class DifferenceTransformer(BaseNumericTransformer):
             transformation.
 
         """
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [f"{self.columns[0]}_minus_{self.columns[1]}"]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -343,7 +350,7 @@ class DifferenceTransformer(BaseNumericTransformer):
             dict mapping output features to input features which they depend on
 
         """
-        return {self.get_feature_names_out()[0]: list(self.columns)}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
 
 @register
@@ -468,6 +475,9 @@ class RatioTransformer(BaseNumericTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [
             get_ratio_of_two_columns(
                 columns=self.columns,
@@ -519,7 +529,7 @@ class RatioTransformer(BaseNumericTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
 
@@ -533,6 +543,10 @@ class RatioTransformer(BaseNumericTransformer):
             transformation.
 
         """
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [f"{self.columns[0]}_divided_by_{self.columns[1]}"]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -544,7 +558,7 @@ class RatioTransformer(BaseNumericTransformer):
             dict mapping output features to input features which they depend on
 
         """
-        return {self.get_feature_names_out()[0]: list(self.columns)}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
 
 # DEPRECATED TRANSFORMERS
@@ -708,7 +722,8 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         super().__init__(columns=self.columns, **kwargs)
 
-        self.new_column_name = f"kmeans_{self.columns[0]}"
+        # no columns (e.g. after select) means no output
+        self.new_column_name = f"kmeans_{self.columns[0]}" if self.columns else None
 
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
@@ -733,6 +748,10 @@ class OneDKmeansTransformer(BaseNumericTransformer):
         ```
 
         """
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [self.new_column_name]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -744,7 +763,7 @@ class OneDKmeansTransformer(BaseNumericTransformer):
             dict mapping output features to input features which they depend on
 
         """
-        return {self.new_column_name: list(self.columns)}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
     @block_from_json
     @nw.narwhalify
@@ -789,6 +808,12 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         """
         super().fit(X, y)
+
+        # nothing to fit if no columns (e.g. after select)
+        if not self.columns:
+            self.bins = []
+            self.is_fitted_ = True
+            return self
 
         X = nw.from_native(X)
 
@@ -876,6 +901,10 @@ class OneDKmeansTransformer(BaseNumericTransformer):
 
         """
         X = super().transform(X)
+
+        # nothing to do if no columns (e.g. after select)
+        if not self.columns:
+            return X
 
         X = nw.from_native(X)
         native_backend = nw.get_native_namespace(X).__name__

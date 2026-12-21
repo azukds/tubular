@@ -10,7 +10,7 @@ from dateutil.tz import gettz
 import tests.test_data as d
 from tests.base_tests import (
     ColumnStrListInitTests,
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
     GenericTransformTests,
     OtherBaseBehaviourTests,
 )
@@ -31,7 +31,7 @@ from tubular.dates import TIME_UNITS, BetweenDatesTransformer
 
 class TestInit(
     ColumnStrListInitTests,
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
 ):
     "tests for BetweenDatesTransformer.__init__."
 

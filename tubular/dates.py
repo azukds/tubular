@@ -184,6 +184,10 @@ class BaseGenericDateTransformer(
             )
             raise TypeError(msg)
 
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
         return [self.new_column_name]
 
     def get_features_out_lineage(self) -> dict[str, list[str]]:
@@ -227,7 +231,7 @@ class BaseGenericDateTransformer(
             )
             raise TypeError(msg)
 
-        return {self.new_column_name: self.columns}
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
@@ -674,7 +678,10 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         """
         self.units = units
         self.custom_days_divider = custom_days_divider
-        self.new_column_name = f"{columns[0]}_{columns[1]}_difference_{units}"
+        # no columns (e.g. after select) means no output
+        self.new_column_name = (
+            f"{columns[0]}_{columns[1]}_difference_{units}" if columns else None
+        )
 
         super().__init__(
             columns=columns,
@@ -684,8 +691,8 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         # This attribute is not for use in any method, use 'columns'
         # instead. Here only as a fix to allow string representation of
         # transformer.
-        self.column_lower = columns[0]
-        self.column_upper = columns[1]
+        self.column_lower = columns[0] if columns else None
+        self.column_upper = columns[1] if columns else None
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -737,6 +744,9 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [
             diff_two_dates(
                 columns=self.columns,
@@ -800,9 +810,7 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(
-            *transform_exprs,
-        )
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
 
@@ -1106,7 +1114,10 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         """
         self.lower_inclusive = lower_inclusive
         self.upper_inclusive = upper_inclusive
-        self.new_column_name = f"{columns[1]}_between_{columns[0]}_{columns[2]}"
+        # no columns (e.g. after select) means no output
+        self.new_column_name = (
+            f"{columns[1]}_between_{columns[0]}_{columns[2]}" if columns else None
+        )
 
         super().__init__(
             columns=columns,
@@ -1116,9 +1127,9 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         # This attribute is not for use in any method, use 'columns'
         # instead. Here only as a fix to allow string representation of
         # transformer.
-        self.column_lower = columns[0]
-        self.column_between = columns[1]
-        self.column_upper = columns[2]
+        self.column_lower = columns[0] if columns else None
+        self.column_between = columns[1] if columns else None
+        self.column_upper = columns[2] if columns else None
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -1173,6 +1184,9 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [
             check_if_three_date_columns_are_sequential(
                 columns=self.columns,
@@ -1252,7 +1266,7 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, return_native=self.return_native)
 

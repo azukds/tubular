@@ -18,6 +18,7 @@ from tubular._utils import (
     _collect_series,
     _convert_dataframe_to_narwhals,
     _convert_series_to_narwhals,
+    _filter_column_dict,
     _is_null,
     _return_narwhals_or_native_dataframe,
     _sort_dict,
@@ -373,6 +374,53 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
                 self.training_data_levels[c] = present_levels[c]
 
         self.is_fitted_ = True
+
+        return self
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Per column attributes (including fitted state) are pruned to the
+        selected columns. Depends on fit having been called.
+
+        Parameters
+        ----------
+        features: list[str]
+            output features to keep
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> import polars as pl
+        >>> transformer = GroupRareStringLevelsTransformer(columns=["a", "b"])
+        >>> df = pl.DataFrame({"a": ["x", "y"], "b": ["p", "q"]})
+        >>> _ = transformer.fit(df)
+
+        >>> transformer.select(["a"]).cut_off_percent
+        {'a': 0.01}
+
+        ```
+
+        """
+        selected_columns = self._get_columns_for_select(features)
+
+        self.columns = selected_columns
+
+        for attribute in (
+            "cut_off_percent",
+            "non_rare_levels",
+            "rare_levels_record",
+            "training_data_levels",
+        ):
+            value = getattr(self, attribute)
+            # training_data_levels is None if unseen_levels_to_rare
+            if value is not None:
+                setattr(self, attribute, _filter_column_dict(value, selected_columns))
 
         return self
 
