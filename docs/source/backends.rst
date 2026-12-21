@@ -19,3 +19,22 @@ pass in.
 
    imputer.fit(pandas_df).transform(pandas_df)  # returns a pandas dataframe
    imputer.fit(polars_df).transform(polars_df)  # returns a polars dataframe
+
+Lazy frames
+-----------
+
+Polars ``LazyFrame`` inputs are supported by most transformers, and a lazy
+input gives a lazy output, so nothing is computed until you call ``collect``:
+
+.. code-block:: python
+
+   import polars as pl
+   from tubular.imputers import MedianImputer
+
+   lazy_df = pl.LazyFrame({"a": [1.0, None, 3.0]})
+
+   imputer = MedianImputer(columns=["a"])
+   imputer.fit(lazy_df)
+
+   lazy_output = imputer.transform(lazy_df)  # still a LazyFrame
+   lazy_output.collect()

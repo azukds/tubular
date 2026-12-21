@@ -18,6 +18,8 @@ polars dataframes.
    Choosing a transformer <transformers>
    DataFrame backends <backends>
    Pipelines and saving to JSON <pipelines>
+   Validation philosophy <validation>
+   Live and single row scoring <live_scoring>
 
 .. toctree::
    :maxdepth: 2
@@ -31,6 +33,7 @@ polars dataframes.
 
    Changelog <changelog>
    Contributing <contributing>
+   Testing approach <testing>
    Code of Conduct <code-of-conduct>
 
 
