@@ -41,6 +41,7 @@ so this has been banned
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
+- chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
 - chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 
 7.2.0 (10/12/2026)
