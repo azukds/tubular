@@ -108,11 +108,9 @@ def minimal_attribute_dict():
         },
         "BaseGenericDateTransformer": {
             "columns": ["a"],
-            "new_column_name": "bla",
         },
         "BaseDatetimeTransformer": {
             "columns": ["a"],
-            "new_column_name": "bla",
         },
         "BaseImputer": {
             "columns": ["b"],
@@ -133,7 +131,6 @@ def minimal_attribute_dict():
             "columns": ["a"],
         },
         "BetweenDatesTransformer": {
-            "new_column_name": "e",
             "columns": ["a", "c", "b"],
         },
         "BooleanImputer": {
@@ -153,7 +150,6 @@ def minimal_attribute_dict():
         },
         "DateDifferenceTransformer": {
             "columns": ["a", "b"],
-            "new_column_name": "new_column",
         },
         "DatetimeInfoExtractor": {
             "columns": ["a"],
@@ -224,7 +220,6 @@ def minimal_attribute_dict():
         },
         "OneDKmeansTransformer": {
             "columns": "a",
-            "new_column_name": "new",
         },
         "OneHotEncodingTransformer": {
             "columns": ["a", "b"],

@@ -46,9 +46,7 @@ def _fitted_transformer() -> BetweenDatesTransformer:
 
     This transformer does not fit, so it is ready after init.
     """
-    return BetweenDatesTransformer(
-        columns=["a", "b", "c"], new_column_name="b_between_a_c"
-    )
+    return BetweenDatesTransformer(columns=["a", "b", "c"])
 
 
 def test_transform_single_row(benchmark, get_single_row_dates_df):

@@ -9,7 +9,6 @@ import tests.test_data as d
 from tests.base_tests import (
     EmptyColumnsFailTests,
     GenericTransformTests,
-    NewColumnNameInitMixintests,
     OtherBaseBehaviourTests,
     ReturnNativeTests,
     TwoColumnListInitTests,
@@ -30,7 +29,6 @@ from tubular.dates import DateDifferenceTransformer
 
 class TestInit(
     TwoColumnListInitTests,
-    NewColumnNameInitMixintests,
     EmptyColumnsFailTests,
 ):
     """Tests for DateDifferenceTransformer.init()."""
@@ -46,7 +44,6 @@ class TestInit(
         ):
             DateDifferenceTransformer(
                 columns=["dummy_1", "dummy_2"],
-                new_column_name="dummy_3",
                 units="y",
                 verbose=False,
             )
@@ -98,7 +95,7 @@ def expected_df_7(library="pandas"):
                 tzinfo=datetime.timezone.utc,
             ),
         ],
-        "D": [
+        "a_b_difference_D": [
             np.nan if library == "pandas" else None,
             np.nan if library == "pandas" else None,
             10957.0,
@@ -187,7 +184,7 @@ def expected_df_8(library="pandas"):
                 tzinfo=datetime.timezone.utc,
             ),
         ],
-        "D": [
+        "a_b_difference_D": [
             np.nan if library == "pandas" else None,
             np.nan if library == "pandas" else None,
         ],
@@ -195,7 +192,7 @@ def expected_df_8(library="pandas"):
     if library == "polars":
         expected = dataframe_init_dispatch(df_dict, library=library)
         # change the D column to float as in the transformer it is a calculated field and this is automatically set up as float.
-        return expected.cast({"D": pl.Float64})
+        return expected.cast({"a_b_difference_D": pl.Float64})
     return dataframe_init_dispatch(df_dict, library=library)
 
 
@@ -332,7 +329,7 @@ def generic_expected_df():
         df_dict = {
             "a": a,
             "b": b,
-            unit: values[unit],
+            f"a_b_difference_{unit}": values[unit],
         }
         return dataframe_init_dispatch(df_dict, library=library)
 
@@ -388,7 +385,6 @@ class TestTransform(
 
         x = DateDifferenceTransformer(
             columns=["a", "b"],
-            new_column_name=unit,
             units=unit,
             verbose=False,
             custom_days_divider=25 if unit == "custom_days" else None,
@@ -428,7 +424,6 @@ class TestTransform(
         """Test that the output is expected from transform, when columns have nulls."""
         x = DateDifferenceTransformer(
             columns=["a", "b"],
-            new_column_name="D",
             units="D",
             verbose=False,
         )
@@ -467,7 +462,6 @@ class TestTransform(
         """Test that the output is expected from transform, when columns are nulls."""
         x = DateDifferenceTransformer(
             columns=["a", "b"],
-            new_column_name="D",
             units="D",
             verbose=False,
         )
