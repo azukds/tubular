@@ -3,6 +3,7 @@ import numpy as np
 import polars as pl
 import pytest
 from beartype.roar import BeartypeCallHintParamViolation
+from sklearn.exceptions import NotFittedError
 from test_BaseNominalTransformer import GenericNominalTransformTests
 
 import tests.test_data as d
@@ -625,3 +626,42 @@ class TestSelect:
 
         reloaded = OneHotEncodingTransformer.from_json(json_dict)
         assert_frame_equal_dispatch(reloaded.transform(df), output.to_native())
+
+    def test_select_unfitted_with_wanted_values(self):
+        """select should edit columns and wanted_values when unfitted, and the
+        result should then fit and transform like one selected after fit."""
+        wanted_values = {"b": ["a", "d"], "c": ["c", "e"]}
+        x = OneHotEncodingTransformer(columns=["b", "c"], wanted_values=wanted_values)
+
+        x.select(["b_a", "c_e", "c_c"])
+
+        assert x.columns == ["b", "c"]
+        assert x.wanted_values == {"b": ["a"], "c": ["c", "e"]}
+        assert not hasattr(x, "categories_")
+
+        df = d.create_df_6(library="polars")
+        expected = (
+            OneHotEncodingTransformer(columns=["b", "c"], wanted_values=wanted_values)
+            .fit(df)
+            .select(["b_a", "c_e", "c_c"])
+        )
+        assert_frame_equal_dispatch(
+            x.fit(df).transform(df),
+            expected.transform(df),
+        )
+
+    def test_select_unfitted_drops_whole_column(self):
+        x = OneHotEncodingTransformer(
+            columns=["b", "c"], wanted_values={"b": ["a"], "c": ["c"]}
+        )
+
+        x.select(["c_c"])
+
+        assert x.columns == ["c"]
+        assert x.wanted_values == {"c": ["c"]}
+
+    def test_select_unfitted_without_wanted_values_raises(self):
+        x = OneHotEncodingTransformer(columns=["b", "c"])
+
+        with pytest.raises(NotFittedError):
+            x.select(["b_a"])

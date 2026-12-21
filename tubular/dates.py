@@ -1497,6 +1497,11 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
+        Outputs are the cross product of columns and include options, so selecting
+        (e.g.) a_timeofday and b_timeofmonth keeps both columns and both include
+        options. The transformer may therefore still create extra features beyond
+        those selected.
+
         Returns
         -------
         Self:
@@ -1818,6 +1823,10 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
 
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Outputs are the cross product of columns and include options, so selecting
+        (e.g.) a_hour and b_day keeps both columns and both include options. The
+        transformer may therefore still create extra features beyond those selected.
 
         Returns
         -------
@@ -2194,6 +2203,11 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
 
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
+
+        Outputs are the cross product of columns and methods, so selecting
+        (e.g.) sin_month_a and cos_month_b keeps both columns and both methods.
+        The transformer may therefore still create extra features beyond those
+        selected.
 
         Returns
         -------

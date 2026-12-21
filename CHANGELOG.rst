@@ -50,6 +50,7 @@ so this has been banned
 - feat: MeanResponseTransformer.get_feature_names_out now requires the transformer to be fitted whenever ``level`` is set (previously worked unfitted for a list of levels). For level='all', names are now ordered by column then level (previously sorted across all names), and fit now sorts the response levels so this is deterministic (`#836 <https://github.com/azukds/tubular/pull/836>`_)
 - feat: CompareTwoColumnsTransformer, DifferenceTransformer, RatioTransformer, DateDifferenceTransformer, BetweenDatesTransformer and OneDKmeansTransformer now accept empty columns (previously an init error) and do nothing, so that select can remove all of their features (`#836 <https://github.com/azukds/tubular/pull/836>`_)
 - feat: OneDKmeansTransformer.transform now raises a NotFittedError if not fitted (previously an AttributeError) (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
 - chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 
 7.2.0 (10/12/2026)

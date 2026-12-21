@@ -316,6 +316,10 @@ class ExtractStringComponentsTransformer(BaseTransformer):
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
+        Selection is done at the column level, so selecting a single component
+        of a column (e.g. ``a_split_by_@_entry_0``) will still output all
+        ``return_n_components`` components for that column.
+
         Returns
         -------
         Self:

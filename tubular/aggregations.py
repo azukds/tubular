@@ -400,6 +400,10 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
+        Outputs are the cross product of columns and aggregations, so selecting
+        (e.g.) a_min and b_max keeps both columns and both aggregations. The transformer
+        may therefore still create extra features beyond those selected.
+
         Returns
         -------
         Self:
