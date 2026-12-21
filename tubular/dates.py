@@ -12,6 +12,7 @@ from typing_extensions import deprecated
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
+    _filter_column_dict,
     _return_narwhals_or_native_dataframe,
     block_from_json,
 )
@@ -2235,6 +2236,15 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
                 for col in self.columns
             )
         ]
+
+        # prune per column attributes, so nothing is retained (including in json)
+        # for dropped columns
+        if isinstance(self.units, dict):
+            self.units = _filter_column_dict(self.units, self.columns)
+        if isinstance(self.period, dict):
+            self.period = _filter_column_dict(self.period, self.columns)
+        self.units_dict = _filter_column_dict(self.units_dict, self.columns)
+        self.period_dict = _filter_column_dict(self.period_dict, self.columns)
 
         return self
 
