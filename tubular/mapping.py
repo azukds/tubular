@@ -868,11 +868,7 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
         ```
 
         """
-        lineage = self.get_features_out_lineage()
-        selected_columns = []
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
         self.mappings = {

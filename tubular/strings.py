@@ -337,12 +337,7 @@ class ExtractStringComponentsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = []
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                original_column = lineage[feature][0]
-                selected_columns.append(original_column)
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
 
@@ -812,12 +807,7 @@ class StringContainsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = []
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                original_column = lineage[feature][0]
-                selected_columns.append(original_column)
+        selected_columns = self._get_columns_for_select(features)
 
         self.columns = selected_columns
 

@@ -1646,6 +1646,45 @@ class SelectTests(_SelectApplicableMixin):
                 selected_output.select(feature).to_native(),
             )
 
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup",
+        ["pandas", "polars"],
+        indirect=["minimal_dataframe_lookup"],
+    )
+    def test_select_multiple_and_repeated_features_gives_no_duplicates(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """Selecting several features from one column, or repeating features,
+        should not duplicate columns, and transform should match the full
+        transformer."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        full = copy.deepcopy(x)
+        full.fit(df, df["c"])
+        full_output = nw.from_native(full.transform(df))
+        features = list(full.get_feature_names_out())
+
+        selected = copy.deepcopy(full).select([*features, *reversed(features)])
+
+        assert len(selected.columns) == len(set(selected.columns)), (
+            f"{x.classname()}: select produced duplicate columns {selected.columns}"
+        )
+        assert list(selected.get_feature_names_out()) == features, (
+            f"{x.classname()}: select of all features changed outputs"
+        )
+
+        assert_frame_equal_dispatch(
+            full_output.to_native(),
+            nw.from_native(selected.transform(df)).to_native(),
+        )
+
 
 class OtherBaseBehaviourTests(
     ColumnsCheckTests,

@@ -361,12 +361,7 @@ class RenameColumnsTransformer(BaseTransformer):
         ```
 
         """
-        selected_columns = []
-        selected_new_column_names = {}
-        lineage = self.get_features_out_lineage()
-        for feature in features:
-            if feature in lineage:
-                selected_columns = [*selected_columns, *lineage[feature]]
+        selected_columns = self._get_columns_for_select(features)
 
         selected_new_column_names = {
             key: self.new_column_names[key]
