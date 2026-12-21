@@ -1516,8 +1516,9 @@ class MeanResponseTransformer(
         """Map output features to inputs which they depend on.
 
         With `level` set, output features are named
-        [column]_[level], and depend on the single input column.
-        Depends on fit having been called.
+        [column]_[level], and depend on the single input column. In this case
+        fit must have been called. Without `level`, outputs overwrite the input
+        columns, so fit is not required.
 
         Returns
         -------
@@ -1544,11 +1545,16 @@ class MeanResponseTransformer(
         ```
 
         """
-        return {
-            encoded_column: [column]
-            for column in self.columns
-            for encoded_column in self.column_to_encoded_columns[column]
-        }
+        if self.MULTI_LEVEL:
+            self.check_is_fitted("column_to_encoded_columns")
+
+            return {
+                encoded_column: [column]
+                for column in self.columns
+                for encoded_column in self.column_to_encoded_columns[column]
+            }
+
+        return {column: [column] for column in self.columns}
 
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
