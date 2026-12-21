@@ -1542,6 +1542,51 @@ class GetFeaturesOutLineageTests(_SelectApplicableMixin):
                 f"{x.classname()}: lineage for {output} references columns {missing} not in input data"
             )
 
+    @pytest.mark.parametrize(
+        "minimal_dataframe_lookup", ["pandas"], indirect=["minimal_dataframe_lookup"]
+    )
+    def test_lineage_is_independent_of_transformer(
+        self,
+        minimal_dataframe_lookup,
+        initialized_transformers,
+    ):
+        """Mutating the returned lineage should not change the transformer, and
+        each output should have its own list of inputs."""
+
+        df = minimal_dataframe_lookup[self.transformer_name]
+        x = initialized_transformers[self.transformer_name]
+
+        if _check_if_skip_test(x, df, lazy=False):
+            return
+
+        if x.FITS:
+            x.fit(df, df["c"])
+
+        columns_before = list(x.columns)
+        lineage_before = {
+            output: list(inputs)
+            for output, inputs in x.get_features_out_lineage().items()
+        }
+
+        lineage = x.get_features_out_lineage()
+
+        # check that there are n different list mem allocations for
+        # n different lineage keys
+        assert len({id(inputs) for inputs in lineage.values()}) == len(lineage), (
+            f"{x.classname()}: lineage outputs share the same list of inputs"
+        )
+
+        for inputs in lineage.values():
+            inputs.append("mutated")
+        lineage.clear()
+
+        assert x.columns == columns_before, (
+            f"{x.classname()}: mutating lineage changed columns to {x.columns}"
+        )
+        assert x.get_features_out_lineage() == lineage_before, (
+            f"{x.classname()}: mutating lineage changed later lineage"
+        )
+
 
 class SelectTests(_SelectApplicableMixin):
     """

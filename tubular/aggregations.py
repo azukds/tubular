@@ -691,7 +691,7 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
 
         """
         return {
-            "_".join(self.columns) + "_" + agg: self.columns
+            "_".join(self.columns) + "_" + agg: list(self.columns)
             for agg in self.aggregations
         }
 
