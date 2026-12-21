@@ -16,6 +16,7 @@ from tests.test_data import (
     create_is_between_dates_df_1,
     create_numeric_df_1,
     create_object_df,
+    create_two_object_df,
     create_when_then_otherwise_test_df,
 )
 from tubular import base
@@ -363,6 +364,164 @@ def minimal_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
             )
 
     return min_df_dict
+
+
+# Transformers which cannot be meaningfully configured with two independent columns,
+# with the reason. Every transformer must be in either this dict or
+# two_column_attribute_dict (enforced in tests/test_two_column_coverage.py).
+TWO_COLUMN_OPT_OUTS = {
+    "BaseTransformer": "abstract base class",
+    "BaseGenericDateTransformer": "abstract base class",
+    "BaseDatetimeTransformer": "abstract base class",
+    "BaseAggregationTransformer": "abstract base class",
+    "BaseMappingTransformMixin": "abstract base class",
+    "_BaseTypedMappingTransformer": "abstract base class",
+    "BaseMappingTransformer": "abstract base class",
+    "BaseNumericTransformer": "abstract base class",
+    "BaseImputer": "abstract base class",
+    "BaseCappingTransformer": "abstract base class",
+    "BaseGroupRareLevelsTransformer": "abstract base class",
+    "_EnumImputer": "abstract base class",
+    "CompareTwoColumnsTransformer": "fixed arity, exactly two input columns for one output",
+    "DifferenceTransformer": "fixed arity, exactly two input columns for one output",
+    "RatioTransformer": "fixed arity, exactly two input columns for one output",
+    "DateDifferenceTransformer": "fixed arity, exactly two input columns for one output",
+    "BetweenDatesTransformer": "fixed arity, exactly three input columns for one output",
+    "OneDKmeansTransformer": "single input column",
+    "ToDatetimeTransformer": "single input column",
+    "RenameColumnsTransformer": "single input column",
+    "WhenThenOtherwiseTransformer": "when/then columns are not independent of the transformed column",
+    "AggregateColumnsOverRowTransformer": "every output depends on all input columns",
+    "AggregateRowsOverColumnTransformer": "cross product of columns and aggregations",
+}
+
+
+@pytest.fixture
+def two_column_attribute_dict():
+    """Attributes to initiate a version of each transformer that acts on two independent columns,
+    so that selecting features from only one of them can be tested.
+    Column names refer to the dataframes in two_column_dataframe_lookup.
+    Transformers that cannot be configured this way are listed in TWO_COLUMN_OPT_OUTS."""
+    return {
+        "ArbitraryImputer": {"columns": ["b", "d"], "impute_value": 1},
+        "MeanImputer": {"columns": ["b", "d"]},
+        "MedianImputer": {"columns": ["b", "d"]},
+        "ModeImputer": {"columns": ["b", "d"]},
+        "NumberImputer": {"columns": ["b", "d"], "impute_value": 1},
+        "StringImputer": {"columns": ["b", "d"], "impute_value": "missing"},
+        "CategoricalImputer": {"columns": ["a", "b"], "impute_value": "bla"},
+        "BooleanImputer": {"columns": ["a", "b"], "impute_value": True},
+        "CappingTransformer": {
+            "capping_values": {"a": [0.1, 0.2], "b": [0.1, 0.2]},
+        },
+        "OutOfRangeNullTransformer": {
+            "capping_values": {"a": [0.1, 0.2], "b": [0.1, 0.2]},
+        },
+        "ColumnDtypeSetter": {"columns": ["a", "b"], "dtype": "String"},
+        "NullIndicator": {"columns": ["a", "b"]},
+        "SetValueTransformer": {"value": 1, "columns": ["a", "b"]},
+        "MappingTransformer": {
+            "mappings": {"a": {1: 2, 3: 4}, "c": {1: 2, 0: 4}},
+            "return_dtypes": {"a": "Int8", "c": "Int8"},
+        },
+        "MapBooleanColumnsTransformer": {
+            "mappings": {"a": {True: 1, False: 0}, "b": {True: 1, False: 0}},
+            "return_dtypes": {"a": "Int8", "b": "Int8"},
+        },
+        "OneHotEncodingTransformer": {"columns": ["b", "d"], "separator": "-"},
+        "GroupRareLevelsTransformer": {"columns": ["b", "d"]},
+        "GroupRareStringLevelsTransformer": {"columns": ["b", "d"]},
+        "GroupRareCategoricalLevelsTransformer": {"columns": ["a", "b"]},
+        "MeanResponseTransformer": {"columns": ["b", "d"]},
+        "LowerCaseTransformer": {"columns": ["b", "d"]},
+        "RemoveCharactersTransformer": {
+            "columns": ["b", "d"],
+            "characters": ["\\s"],
+        },
+        "ExtractStringComponentsTransformer": {
+            "columns": ["b", "d"],
+            "by": "@",
+            "return_n_components": 1,
+        },
+        "StringContainsTransformer": {
+            "columns": ["b", "d"],
+            "reference": "f",
+            "reference_as_column": False,
+        },
+        "DatetimeInfoExtractor": {"columns": ["a", "b"]},
+        "DatetimeComponentExtractor": {
+            "columns": ["a", "b"],
+            "include": ["hour", "day", "month", "year"],
+        },
+        "DatetimeSinusoidCalculator": {
+            "columns": ["a", "b"],
+            "method": ["sin"],
+            "units": "month",
+        },
+    }
+
+
+@pytest.fixture
+def two_column_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
+    """Dataframes that the transformers in two_column_attribute_dict can run on.
+    The library can be set by indirect parametrisation, defaulting to pandas."""
+    library = getattr(request, "param", "pandas")
+
+    num_df = create_numeric_df_1(library=library)
+    object_df = create_two_object_df(library=library)
+    categorical_df = create_categorical_df(library=library)
+    bool_df = create_bool_df(library=library)
+    date_df = create_is_between_dates_df_1(library=library)
+
+    lookup = dict.fromkeys(
+        [
+            "ArbitraryImputer",
+            "MeanImputer",
+            "MedianImputer",
+            "ModeImputer",
+            "NumberImputer",
+            "CappingTransformer",
+            "OutOfRangeNullTransformer",
+            "ColumnDtypeSetter",
+            "NullIndicator",
+            "SetValueTransformer",
+        ],
+        num_df,
+    )
+    lookup.update(
+        dict.fromkeys(
+            [
+                "StringImputer",
+                "MappingTransformer",
+                "OneHotEncodingTransformer",
+                "GroupRareLevelsTransformer",
+                "GroupRareStringLevelsTransformer",
+                "MeanResponseTransformer",
+                "LowerCaseTransformer",
+                "RemoveCharactersTransformer",
+                "ExtractStringComponentsTransformer",
+                "StringContainsTransformer",
+            ],
+            object_df,
+        )
+    )
+    lookup["CategoricalImputer"] = categorical_df
+    lookup["GroupRareCategoricalLevelsTransformer"] = categorical_df
+    lookup["BooleanImputer"] = bool_df
+    lookup["MapBooleanColumnsTransformer"] = bool_df
+    for name in [
+        "DatetimeInfoExtractor",
+        "DatetimeComponentExtractor",
+        "DatetimeSinusoidCalculator",
+    ]:
+        lookup[name] = date_df
+
+    if library == "pandas":
+        lookup["ExtractStringComponentsTransformer"] = lookup[
+            "ExtractStringComponentsTransformer"
+        ].convert_dtypes(dtype_backend="pyarrow")
+
+    return lookup
 
 
 @pytest.fixture
