@@ -2079,6 +2079,11 @@ class OneHotEncodingTransformer(
     def select(self, features: list[str]) -> Self:
         """Edit transformer to just create selected features.
 
+        If fitted, fitted state (categories and new feature names) is pruned to
+        the selected features. If not fitted, this is only possible when
+        `wanted_values` is set, in which case just `columns` and
+        `wanted_values` are edited. Otherwise NotFittedError is raised.
+
         Returns
         -------
         Self:
@@ -2099,10 +2104,20 @@ class OneHotEncodingTransformer(
         >>> transformer.select(["a_cat"])
         OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['cat']})
 
+        >>> # unfitted is supported when wanted_values is set
+        >>> transformer = OneHotEncodingTransformer(
+        ...     columns="a",
+        ...     wanted_values={"a": ["cat", "dog"]},
+        ... )
+        >>> transformer.select(["a_dog"])
+        OneHotEncodingTransformer(columns=['a'], wanted_values={'a': ['dog']})
+
         ```
 
         """
-        self.check_is_fitted(["categories_", "new_feature_names_"])
+        # unfitted is only supported with wanted_values, as levels are then
+        # known without fit (_get_levels raises NotFittedError otherwise)
+        fitted = all(hasattr(self, a) for a in ("categories_", "new_feature_names_"))
 
         selected_features = set(features)
         selected_levels = {
@@ -2121,6 +2136,9 @@ class OneHotEncodingTransformer(
 
         if self.wanted_values:
             self.wanted_values = selected_levels
+
+        if not fitted:
+            return self
 
         # prune learned state, as this is what drives transform
         self.categories_ = {
