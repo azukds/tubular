@@ -148,6 +148,31 @@ class BaseGenericDateTransformer(
         """
         return super().to_json()
 
+    def _check_is_child_class(self, method_name: str) -> None:
+        """Check transformer is not a base class, for methods only valid for children.
+
+        Parameters
+        ----------
+        method_name : str
+            Name of method being called, for use in error message.
+
+        Raises
+        ------
+        TypeError:
+            if called for base classes
+
+        """
+        # doesn't make sense to call these for base classes themselves
+        if type(self) in {
+            BaseGenericDateTransformer,
+            BaseDatetimeTransformer,
+        }:
+            msg = (
+                f"{self.classname()}: {method_name} method can "
+                "only be called for child classes"
+            )
+            raise TypeError(msg)
+
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
 
@@ -173,17 +198,8 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """
-        # doesn't make sense to call this for base classes themselves, so skip
-        if type(self) in {
-            BaseGenericDateTransformer,
-            BaseDatetimeTransformer,
-        }:
-            msg = (
-                f"{self.classname()}: get_feature_names_out method can"
-                "only be called for child classes"
-            )
-            raise TypeError(msg)
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("get_feature_names_out")
 
         # nothing created if columns have been removed by select
         if not self.columns:
@@ -220,17 +236,8 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """
-        # doesn't make sense to call this for base classes themselves, so skip
-        if type(self) in {
-            BaseGenericDateTransformer,
-            BaseDatetimeTransformer,
-        }:
-            msg = (
-                f"{self.classname()}: get_feature_names_out method can "
-                "only be called for child classes"
-            )
-            raise TypeError(msg)
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("get_features_out_lineage")
 
         return {feature: list(self.columns) for feature in self.get_feature_names_out()}
 
@@ -266,17 +273,8 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """
-        # doesn't make sense to call this for base classes themselves, so skip
-        if type(self) in {
-            BaseGenericDateTransformer,
-            BaseDatetimeTransformer,
-        }:
-            msg = (
-                f"{self.classname()}: get_feature_names_out method can "
-                "only be called for child classes"
-            )
-            raise TypeError(msg)
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("select")
 
         selected_columns = None
         for feature in features:
