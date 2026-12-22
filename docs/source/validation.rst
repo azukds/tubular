@@ -44,6 +44,19 @@ transformers build expressions which select these rows and assign them to
 None. Cases which a transformer misses will go through the backend library's
 handling, e.g. raising a polars error.
 
+For example, ``RatioTransformer`` outputs null where the divisor is zero,
+rather than raising or returning infinity:
+
+.. code-block:: python
+
+   import polars as pl
+   from tubular.numeric import RatioTransformer
+
+   df = pl.DataFrame({"a": [1.0, 4.0], "b": [2.0, 0.0]})
+
+   RatioTransformer(columns=["a", "b"]).transform(df)
+   # a_divided_by_b: [0.5, null]
+
 The reason for this approach is that value level checks cannot be run on lazy
 frames without computing them. Scanning the data up front would force an
 evaluation that defeats the point of lazy execution, and would make behaviour
