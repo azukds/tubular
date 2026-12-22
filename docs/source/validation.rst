@@ -36,41 +36,33 @@ than part way through a pipeline:
    except ValueError as error:
        print(error)  # column "c" is not in the data
 
-Value level checks are left to the dataframe library
------------------------------------------------------
+Bad values in transform are output as None
+------------------------------------------
 
-Checks that depend on the *values* in the data, for example whether a divisor
-contains zeros, are **not** done by tubular. They are left to the underlying
-library (polars or pandas), which will raise, or return nulls or infinities,
-according to its own rules.
+Rather than raising a value based error (e.g. dividing by 0) for a given row,
+transformers build expressions which select these rows and assign them to
+None. Cases which a transformer misses will go through the backend library's
+handling, e.g. raising a polars error.
 
-The reason is that value level checks cannot be run on lazy frames without
-computing them. Scanning the data up front would force an evaluation that
-defeats the point of lazy execution, and would make behaviour differ between
-eager and lazy inputs. Leaving these to the backend means a transformer behaves
-the same however the data is held, and errors surface at the point the data is
-computed.
+The reason for this approach is that value level checks cannot be run on lazy
+frames without computing them. Scanning the data up front would force an
+evaluation that defeats the point of lazy execution, and would make behaviour
+differ between eager and lazy inputs.
 
 In practice this means:
 
-- if your data may contain values an operation cannot handle, validate or clean
-  it before it reaches tubular (or add your own check to your pipeline), with the
-  exception of values which would skew what is learned in ``fit``, see below
+- it may be wise to place imputer steps late in your pipeline, to pick up any
+  nulls that appear from bad values in earlier steps
 - how a transformer treats awkward values, such as division by zero, is
   described in its API documentation
-- an error from polars or pandas is expected behaviour for such cases, rather
-  than a gap in tubular's validation
 
 Bad values during fit are filtered out lazily
 ---------------------------------------------
 
-The one place tubular does act on values is ``fit``, where learned statistics
-(means, medians, quantiles and so on) must not be skewed by rows that cannot
-sensibly contribute. Rather than scanning the data and raising, fit builds
-*expressions* describing the valid rows and filters with them. Because these are
-just expressions in the query, they are evaluated lazily with everything else, so
-the behaviour is identical for eager and lazy inputs and no extra pass over the
-data is forced.
+During fit, transformers build *expressions* describing the valid rows and
+filter with them. Because these are just expressions in the query, they are
+evaluated lazily with everything else, so the behaviour is identical for eager
+and lazy inputs and no extra pass over the data is forced.
 
 For example, when a ``weights_column`` is given, only rows whose weight is
 strictly positive, non-null, not NaN and finite are used. Null values in the
@@ -95,9 +87,3 @@ column being summarised are likewise ignored:
 
    # same result for a lazy frame
    imputer.fit(df.lazy()).impute_values_  # {'a': 2.0}
-
-Note this filters rather than raises: rows are excluded from what is learned,
-and the data passed to ``transform`` is not altered by it. Constructing the
-``weights_column`` itself is still schema checked at ingress, as described above.
-Set ``verbose=True`` on transformers that support it to be warned when weights
-are being filtered.
