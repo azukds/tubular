@@ -8,7 +8,7 @@ Welcome to tubular's documentation!
 
 tubular implements feature engineering and pre-processing steps for tabular
 data, as scikit-learn compatible transformers that work on both pandas and
-polars dataframes.
+polars dataframes (and lazyframes).
 
 .. toctree::
    :maxdepth: 1
