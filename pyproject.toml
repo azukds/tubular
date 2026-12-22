@@ -50,6 +50,11 @@ test = [
     "pyarrow>=17.0.0",
 ]
 
+docs = [
+    "sphinx",
+    "sphinx-rtd-theme",
+]
+
 benchmark = [
     "pytest>=5.4.1, !=9.0.2",
     "pytest-benchmark>=5.0.0",
