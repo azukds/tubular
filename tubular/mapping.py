@@ -547,6 +547,11 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
         TypeError:
             If columns to be mapped in X have unsupported type.
 
+        TypeError:
+            If X is a pandas dataframe, booleans are involved (boolean input columns or
+            "Boolean" in return_dtypes) and any mapped column has a non-nullable pandas
+            dtype.
+
         """
         self.check_is_fitted(
             ["mappings", "return_dtypes", "mappings_from_null", "is_fitted_"]
@@ -783,6 +788,10 @@ class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
         TypeError:
             If columns to be mapped in X have unsupported type.
 
+        TypeError:
+            If X is a pandas dataframe and return_dtypes includes "Boolean", as casting
+            from string columns to Boolean is not supported for pandas.
+
         """
         X = _convert_dataframe_to_narwhals(X)
 
@@ -861,6 +870,11 @@ class BaseMappingTransformMixin(BaseTransformer):
         ------
         TypeError:
             If columns to be mapped in X have unsupported type.
+
+        TypeError:
+            If X is a pandas dataframe, booleans are involved (boolean input columns or
+            "Boolean" in return_dtypes) and any mapped column has a non-nullable pandas
+            dtype.
 
         #  not currently including doctest for this, as is not intended to be used
         #  independently (should be inherited as a mixin)
