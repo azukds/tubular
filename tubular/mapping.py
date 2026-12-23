@@ -908,7 +908,7 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
 
         Examples
         --------
-        ``pycon
+        ```pycon
         >>> import polars as pl
 
         >>> transformer = MappingTransformer(
