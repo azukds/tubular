@@ -109,7 +109,7 @@ class SetValueTransformer(BaseTransformer):
         ```pycon
         >>> transformer = SetValueTransformer(columns="a", value=1)
         >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'SetValueTransformer', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'value': 1}, 'fit': {'is_fitted_': True}}
+        {'tubular_version': ..., 'classname': 'SetValueTransformer', 'init': {'columns': ['a'], 'copy': False, 'return_native': True, 'value': 1}, 'fit': {'is_fitted_': True}}
 
         ```
 
@@ -229,8 +229,7 @@ class RenameColumnsTransformer(BaseTransformer):
      'init': {'columns': ['a'],
               'copy': False,
               'new_column_names': {'a': 'new_a'},
-              'return_native': True,
-              'verbose': False},
+              'return_native': True},
      'tubular_version': ...}
 
     >>> RenameColumnsTransformer.from_json(json_dump)
@@ -331,8 +330,7 @@ class RenameColumnsTransformer(BaseTransformer):
          'init': {'columns': ['a'],
                   'copy': False,
                   'new_column_names': {'a': 'new_a'},
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
@@ -508,8 +506,7 @@ class ColumnDtypeSetter(BaseTransformer):
          'init': {'columns': ['a'],
                   'copy': False,
                   'dtype': 'Float32',
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```

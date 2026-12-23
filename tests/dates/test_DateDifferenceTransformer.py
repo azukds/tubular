@@ -45,7 +45,6 @@ class TestInit(
             DateDifferenceTransformer(
                 columns=["dummy_1", "dummy_2"],
                 units="y",
-                verbose=False,
             )
 
 
@@ -386,7 +385,6 @@ class TestTransform(
         x = DateDifferenceTransformer(
             columns=["a", "b"],
             units=unit,
-            verbose=False,
             custom_days_divider=25 if unit == "custom_days" else None,
         )
 
@@ -425,7 +423,6 @@ class TestTransform(
         x = DateDifferenceTransformer(
             columns=["a", "b"],
             units="D",
-            verbose=False,
         )
 
         x = _handle_from_json(x, from_json)
@@ -463,7 +460,6 @@ class TestTransform(
         x = DateDifferenceTransformer(
             columns=["a", "b"],
             units="D",
-            verbose=False,
         )
 
         x = _handle_from_json(x, from_json)

@@ -91,7 +91,6 @@ class WeightColumnMixin:
     def _create_unit_weights_column(
         X: DataFrame,
         return_native: bool = True,
-        verbose: bool = False,
     ) -> tuple[DataFrame, str]:
         """Create unit weights column.
 
@@ -104,7 +103,7 @@ class WeightColumnMixin:
         - if it does not, create unit weight 'unit_weights_column'
         - if it does, then reuse column
         - is it valid for our purposes? i.e. all unit weights
-        - if not, raise warning (for verbose=True)
+        - if not, raise warning
 
         Parameters
         ----------
@@ -112,8 +111,6 @@ class WeightColumnMixin:
             Pandas, polars, or narwhals df.
         return_native : bool, default=True
             Controls whether to return nw or pd/pl dataframe.
-        verbose : bool, default=False
-            Controls verbosity.
 
         Returns
         -------
@@ -139,12 +136,11 @@ class WeightColumnMixin:
                 )
                 raise TypeError(error_msg)
 
-            if verbose:
-                warn_msg = (
-                    f"column {unit_weights_column} is present in X, transformer logic "
-                    "will assume this column contains all 1 values."
-                )
-                warnings.warn(warn_msg, stacklevel=2)
+            warn_msg = (
+                f"column {unit_weights_column} is present in X, transformer logic "
+                "will assume this column contains all 1 values."
+            )
+            warnings.warn(warn_msg, stacklevel=2)
 
         else:
             # finally create dummy weights column if valid option not found
@@ -191,7 +187,7 @@ class WeightColumnMixin:
     @staticmethod
     @beartype
     def get_valid_weights_filter_expr(
-        weights_column: str, verbose: bool = False
+        weights_column: str, warn: bool = False
     ) -> nw.Expr:
         """Validate weights column in dataframe.
 
@@ -199,8 +195,9 @@ class WeightColumnMixin:
         ----------
         weights_column : str
             Name of weight column.
-        verbose : bool, default=False
-            Control verbosity of method.
+        warn : bool, default=False
+            Whether to warn that invalid weight rows will be filtered out. Callers
+            set this when the user has provided a weights column.
 
         Returns
         -------
@@ -209,7 +206,7 @@ class WeightColumnMixin:
             rows.
 
         """
-        if verbose:
+        if warn:
             msg = (
                 "Weights must be strictly positive, non-null, and finite - rows "
                 "failing this will be filtered out."

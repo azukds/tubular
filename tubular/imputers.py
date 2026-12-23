@@ -115,7 +115,6 @@ class BaseImputer(BaseTransformer):
          'classname': 'ArbitraryImputer',
          'init': {'columns': ['a', 'b'],
                   'copy': False,
-                  'verbose': False,
                   'return_native': True,
                   'impute_value': 1},
          'fit': {'is_fitted_': True,
@@ -132,7 +131,6 @@ class BaseImputer(BaseTransformer):
          'classname': 'MeanImputer',
          'init': {'columns': ['a', 'b'],
                   'copy': False,
-                  'verbose': False,
                   'return_native': True,
                   'weights_column': None},
          'fit': {'is_fitted_': True,
@@ -1075,7 +1073,6 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
      'classname': 'MedianImputer',
      'init': {'columns': ['a', 'b'],
               'copy': False,
-              'verbose': False,
               'return_native': True,
               'weights_column': None},
      'fit': {'is_fitted_': True,
@@ -1176,7 +1173,7 @@ class MedianImputer(BaseImputer, WeightColumnMixin):
         if self.weights_column is not None:
             WeightColumnMixin.check_weights_column(self, X, self.weights_column)
             valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-                self.weights_column, self.verbose
+                self.weights_column, warn=True
             )
             X_temp = X.filter(valid_weights_filter_expr)
 
@@ -1271,7 +1268,6 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
      'classname': 'MeanImputer',
      'init': {'columns': ['a', 'b'],
               'copy': False,
-              'verbose': False,
               'return_native': True,
               'weights_column': None},
      'fit': {'is_fitted_': True,
@@ -1371,12 +1367,11 @@ class MeanImputer(WeightColumnMixin, BaseImputer):
             X, weights_column = WeightColumnMixin._create_unit_weights_column(
                 X,
                 return_native=False,
-                verbose=self.verbose,
             )
 
         WeightColumnMixin.check_weights_column(self, X, weights_column)
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-            weights_column, self.verbose
+            weights_column, warn=self.weights_column is not None
         )
         X = X.filter(valid_weights_filter_expr)
 
@@ -1453,7 +1448,6 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
      'classname': 'ModeImputer',
      'init': {'columns': ['a', 'b'],
               'copy': False,
-              'verbose': False,
               'return_native': True,
               'weights_column': None},
      'fit': {'is_fitted_': True,
@@ -1553,12 +1547,11 @@ class ModeImputer(BaseImputer, WeightColumnMixin):
             X, weights_column = WeightColumnMixin._create_unit_weights_column(
                 X,
                 return_native=False,
-                verbose=self.verbose,
             )
 
         WeightColumnMixin.check_weights_column(self, X, weights_column)
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-            weights_column, self.verbose
+            weights_column, warn=self.weights_column is not None
         )
         X = X.filter(valid_weights_filter_expr)
 
@@ -1644,7 +1637,6 @@ class NullIndicator(BaseTransformer):
      'classname': 'NullIndicator',
      'init': {'columns': ['a', 'b'],
               'copy': False,
-              'verbose': False,
               'return_native': True},
      'fit': {'is_fitted_': True}}
 
@@ -1677,7 +1669,7 @@ class NullIndicator(BaseTransformer):
             Columns to produce indicator columns for.
         kwargs: bool or None
             Arbitrary bool/None keyword arguments for base class, e.g.
-            verbose.
+            return_native.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -1791,7 +1783,7 @@ class ArbitraryImputer(BaseImputer):
     >>> # transformer can also be dumped to json and reinitialised
     >>> json_dump = arbitrary_imputer.to_json()
     >>> json_dump
-    {'tubular_version': ..., 'classname': 'ArbitraryImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True, 'impute_value': 5}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 5, 'b': 5}}}
+    {'tubular_version': ..., 'classname': 'ArbitraryImputer', 'init': {'columns': ['a', 'b'], 'copy': False, 'return_native': True, 'impute_value': 5}, 'fit': {'is_fitted_': True, 'impute_values_': {'a': 5, 'b': 5}}}
 
     >>> ArbitraryImputer.from_json(json_dump)
     ArbitraryImputer(columns=['a', 'b'], impute_value=5)

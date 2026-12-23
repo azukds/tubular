@@ -138,7 +138,6 @@ class TestOtherBaseBehaviour(
             "init": {
                 "columns": ["a"],
                 "copy": False,
-                "verbose": False,
                 "return_native": True,
                 "value": value,
             },

@@ -5,6 +5,7 @@ These transformers contain key checks to be applied in all cases.
 
 from __future__ import annotations
 
+import logging
 import warnings
 from typing import Any
 
@@ -30,6 +31,8 @@ from tubular.types import (
 )
 
 pd.options.mode.copy_on_write = True
+
+logger = logging.getLogger(__name__)
 
 FEATURE_REGISTRY = {}
 
@@ -76,9 +79,6 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
     copy : bool
         Should X be copied before transforms are applied?
         Copy argument no longer used and will be deprecated in a future release
-
-    verbose : bool
-        Print statements to show which methods are being run or not.
 
     built_from_json: bool
         indicates if transformer was reconstructed from json,
@@ -161,7 +161,6 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         self,
         columns: ListOfStrs | str,
         copy: bool = False,
-        verbose: bool = False,
         return_native: bool = True,
         drop_original: bool | None = None,
     ) -> None:
@@ -178,9 +177,6 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
             Should X be copied before transforms are applied?
             Copy argument no longer used and will be deprecated in a future release
 
-        verbose : bool, default = False
-            Should statements be printed when methods are run?
-
         return_native: bool, default = True
             Controls whether transformer returns narwhals or native pandas/polars type
 
@@ -188,7 +184,6 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
             deprecated argument, has no effect.
 
         """
-        self.verbose = verbose
         self.drop_original = drop_original
 
         if self.drop_original:
@@ -198,8 +193,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
                 stacklevel=2,
             )
 
-        if self.verbose:
-            print("BaseTransformer.__init__() called")
+        logger.debug("BaseTransformer.__init__() called")
 
         # make sure columns is a single str or list of strs
         if isinstance(columns, str):
@@ -262,7 +256,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
 
         >>> # version will vary for local vs CI, so use ... as generic match
         >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'BaseTransformer', 'init': {'columns': ['a', 'b'], 'copy': False, 'verbose': False, 'return_native': True}, 'fit': {'is_fitted_': False}}
+        {'tubular_version': ..., 'classname': 'BaseTransformer', 'init': {'columns': ['a', 'b'], 'copy': False, 'return_native': True}, 'fit': {'is_fitted_': False}}
 
         ```
 
@@ -281,7 +275,6 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
             "init": {
                 "columns": self.columns,
                 "copy": self.copy,
-                "verbose": self.verbose,
                 "return_native": self.return_native,
             },
             "fit": {"is_fitted_": self.is_fitted_},
@@ -368,8 +361,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
         ```
 
         """
-        if self.verbose:
-            print("BaseTransformer.fit() called")
+        logger.debug("BaseTransformer.fit() called")
 
         X = _convert_dataframe_to_narwhals(X)
         y = _convert_series_to_narwhals(y)
@@ -558,8 +550,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
 
         self.columns_check(X)
 
-        if self.verbose:
-            print("BaseTransformer.transform() called")
+        logger.debug("BaseTransformer.transform() called")
 
         return _return_narwhals_or_native_dataframe(X, return_native)
 
