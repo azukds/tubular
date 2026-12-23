@@ -784,7 +784,7 @@ class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
             If columns to be mapped in X have unsupported type.
 
         """
-        X = nw.from_native(X)
+        X = _convert_dataframe_to_narwhals(X)
 
         backend = nw.get_native_namespace(X).__name__
 
