@@ -50,6 +50,12 @@ test = [
     "pyarrow>=17.0.0",
 ]
 
+docs = [
+    "sphinx",
+    "sphinx-rtd-theme",
+    "docutils>=0.23.1",
+]
+
 benchmark = [
     "pytest>=5.4.1, !=9.0.2",
     "pytest-benchmark>=5.0.0",
@@ -189,9 +195,6 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
     "PLR6301", # converting to e.g. staticmethod can interfere with pytest detecting tests
 ]
 "profiling/*"=["D", "DOC", "E501"]
-# too much to turn on D/DOC and E501 lints in one go,
-# will tackle individual modules at a time
-"mapping.py"=["E501"]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing=true

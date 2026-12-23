@@ -18,7 +18,7 @@ Feature engineering on polars and pandas dataframes for machine learning!
 
 The transformers are compatible with [scikit-learn](https://scikit-learn.org/) [Pipelines](https://scikit-learn.org/stable/modules/generated/sklearn.pipeline.Pipeline.html). Each has a `transform` method to apply the pre-processing step to data and a `fit` method to learn the relevant information from the data, if applicable.
 
-The transformers in `tubular` are written in narwhals [narwhals](https://narwhals-dev.github.io/narwhals/), so are agnostic between [pandas](https://pandas.pydata.org/) and [polars](https://pola.rs/) dataframes, and will utilise the chosen (pandas/polars) API under the hood.
+The transformers in `tubular` are written in narwhals [narwhals](https://narwhals-dev.github.io/narwhals/), so are agnostic between [pandas](https://pandas.pydata.org/) and [polars](https://pola.rs/) dataframes (or polars lazyframes), and will utilise the chosen (pandas/polars) API under the hood.
 
 There are a variety of transformers to assist with;
 
@@ -33,6 +33,7 @@ Here is a simple example of applying capping to two columns;
 
 ```python
 import polars as pl
+from tubular.capping import CappingTransformer
 
 transformer = CappingTransformer(
     capping_values={"a": [10, 20], "b": [1, 3]},

@@ -73,12 +73,12 @@ def _get_full_mapping_expr(
         column to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     pre_mapping_expr:
         expression containing any transforms necessary prior to mapping logic.
@@ -117,12 +117,12 @@ def _get_partial_mapping_expr(  # noqa: PLR0917, PLR0913
         column to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     pre_mapping_expr:
         expression containing any transforms necessary prior to mapping logic.
@@ -189,12 +189,12 @@ def map_integer_columns(
         columns to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes:
         Dictionary of col:dtype for returned columns
@@ -257,12 +257,12 @@ def map_float_columns(
         columns to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes:
         Dictionary of col:dtype for returned columns
@@ -340,12 +340,12 @@ def map_string_columns(
         columns to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes:
         Dictionary of col:dtype for returned columns
@@ -408,12 +408,12 @@ def map_categorical_columns(
         columns to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes:
         Dictionary of col:dtype for returned columns
@@ -478,12 +478,12 @@ def map_boolean_columns(
         columns to map
 
     mappings :
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-    init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null:
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-    but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes:
         Dictionary of col:dtype for returned columns
@@ -498,10 +498,10 @@ def map_boolean_columns(
     """
     if verbose:
         warnings.warn(
-            """map_boolean_columns: Note if working in pandas and casting to/from Boolean,
-            expressions output by this function are only intended for use on nullable
-            type columns, as non-nullable types will result in use of the non-nullable
-            'bool' type which may corrupt null values.
+            """map_boolean_columns: Note if working in pandas and casting to/from
+            Boolean, expressions output by this function are only intended for use
+            on nullable type columns, as non-nullable types will result in use of the
+            non-nullable 'bool' type which may corrupt null values.
             This warning can be silenced by setting verbose=False.""",
             stacklevel=2,
         )
