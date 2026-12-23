@@ -2,7 +2,7 @@ Changelog
 =========
 
 Notes on Versioning Approach
----------------------------
+----------------------------
 
 This changelog follows the great advice from https://keepachangelog.com/.
 
@@ -31,19 +31,22 @@ Each individual change should have a link to the pull request after the descript
 -------------------
 Changed
 ^^^^^^^
+- chore: overhauled docs: added getting started, transformer guide, backends and pipelines pages, fixed docstring rendering (~1250 sphinx warnings to 0), docs now install from the ``docs`` dependency group in ``pyproject.toml`` (replacing ``docs/requirements.txt``) and are built with warnings as errors in CI, and the README/docs python examples are now run as tests
 - feat: added MapBooleanColumnsTransformer with tests
 - bugfix: partial mappings from boolean->string has inconsistency issues for single rows,
-so this has been banned
+  so this has been banned
 - feat: added MapStringColumnsTransformer with tests
 - bugfix: dataframe_init_dispatch had type issue with falsey values, e.g. [False, None]->string type instead of bool
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
 - feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#830 <https://github.com/azukds/tubular/pull/830>`_)
 - bugfix: Banned mapping from pandas string type to boolean columns, as it has issues preserving nullability.
-- feat: added MapIntegerColumnsTransformer + tests
-- bugfix: updated int->category mappings to require all levels to be mapped, otherwise pandas can end up with unusual multi-type categorical columns
 - chore: added AI contribution policy to contributing.rst
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
+- chore: dependabot updates to CI package versions
+- chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
+- chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
+- chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
 
 7.2.0 (10/12/2026)
 -------------------
@@ -151,9 +154,9 @@ Changed
 - feat: added tests for BooleanImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>_`
 - chore: refactored GroupRareLevelsTransformer to pave way for splitting into type based classes with `get_transform_exprs` methods.
 - bugfix: MappingTransformer issues with all null mappings, or columns with null/nan values
-being mapped to string type.
+  being mapped to string type.
 - chore: refactored MappingTransformer to pave way for splitting into type based classes with
-`get_transform_exprs` methods.
+  `get_transform_exprs` methods.
 - chore: deleted long term deprecated classes
 
 3.9.0 (17/07/2026)
@@ -319,7 +322,7 @@ Changed
 - feat: added lazyframe testing for SetValueTransformer, BaseMappingTransformer, NullIndicator, BaseImputer, ArbitraryImputer, ToDatetimeTransformer, DatetimeInfoExtractor, DateDifferenceTransformer, BaseGenericDateTransformer, BaseDatetimeTransformer, AggregateColumnsOverRowTransformer, AggregateRowsOverColumnTransformer, BaseAggregationTransformer, BaseNumericTransformer, DifferenceTransformer, RatioTransformer, DatetimeComponentExtractor `#586 <https://github.com/azukds/tubular/issues/586>`_
 - bugfix - tests with staticmethod decorator were not being detected for earlier python versions, have removed this from test files
 - feat: add module for serializing and deserializing pipelines `#588 <https://github.com/azukds/tubular/issues/588>_`
-- bug: fix issue with rare_levels_record_ attr in to_json method of GroupRareLevelsTransformer
+- bug: fix issue with ``rare_levels_record_`` attr in to_json method of GroupRareLevelsTransformer
 
 2.5.0 (16/12/2025)
 ------------------
@@ -492,8 +495,8 @@ Changed
 - narwhalified ToDatetimeTransformer. Also made some usability improvements, e.g. to accept multiple columns `#379 <https://github.com/azukds/tubular/issues/379>_`
 - fixed bug with MappingTransformer, BaseMappingTransformerMixin where nullable boolean mappings were being converted to non-nullable booleans
 - Working on above, found additional bug with mapping null values.
-Considered removing this functionality, but it is actually needed for
-inverse pipelines. Changed this part of logic to work more like an imputer.
+  Considered removing this functionality, but it is actually needed for
+  inverse pipelines. Changed this part of logic to work more like an imputer.
 
 1.4.3 (02/06/2025)
 ------------------

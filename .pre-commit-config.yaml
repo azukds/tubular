@@ -62,11 +62,3 @@ repos:
         entry: uv run --locked --only-group lint blacken-docs
         language: system
         files: \.(md|rst)$
-- repo: local
-  hooks:
-    - id: generate-feature-table
-      name: Generate feature table for README
-      entry: uv run --locked --group feature_table python utils/feature_table.py
-      language: system
-      pass_filenames: false
-      files: ^(tubular/.*\.py|utils/feature_table\.py)$
