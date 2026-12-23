@@ -4,6 +4,14 @@ tubular package
 Submodules
 ----------
 
+tubular.aggregations module
+---------------------------
+
+.. automodule:: tubular.aggregations
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 tubular.base module
 -------------------
 
@@ -80,6 +88,14 @@ tubular.numeric module
 ----------------------
 
 .. automodule:: tubular.numeric
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+tubular.pipeline module
+-----------------------
+
+.. automodule:: tubular.pipeline
    :members:
    :undoc-members:
    :show-inheritance:
