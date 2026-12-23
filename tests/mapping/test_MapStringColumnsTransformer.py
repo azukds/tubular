@@ -279,7 +279,7 @@ class TestTransform(BaseMappingTransformerTransformTests):
 
         df_dict = {"a": ["one", None]}
         df = dataframe_init_dispatch(dataframe_dict=df_dict, library="pandas")
-        df["a"] = df.astype(col_type)
+        df["a"] = df["a"].astype(col_type)
 
         mapping = {"a": {"one": True}}
         return_dtypes = {"a": "Boolean"}
