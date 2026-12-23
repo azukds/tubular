@@ -101,7 +101,11 @@ def _check_pandas_boolean_safety(
         if not isinstance(native_X[col].dtype, (*PANDAS_NULLABLE_TYPES,))
     }
     if bad_types:
-        msg = f"{classname}: For pandas, casting to boolean from non-nullable dtypes is unsafe, please use df.convert_dtypes to convert types of bad cols {bad_types}."
+        msg = (
+            f"{classname}: For pandas, casting to boolean from non-nullable dtypes "
+            "is unsafe, please use df.convert_dtypes to convert types of bad cols "
+            f"{bad_types}."
+        )
         raise TypeError(msg)
 
 
@@ -112,22 +116,23 @@ class BaseMappingTransformer(BaseTransformer):
     Attributes
     ----------
     mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes: dict[str, RETURN_DTYPES]
         Dictionary of col:dtype for returned columns
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -172,10 +177,11 @@ class BaseMappingTransformer(BaseTransformer):
         Parameters
         ----------
         mappings : dict
-            Dictionary containing column mappings. Each value in mappings should be a dictionary
-            of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-            example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-            a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+            Dictionary containing column mappings. Each value in mappings should be a
+            dictionary of key (column to apply mapping to) value (mapping dict for given
+            columns) pairs. For example the following dict
+            {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify a mapping for
+            column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
 
         return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
             Dictionary of col:dtype for returned columns
@@ -213,13 +219,16 @@ class BaseMappingTransformer(BaseTransformer):
                 msg = (
                     f"{self.classname()}: mappings dictionary for column {col} is "
                     "attempting to map both to/from None, which is not accepted. "
-                    "If it's required to first map values to None and then to map None values, "
-                    "please use two MappingTransformer steps."
+                    "If it's required to first map values to None and then to map "
+                    "None values, please use two MappingTransformer steps."
                 )
                 raise ValueError(msg)
 
             if len(null_keys) > 1:
-                multi_null_map_msg = f"Multiple mappings have been provided for null values in column {col}, transformer is set up to handle nan/None/NA as one"
+                multi_null_map_msg = (
+                    "Multiple mappings have been provided for null values in column "
+                    f"{col}, transformer is set up to handle nan/None/NA as one"
+                )
                 raise ValueError(
                     multi_null_map_msg,
                 )
@@ -264,8 +273,15 @@ class BaseMappingTransformer(BaseTransformer):
         ```pycon
         >>> mapping_transformer = BaseMappingTransformer(mappings={"a": {"x": 1}})
 
-        >>> mapping_transformer.to_json()
-        {'tubular_version': ..., 'classname': 'BaseMappingTransformer', 'init': {'copy': False, 'verbose': False, 'return_native': True, 'mappings': {'a': [['x', 1]]}, 'return_dtypes': {'a': 'Int64'}}, 'fit': {'is_fitted_': True}}
+        >>> mapping_transformer.to_json()  # doctest: +NORMALIZE_WHITESPACE
+        {'tubular_version': ...,
+         'classname': 'BaseMappingTransformer',
+         'init': {'copy': False,
+                  'verbose': False,
+                  'return_native': True,
+                  'mappings': {'a': [['x', 1]]},
+                  'return_dtypes': {'a': 'Int64'}},
+         'fit': {'is_fitted_': True}}
 
         ```
 
@@ -330,7 +346,8 @@ class BaseMappingTransformer(BaseTransformer):
         Examples
         --------
         ```pycon
-        >>> BaseMappingTransformer(mappings={"a": {"Y": 1, "N": 0}})._infer_return_type(col="a")
+        >>> transformer = BaseMappingTransformer(mappings={"a": {"Y": 1, "N": 0}})
+        >>> transformer._infer_return_type(col="a")
         'Int64'
 
         ```
@@ -341,7 +358,9 @@ class BaseMappingTransformer(BaseTransformer):
         if dtype == "Null":
             dtype = "Float64"
             warnings.warn(
-                f"{self.classname()}: Mappings with Null dtype have been provided, narwhals does not expose this dtype, so type will be assumed as Float64. Alternate types can be set using the return_dtypes argument.",
+                f"{self.classname()}: Mappings with Null dtype have been provided, "
+                "narwhals does not expose this dtype, so type will be assumed as "
+                "Float64. Alternate types can be set using the return_dtypes argument.",
                 stacklevel=2,
             )
 
@@ -360,8 +379,8 @@ class BaseMappingTransformer(BaseTransformer):
             Data to apply mappings to.
 
         return_native_override: Optional[bool]
-            option to override return_native attr in transformer, useful when calling parent
-            methods
+            option to override return_native attr in transformer, useful when calling
+            parent methods
 
         Returns
         -------
@@ -421,14 +440,16 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
     ----------
     column_type: str
         class attribute, key into MAPPING_TYPE_REGISTRY, which defines the supported
-        input dtypes and the tubular.functions.mapping function used to build expressions
+        input dtypes and the tubular.functions.mapping function used to build
+        expressions
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -490,8 +511,8 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
             Data with columns to transform.
 
         return_native_override: Optional[bool]
-            option to override return_native attr in transformer, useful when calling parent
-            methods
+            option to override return_native attr in transformer, useful when calling
+            parent methods
 
         Returns
         -------
@@ -524,7 +545,11 @@ class _BaseTypedMappingTransformer(BaseMappingTransformer):
 
         if bad_types:
             allowed_types_str = "/".join(t.__name__ for t in self.allowed_types)
-            msg = f"{self.classname()}: transformer can only handle {allowed_types_str} type columns but got columns with types {bad_types}"
+            msg = (
+                f"{self.classname()}: transformer can only handle "
+                f"{allowed_types_str} type columns but got columns with types "
+                f"{bad_types}"
+            )
             raise TypeError(msg)
 
         _check_pandas_boolean_safety(
@@ -548,18 +573,21 @@ class MapBooleanColumnsTransformer(_BaseTypedMappingTransformer):
 
     Only boolean type columns are supported, any other type will raise a TypeError
     in transform. If a value does not exist in the mapping it is unchanged (where
-    the output type allows this). For mapping across mixed column types, use MappingTransformer.
+    the output type allows this). For mapping across mixed column types, use
+    MappingTransformer.
 
     Parameters
     ----------
     mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+        Dictionary containing column mappings. Each value in mappings should be a
+        dictionary of key (column to apply mapping to) value (mapping dict for given
+        columns) pairs. For example the following dict
+        {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify a mapping for
+        column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
 
     return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
-        Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
+        Dictionary of col:dtype for returned columns. If not provided, inferred from
+        mappings.
 
     **kwargs
         Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
@@ -567,22 +595,23 @@ class MapBooleanColumnsTransformer(_BaseTypedMappingTransformer):
     Attributes
     ----------
     mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes: dict[str, RETURN_DTYPES]
         Dictionary of col:dtype for returned columns
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -633,11 +662,12 @@ class BaseMappingTransformMixin(BaseTransformer):
     Attributes
     ----------
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -664,7 +694,7 @@ class BaseMappingTransformMixin(BaseTransformer):
         X: DataFrame,
         return_native_override: bool | None = None,
     ) -> DataFrame:
-        """Apply mapping defined in the mappings dict to each column in the columns attribute.
+        """Apply the mappings dict to each column in the columns attribute.
 
         Parameters
         ----------
@@ -672,8 +702,8 @@ class BaseMappingTransformMixin(BaseTransformer):
             Data with nominal columns to transform.
 
         return_native_override: Optional[bool]
-            option to override return_native attr in transformer, useful when calling parent
-            methods
+            option to override return_native attr in transformer, useful when calling
+            parent methods
 
         Returns
         -------
@@ -740,7 +770,10 @@ class BaseMappingTransformMixin(BaseTransformer):
 
         if len(remaining_cols) != 0:
             bad_types = {col: schema[col] for col in remaining_cols}
-            msg = f"{self.classname()}: The following columns have types which are not covered by the existing mapping logic {bad_types}"
+            msg = (
+                f"{self.classname()}: The following columns have types which are "
+                f"not covered by the existing mapping logic {bad_types}"
+            )
 
             raise (TypeError(msg))
 
@@ -757,23 +790,24 @@ class BaseMappingTransformMixin(BaseTransformer):
 
 @register
 class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
-    """Transformer to map values in columns to other values e.g. to merge two levels into one.
+    """Transformer to map column values to other values, e.g. merge two levels into one.
 
-    Note, the MappingTransformer does not require 'self-mappings' to be defined i.e. if you want
-    to map a value to itself, you can omit this value from the mappings rather than having to
-    map it to itself.
+    Note, the MappingTransformer does not require 'self-mappings' to be defined i.e. if
+    you want to map a value to itself, you can omit this value from the mappings rather
+    than having to map it to itself.
 
-    This transformer inherits from BaseMappingTransformMixin as well as the BaseMappingTransformer,
-    BaseMappingTransformer performs standard checks, while BasemappingTransformMixin handles the
-    actual logic.
+    This transformer inherits from BaseMappingTransformMixin as well as the
+    BaseMappingTransformer, BaseMappingTransformer performs standard checks, while
+    BasemappingTransformMixin handles the actual logic.
 
     Parameters
     ----------
     mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+        Dictionary containing column mappings. Each value in mappings should be a
+        dictionary of key (column to apply mapping to) value (mapping dict for given
+        columns) pairs. For example the following dict
+        {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify a mapping for
+        column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
 
     return_dtype: Optional[Dict[str, RETURN_DTYPES]]
         Dictionary of col:dtype for returned columns
@@ -784,22 +818,23 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     Attributes
     ----------
     mappings : dict
-        Dictionary of mappings for each column individually. The dict passed to mappings in
-        init is set to the mappings attribute.
+        Dictionary of mappings for each column individually. The dict passed to mappings
+        in init is set to the mappings attribute.
 
     mappings_from_null: dict[str, Any]
-        dict storing what null values will be mapped to. Generally best to use an imputer,
-        but this functionality is useful for inverting pipelines.
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
 
     return_dtypes: dict[str, RETURN_DTYPES]
         Dictionary of col:dtype for returned columns
 
     built_from_json: bool
-        indicates if transformer was reconstructed from json, which limits it's supported
-        functionality to .transform
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
 
     polars_compatible : bool
-        class attribute, indicates whether transformer has been converted to polars/pandas agnostic narwhals framework
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
 
     jsonable: bool
         class attribute, indicates if transformer supports to/from_json methods
@@ -823,8 +858,15 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
 
     >>> # transformer can also be dumped to json and reinitialised
     >>> json_dump = transformer.to_json()
-    >>> json_dump
-    {'tubular_version': ..., 'classname': 'MappingTransformer', 'init': {'copy': False, 'verbose': False, 'return_native': True, 'mappings': {'a': [['N', 0], ['Y', 1]]}, 'return_dtypes': {'a': 'Int8'}}, 'fit': {'is_fitted_': True}}
+    >>> json_dump  # doctest: +NORMALIZE_WHITESPACE
+    {'tubular_version': ...,
+     'classname': 'MappingTransformer',
+     'init': {'copy': False,
+              'verbose': False,
+              'return_native': True,
+              'mappings': {'a': [['N', 0], ['Y', 1]]},
+              'return_dtypes': {'a': 'Int8'}},
+     'fit': {'is_fitted_': True}}
 
     >>> MappingTransformer.from_json(json_dump)
     MappingTransformer(mappings={'a': {'N': 0, 'Y': 1}},
@@ -847,12 +889,12 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
         self,
         X: DataFrame,
     ) -> DataFrame:
-        """Transform the input data X according to the mappings in the mappings attribute dict.
+        """Transform the input data X according to the mappings attribute dict.
 
-        This method calls the BaseMappingTransformMixin.transform. Note, this transform method is
-        different to some of the transform methods in the nominal module, even though they also
-        use the BaseMappingTransformMixin.transform method. Here, if a value does not exist in
-        the mapping it is unchanged.
+        This method calls the BaseMappingTransformMixin.transform. Note, this transform
+        method is different to some of the transform methods in the nominal module, even
+        though they also use the BaseMappingTransformMixin.transform method. Here, if a
+        value does not exist in the mapping it is unchanged.
 
         Parameters
         ----------
