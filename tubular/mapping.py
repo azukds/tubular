@@ -196,10 +196,10 @@ class BaseMappingTransformer(BaseTransformer):
         Parameters
         ----------
         mappings : dict
-            Dictionary containing column mappings. Each value in mappings should be a dictionary
-            of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-            example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-            a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+            Dictionary where each key is the name of a column to transform and each value
+            is a dictionary mapping the existing values in that column to their replacements.
+            For example, {"a": {1: 2, 3: 4}, "b": {"x": "y"}} maps 1->2 and 3->4 in column a,
+            and "x"->"y" in column b.
 
         return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
             Dictionary of col:dtype for returned columns
@@ -577,10 +577,9 @@ class MapBooleanColumnsTransformer(_BaseTypedMappingTransformer):
     Parameters
     ----------
     mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+        Dictionary where each key is the name of a column to transform and each value
+        is a dictionary mapping the existing values in that column to their replacements.
+        For example, {"a": {True: 1, False: 0}} maps True->1 and False->0 in column a.
 
     return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
         Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
@@ -658,10 +657,10 @@ class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
     Parameters
     ----------
     mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+        Dictionary where each key is the name of a column to transform and each value
+        is a dictionary mapping the existing values in that column to their replacements.
+        For example, {"a": {"Y": 1, "N": 0}, "b": {"x": "z"}} maps "Y"->1 and "N"->0 in
+        column a, and "x"->"z" in column b.
 
     return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
         Dictionary of col:dtype for returned columns. If not provided, inferred from mappings.
@@ -917,10 +916,10 @@ class MappingTransformer(BaseMappingTransformer, BaseMappingTransformMixin):
     Parameters
     ----------
     mappings : dict
-        Dictionary containing column mappings. Each value in mappings should be a dictionary
-        of key (column to apply mapping to) value (mapping dict for given columns) pairs. For
-        example the following dict {'a': {1: 2, 3: 4}, 'b': {'a': 1, 'b': 2}} would specify
-        a mapping for column a of 1->2, 3->4 and a mapping for column b of 'a'->1, b->2.
+        Dictionary where each key is the name of a column to transform and each value
+        is a dictionary mapping the existing values in that column to their replacements.
+        For example, {"a": {1: 2, 3: 4}, "b": {"x": "y"}} maps 1->2 and 3->4 in column a,
+        and "x"->"y" in column b.
 
     return_dtype: Optional[Dict[str, RETURN_DTYPES]]
         Dictionary of col:dtype for returned columns
