@@ -1,0 +1,67 @@
+name: Benchmark regression check
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: '0 3 1,15 * *' # run at start of and mid month
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/batch_benchmarks.yml'
+      - 'tests/benchmarks/**'
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # push results to gh-pages
+      issues: write          # open alert issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: pyproject.toml
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install .
+          uv pip install --group benchmark
+
+      - name: Benchmark baseline (last release)
+        run: |
+          git fetch --tags
+          latest_tag=$(git tag --sort=-v:refname | head -n 1)
+          echo "Baseline: $latest_tag"
+          git checkout "$latest_tag"
+          # run the current benchmarks against the release code, so both runs use
+          # the same tests (the release may predate them, or their marker)
+          git checkout "$GITHUB_SHA" -- tests/benchmarks .github/scripts
+          uv pip install . --reinstall # reinstall venv in current dir
+          # benchmarks for classes that don't exist in the release can't be imported
+          # there; the script skips those and fails on anything else
+          .github/scripts/pytest_allow_import_errors.sh tests/benchmarks \
+            --benchmark-only -m batch_benchmark --benchmark-save=baseline
+
+      - name: Benchmark current main
+        run: |
+          git checkout --force "$GITHUB_SHA"
+          uv pip install . --reinstall # reinstall venv in current dir
+          if ! find .benchmarks -name '0001_baseline*' 2>/dev/null | grep -q .; then
+            echo "::warning::No baseline benchmarks were saved, skipping comparison"
+            exit 0
+          fi
+          uv run --no-sync pytest tests/benchmarks --benchmark-only -m batch_benchmark \
+            --benchmark-compare=0001_baseline --benchmark-compare-fail=min:15%
