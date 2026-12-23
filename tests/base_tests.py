@@ -153,33 +153,6 @@ class ColumnStrListInitTests(GenericInitTests):
             uninitialized_transformers[self.transformer_name](**args)
 
 
-class NewColumnNameInitMixintests:
-    """
-    Tests for BaseTransformer.init() behaviour specific to when a transformer accepts a "new_column_name" column.
-    Note this deliberately avoids starting with "Tests" so that the tests are not run on import.
-    """
-
-    @pytest.mark.parametrize(
-        "new_column_type",
-        [1, True, {"a": 1}, [1, 2], None, np.inf, np.nan],
-    )
-    def test_new_column_name_type_error(
-        self,
-        new_column_type,
-        minimal_attribute_dict,
-        uninitialized_transformers,
-    ):
-        """Test an error is raised if any type other than str passed to new_column_name"""
-
-        args = minimal_attribute_dict[self.transformer_name].copy()
-        args["new_column_name"] = new_column_type
-
-        with pytest.raises(
-            BeartypeCallHintParamViolation,
-        ):
-            uninitialized_transformers[self.transformer_name](**args)
-
-
 class SeparatorInitMixintests:
     """
     Tests for BaseTransformer.init() behaviour specific to when a transformer accepts a "separator" column.

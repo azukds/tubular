@@ -38,6 +38,13 @@ so this has been banned
 - bugfix: mapping has issues for cases like {"a": None, None:True}, as the "a" mapping happens first and then gets fill_null'd to True. Updated to ban this case, and added init test for this.
 - feat: added benchmark speed tests for GroupRareStringLevelsTransformer and GroupRareCategoricalLevelsTransformer (`#830 <https://github.com/azukds/tubular/pull/830>`_)
 - feat: added batch transform tests for DifferenceTransformer
+- chore: added AI contribution policy to contributing.rst
+- feat: various recommended security changes
+- chore: raised minimum supported sklearn version, due to CVE
+- chore: dependabot updates to CI package versions
+- chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
+- chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
+- chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
 
 7.2.0 (10/12/2026)
 -------------------

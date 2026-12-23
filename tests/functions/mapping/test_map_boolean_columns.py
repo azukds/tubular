@@ -21,10 +21,10 @@ def test_warning(verbose, recwarn):
         verbose=verbose,
     )
 
-    msg = """map_boolean_columns: Note if working in pandas and casting to/from Boolean,
-            expressions output by this function are only intended for use on nullable
-            type columns, as non-nullable types will result in use of the non-nullable
-            'bool' type which may corrupt null values.
+    msg = """map_boolean_columns: Note if working in pandas and casting to/from
+            Boolean, expressions output by this function are only intended for use
+            on nullable type columns, as non-nullable types will result in use of the
+            non-nullable 'bool' type which may corrupt null values.
             This warning can be silenced by setting verbose=False."""
 
     if not verbose:
