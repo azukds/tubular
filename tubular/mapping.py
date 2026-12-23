@@ -118,10 +118,18 @@ def _check_pandas_boolean_safety(
     if not (bool_input or "Boolean" in return_dtypes.values()):
         return
 
+    schema = X.collect_schema()
+    # only check columns where booleans are actually involved (as input or output)
+    boolean_columns = [
+        col
+        for col in columns
+        if return_dtypes[col] == "Boolean" or isinstance(schema[col], nw.Boolean)
+    ]
+
     native_X = X.to_native()
     bad_types = {
         col: native_X[col].dtype
-        for col in columns
+        for col in boolean_columns
         if (not _is_pandas_nullable_dtype(native_X[col].dtype))
     }
     if bad_types:
@@ -806,6 +814,90 @@ class MapStringColumnsTransformer(_BaseTypedMappingTransformer):
             raise TypeError(msg)
 
         return super().transform(X, return_native_override=return_native_override)
+
+
+@register
+class MapIntegerColumnsTransformer(_BaseTypedMappingTransformer):
+    """Transformer to map values in integer columns to other values.
+
+    Only integer type columns are supported, any other type will raise a TypeError
+    in transform. If a value does not exist in the mapping it is unchanged (where
+    the output type allows this). For mapping across mixed column types, use
+    MappingTransformer.
+
+    Parameters
+    ----------
+    mappings : dict
+        Dictionary where each key is the name of a column to transform and each value is
+        a dictionary mapping the existing values in that column to their replacements.
+        For example, {"a": {1: 2, 3: 4}, "b": {5: 6}} maps 1->2 and 3->4 in column a,
+        and 5->6 in column b.
+
+    return_dtypes: Optional[Dict[str, RETURN_DTYPES]]
+        Dictionary of col:dtype for returned columns. If not provided, inferred from
+        mappings.
+
+    **kwargs
+        Arbitrary keyword arguments passed onto BaseMappingTransformer.init method.
+
+    Attributes
+    ----------
+    mappings : dict
+        Dictionary of mappings for each column individually. The dict passed to
+        mappings in init is set to the mappings attribute.
+
+    mappings_from_null: dict[str, Any]
+        dict storing what null values will be mapped to. Generally best to use an
+        imputer, but this functionality is useful for inverting pipelines.
+
+    return_dtypes: dict[str, RETURN_DTYPES]
+        Dictionary of col:dtype for returned columns
+
+    built_from_json: bool
+        indicates if transformer was reconstructed from json, which limits it's
+        supported functionality to .transform
+
+    polars_compatible : bool
+        class attribute, indicates whether transformer has been converted to
+        polars/pandas agnostic narwhals framework
+
+    jsonable: bool
+        class attribute, indicates if transformer supports to/from_json methods
+
+    FITS: bool
+        class attribute, indicates whether transform requires fit to be run first
+
+    lazyframe_compatible: bool
+        class attribute, indicates whether transformer works with lazyframes
+
+    Examples
+    --------
+    ```pycon
+    >>> import polars as pl
+
+    >>> transformer = MapIntegerColumnsTransformer(
+    ...     mappings={"a": {1: 10, 2: 20}},
+    ...     return_dtypes={"a": "Int8"},
+    ... )
+
+    >>> test_df = pl.DataFrame({"a": [1, 2]})
+
+    >>> transformer.transform(test_df)
+    shape: (2, 1)
+    ┌─────┐
+    │ a   │
+    │ --- │
+    │ i8  │
+    ╞═════╡
+    │ 10  │
+    │ 20  │
+    └─────┘
+
+    ```
+
+    """
+
+    column_type = "integer"
 
 
 @register
