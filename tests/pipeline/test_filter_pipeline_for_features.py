@@ -1,9 +1,9 @@
-import copy
-
 import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
+from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from tubular.imputers import MeanImputer
 from tubular.mapping import MappingTransformer
@@ -80,13 +80,24 @@ def chained_pipeline(df):
 
 
 class TestFilterPipelineForFeatures:
-    def test_does_not_mutate_original_pipeline(self, pipeline):
-        before = copy.deepcopy(pipeline)
+    def test_original_pipeline_untouched(self, pipeline, df):
+        """Filtered steps are copies, and filtering leaves the original as it was.
 
-        filter_pipeline_for_features(pipeline, ["b"])
+        ["b", "c"] keeps impute and map, and narrows impute from
+        ["a_new", "b"] to ["b"], so mutating the original would be visible.
+        """
+        columns_before = {name: step.columns for name, step in pipeline.steps}
+        output_before = pipeline.transform(df)
 
-        for (_, orig), (_, saved) in zip(pipeline.steps, before.steps, strict=True):
-            assert orig.__dict__ == saved.__dict__
+        filtered = filter_pipeline_for_features(pipeline, ["b", "c"])
+
+        original_steps = dict(pipeline.steps)
+        for name, step in filtered.steps:
+            assert step is not original_steps[name]
+
+        assert [name for name, _ in pipeline.steps] == ["rename", "impute", "map"]
+        assert {name: step.columns for name, step in pipeline.steps} == columns_before
+        assert_frame_equal(pipeline.transform(df), output_before)
 
     def test_follows_dependency_chain_back_through_steps(self, chained_pipeline):
         """a_final is needed -> rename_2 needed -> a_new needed -> rename_1 needed.
@@ -101,12 +112,6 @@ class TestFilterPipelineForFeatures:
             "rename_2",
             "impute",
         ]
-
-    def test_narrows_step_to_needed_columns(self, pipeline):
-        filtered = filter_pipeline_for_features(pipeline, ["b"])
-
-        impute = dict(filtered.steps)["impute"]
-        assert impute.columns == ["b"]
 
     @pytest.mark.parametrize(
         "features",
@@ -145,3 +150,137 @@ class TestFilterPipelineForFeatures:
 
         assert [name for name, _ in filtered.steps] == ["map"]
         assert "c" in filtered.transform(df).columns
+
+    @pytest.mark.parametrize(
+        ("features", "expected_steps", "expected_impute_columns"),
+        [
+            (["b"], ["impute"], ["b"]),
+            (["c"], ["map"], None),
+            (["a_new"], ["rename", "impute"], ["a_new"]),
+            (["b", "c"], ["impute", "map"], ["b"]),
+            (["a_new", "b", "c"], ["rename", "impute", "map"], ["a_new", "b"]),
+        ],
+    )
+    def test_unneeded_steps_dropped_and_kept_steps_narrowed_in_order(
+        self,
+        pipeline,
+        features,
+        expected_steps,
+        expected_impute_columns,
+    ):
+        """Unneeded steps are removed, step order is kept, and impute (the only
+        step with several outputs) is narrowed to just the needed columns."""
+        filtered = filter_pipeline_for_features(pipeline, features)
+
+        assert [name for name, _ in filtered.steps] == expected_steps
+        if expected_impute_columns is not None:
+            assert dict(filtered.steps)["impute"].columns == expected_impute_columns
+
+    @pytest.mark.parametrize("features", [["b"], ["c"], ["a_new", "c"]])
+    def test_filtered_output_has_no_unrequested_engineered_columns(
+        self,
+        pipeline,
+        df,
+        features,
+    ):
+        """Dropped steps must not still run, so output is raw columns + features."""
+        filtered = filter_pipeline_for_features(pipeline, features)
+
+        output_columns = set(filtered.transform(df).columns)
+        full_columns = set(pipeline.transform(df).columns)
+        unrequested_engineered = (full_columns - set(df.columns)) - set(features)
+
+        assert output_columns.isdisjoint(unrequested_engineered)
+
+
+class TestFilterPipelineMultiOutputStep:
+    """Single step producing several outputs, to exercise narrowing logic."""
+
+    @pytest.fixture
+    def multi_df(self):
+        return pl.DataFrame(
+            {
+                "a": [1.0, None, 3.0],
+                "b": [4.0, 5.0, None],
+                "c": [None, 8.0, 9.0],
+            },
+        )
+
+    @pytest.fixture
+    def multi_pipeline(self, multi_df):
+        pipe = Pipeline([("impute", MeanImputer(columns=["a", "b", "c"]))])
+        pipe.fit(multi_df)
+        return pipe
+
+    @pytest.mark.parametrize(
+        ("features", "expected_columns"),
+        [
+            (["a"], ["a"]),
+            (["a", "b"], ["a", "b"]),
+            (["c", "a"], ["a", "c"]),  # request order must not matter
+            (["a", "b", "c"], ["a", "b", "c"]),
+            (["a", "a"], ["a"]),  # duplicates collapse
+        ],
+    )
+    def test_step_narrowed_to_exactly_requested_outputs(
+        self,
+        multi_pipeline,
+        features,
+        expected_columns,
+    ):
+        filtered = filter_pipeline_for_features(multi_pipeline, features)
+
+        assert dict(filtered.steps)["impute"].columns == expected_columns
+
+    @pytest.mark.parametrize(
+        "features",
+        [["a"], ["a", "b"], ["b", "c"], ["a", "b", "c"]],
+    )
+    def test_multi_output_equivalence(self, multi_pipeline, multi_df, features):
+        filtered = filter_pipeline_for_features(multi_pipeline, features)
+
+        assert_frame_equal(
+            multi_pipeline.transform(multi_df).select(features),
+            filtered.transform(multi_df).select(features),
+        )
+
+    def test_shared_upstream_step_kept_once(self, df):
+        """Two features depending on one rename keep that single step."""
+        pipe = Pipeline(
+            [
+                (
+                    "rename",
+                    RenameColumnsTransformer(
+                        columns=["a"],
+                        new_column_names={"a": "a_new"},
+                    ),
+                ),
+                ("impute", MeanImputer(columns=["a_new", "b"])),
+            ],
+        )
+        pipe.fit(df)
+
+        filtered = filter_pipeline_for_features(pipe, ["a_new", "b"])
+
+        assert [name for name, _ in filtered.steps] == ["rename", "impute"]
+
+
+class TestFilterPipelineEdgeCases:
+    def test_empty_features_gives_noop_pipeline(self, pipeline, df):
+        filtered = filter_pipeline_for_features(pipeline, [])
+
+        assert [name for name, _ in filtered.steps] == ["passthrough"]
+        assert_frame_equal(filtered.fit_transform(df), df)
+
+    def test_unfitted_pipeline_raises(self):
+        unfitted = Pipeline([("impute", MeanImputer(columns=["a", "b"]))])
+
+        with pytest.raises(NotFittedError):
+            filter_pipeline_for_features(unfitted, ["a"])
+
+    def test_step_without_lineage_raises(self):
+        """Non-tubular steps have no get_features_out_lineage."""
+        pipe = Pipeline([("scale", StandardScaler())])
+
+        with pytest.raises(AttributeError, match="get_features_out_lineage"):
+            filter_pipeline_for_features(pipe, ["a"])
