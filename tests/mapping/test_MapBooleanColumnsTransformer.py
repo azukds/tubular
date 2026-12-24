@@ -365,3 +365,49 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "MapBooleanColumnsTransformer"
+
+
+class TestSelect:
+    """Tests for select pruning of per column attributes."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_prunes_per_column_args_from_json(self, library):
+        """Dropped columns should not be retained in mappings/return_dtypes
+        (including in json), and a reloaded transformer should match."""
+        # pandas needs nullable boolean types
+        df = nw.maybe_convert_dtypes(
+            nw.from_native(
+                dataframe_init_dispatch(
+                    {"a": [True, False, True], "b": [False, False, True]},
+                    library=library,
+                )
+            )
+        ).to_native()
+        transformer = MapBooleanColumnsTransformer(
+            mappings={"a": {True: 1, False: 0}, "b": {True: 3, False: 2}},
+            return_dtypes={"a": "Int8", "b": "Int8"},
+        )
+        expected = nw.from_native(transformer.transform(df)).select("a")
+
+        transformer.select(["a"])
+
+        assert transformer.columns == ["a"]
+        assert transformer.mappings == {"a": {True: 1, False: 0}}
+        assert transformer.return_dtypes == {"a": "Int8"}
+
+        json_dict = transformer.to_json()
+        assert set(json_dict["init"]["mappings"]) == {"a"}
+        assert set(json_dict["init"]["return_dtypes"]) == {"a"}
+
+        output = nw.from_native(transformer.transform(df))
+        assert_frame_equal_dispatch(
+            output.select("a").to_native(), expected.to_native()
+        )
+        # b was dropped, so is left as is, as booleans
+        assert_frame_equal_dispatch(
+            output.select("b").to_native(), nw.from_native(df).select("b").to_native()
+        )
+
+        reloaded = MapBooleanColumnsTransformer.from_json(json_dict)
+        assert reloaded.columns == ["a"]
+        assert_frame_equal_dispatch(reloaded.transform(df), output.to_native())

@@ -13,6 +13,7 @@ from tests.base_tests import (
     GenericTransformTests,
     OtherBaseBehaviourTests,
 )
+from tubular.comparison import WhenThenOtherwiseTransformer
 
 
 def create_when_then_test_df(library="pandas"):
@@ -378,3 +379,74 @@ class TestOtherBaseBehaviour(
         # Now transform should raise NotFittedError
         with pytest.raises(NotFittedError):
             pipeline.transform(single_row_df)
+
+
+class TestSelectWhenColumnInColumns:
+    """Tests for lineage and select, where when_column is also in columns.
+
+    when_column and then_column are inputs to every output, so should not
+    cause outputs to be kept which were not selected.
+    """
+
+    @staticmethod
+    def _df(library):
+        # when, then and transformed columns all need to be boolean
+        return (
+            nw.from_native(create_when_then_test_df(library=library))
+            .with_columns(
+                nw.col("a").cast(nw.Boolean),
+                nw.col("update_col").cast(nw.Boolean),
+            )
+            .to_native()
+        )
+
+    def test_lineage_has_no_duplicates(self):
+        transformer = WhenThenOtherwiseTransformer(
+            columns=["a", "condition_col"],
+            when_column="condition_col",
+            then_column="update_col",
+        )
+
+        assert transformer.get_features_out_lineage() == {
+            "a": ["a", "condition_col", "update_col"],
+            "condition_col": ["condition_col", "update_col"],
+        }
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_does_not_keep_when_column_in_columns(self, library):
+        df = self._df(library)
+        full_transformer = WhenThenOtherwiseTransformer(
+            columns=["a", "condition_col"],
+            when_column="condition_col",
+            then_column="update_col",
+        )
+        expected = nw.from_native(full_transformer.transform(df)).select("a")
+
+        transformer = copy.deepcopy(full_transformer).select(["a"])
+
+        assert transformer.columns == ["a"]
+        assert transformer.get_feature_names_out() == ["a"]
+        # still needed to work out the output for a
+        assert transformer.when_column == "condition_col"
+        assert transformer.then_column == "update_col"
+
+        output = nw.from_native(transformer.transform(df))
+        # when column should be untouched, as it was not selected
+        u.assert_frame_equal_dispatch(
+            output.select("condition_col").to_native(),
+            nw.from_native(df).select("condition_col").to_native(),
+        )
+        u.assert_frame_equal_dispatch(
+            output.select("a").to_native(), expected.to_native()
+        )
+
+    def test_select_other_column_and_repeats(self):
+        transformer = WhenThenOtherwiseTransformer(
+            columns=["a", "condition_col"],
+            when_column="condition_col",
+            then_column="update_col",
+        )
+
+        transformer.select(["condition_col", "condition_col", "update_col"])
+
+        assert transformer.columns == ["condition_col"]

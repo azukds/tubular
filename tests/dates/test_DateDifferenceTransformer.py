@@ -7,7 +7,7 @@ from beartype.roar import BeartypeCallHintParamViolation
 
 import tests.test_data as d
 from tests.base_tests import (
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
     GenericTransformTests,
     OtherBaseBehaviourTests,
     ReturnNativeTests,
@@ -29,7 +29,7 @@ from tubular.dates import DateDifferenceTransformer
 
 class TestInit(
     TwoColumnListInitTests,
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
 ):
     """Tests for DateDifferenceTransformer.init()."""
 

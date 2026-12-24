@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import narwhals as nw
 import numpy as np
@@ -12,6 +12,7 @@ from typing_extensions import deprecated
 
 from tubular._utils import (
     _convert_dataframe_to_narwhals,
+    _filter_column_dict,
     _return_narwhals_or_native_dataframe,
     block_from_json,
 )
@@ -146,6 +147,31 @@ class BaseGenericDateTransformer(
         """
         return super().to_json()
 
+    def _check_is_child_class(self, method_name: str) -> None:
+        """Check transformer is not a base class, for methods only valid for children.
+
+        Parameters
+        ----------
+        method_name : str
+            Name of method being called, for use in error message.
+
+        Raises
+        ------
+        TypeError:
+            if called for base classes
+
+        """
+        # doesn't make sense to call these for base classes themselves
+        if type(self) in {
+            BaseGenericDateTransformer,
+            BaseDatetimeTransformer,
+        }:
+            msg = (
+                f"{self.classname()}: {method_name} method can "
+                "only be called for child classes"
+            )
+            raise TypeError(msg)
+
     def get_feature_names_out(self) -> list[str]:
         """List features modified/created by the transformer.
 
@@ -154,18 +180,14 @@ class BaseGenericDateTransformer(
         list of str
             List of features modified/created by the transformer.
 
+        Raises
+        ------
+        TypeError:
+            if called for base classes
+
         Examples
         --------
         ```pycon
-        # base classes just return inputs
-        >>> transformer = BaseGenericDateTransformer(
-        ...     columns=["a", "b"],
-        ... )
-
-        >>> transformer.get_feature_names_out()
-        ['a', 'b']
-
-        # other classes return new columns
         >>> transformer = DateDifferenceTransformer(
         ...     columns=["a", "b"],
         ... )
@@ -175,17 +197,94 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """
-        # base classes just return columns, so need special handling
-        return (
-            [*self.columns]
-            if type(self)
-            in {
-                BaseGenericDateTransformer,
-                BaseDatetimeTransformer,
-            }
-            else [self.new_column_name]
-        )
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("get_feature_names_out")
+
+        # nothing created if columns have been removed by select
+        if not self.columns:
+            return []
+
+        return [self.new_column_name]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Raises
+        ------
+        TypeError:
+            if called for base classes
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DateDifferenceTransformer(
+        ...     columns=["a", "b"],
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_b_difference_D': ['a', 'b']}
+
+        ```
+
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("get_features_out_lineage")
+
+        return {feature: list(self.columns) for feature in self.get_feature_names_out()}
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Parameters
+        ----------
+        features:
+            list of features to select down to
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Raises
+        ------
+        TypeError:
+            if called for base classes
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DateDifferenceTransformer(
+        ...     columns=["a", "b"],
+        ... )
+        >>> transformer
+        DateDifferenceTransformer(columns=['a', 'b'])
+
+        >>> transformer.select([])
+        DateDifferenceTransformer(columns=[])
+
+        ```
+
+        """  # noqa: DOC502, raised via _check_is_child_class
+        self._check_is_child_class("select")
+
+        selected_columns = None
+        for feature in features:
+            if feature == self.new_column_name:
+                selected_columns = self.columns
+                break
+
+        if selected_columns is None:
+            self.columns = []
+
+        return self
 
     @beartype
     def check_columns_are_date_or_datetime(
@@ -576,7 +675,10 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         """
         self.units = units
         self.custom_days_divider = custom_days_divider
-        self.new_column_name = f"{columns[0]}_{columns[1]}_difference_{units}"
+        # no columns (e.g. after select) means no output
+        self.new_column_name = (
+            f"{columns[0]}_{columns[1]}_difference_{units}" if columns else None
+        )
 
         super().__init__(
             columns=columns,
@@ -586,8 +688,8 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         # This attribute is not for use in any method, use 'columns'
         # instead. Here only as a fix to allow string representation of
         # transformer.
-        self.column_lower = columns[0]
-        self.column_upper = columns[1]
+        self.column_lower = columns[0] if columns else None
+        self.column_upper = columns[1] if columns else None
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -639,6 +741,9 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [
             diff_two_dates(
                 columns=self.columns,
@@ -702,9 +807,7 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(
-            *transform_exprs,
-        )
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, self.return_native)
 
@@ -901,7 +1004,7 @@ class ToDatetimeTransformer(BaseTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, return_native=self.return_native)
 
@@ -1006,7 +1109,10 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         """
         self.lower_inclusive = lower_inclusive
         self.upper_inclusive = upper_inclusive
-        self.new_column_name = f"{columns[1]}_between_{columns[0]}_{columns[2]}"
+        # no columns (e.g. after select) means no output
+        self.new_column_name = (
+            f"{columns[1]}_between_{columns[0]}_{columns[2]}" if columns else None
+        )
 
         super().__init__(
             columns=columns,
@@ -1016,9 +1122,9 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
         # This attribute is not for use in any method, use 'columns'
         # instead. Here only as a fix to allow string representation of
         # transformer.
-        self.column_lower = columns[0]
-        self.column_between = columns[1]
-        self.column_upper = columns[2]
+        self.column_lower = columns[0] if columns else None
+        self.column_between = columns[1] if columns else None
+        self.column_upper = columns[2] if columns else None
         self.is_fitted_ = True  # Does not fit
 
     @block_from_json
@@ -1072,6 +1178,9 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
             Transform expressions for class.
 
         """
+        if not self.columns:
+            return []
+
         return [
             check_if_three_date_columns_are_sequential(
                 columns=self.columns,
@@ -1151,7 +1260,7 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
 
         transform_exprs = self.get_transform_exprs()
 
-        X = X.with_columns(*transform_exprs)
+        X = X.with_columns(*transform_exprs) if transform_exprs else X
 
         return _return_narwhals_or_native_dataframe(X, return_native=self.return_native)
 
@@ -1343,6 +1452,99 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
             for col in self.columns
             for include_option in self.include
         ]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> from pprint import pprint
+        >>> transformer = DatetimeInfoExtractor(
+        ...     columns=["a", "b"],
+        ...     include=["timeofday", "timeofmonth"],
+        ... )
+
+        >>> pprint(transformer.get_features_out_lineage())
+        {'a_timeofday': ['a'],
+         'a_timeofmonth': ['a'],
+         'b_timeofday': ['b'],
+         'b_timeofmonth': ['b']}
+
+        ```
+
+        """
+        return {
+            col + "_" + include_option: [col]
+            for col in self.columns
+            for include_option in self.include
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Outputs are the cross product of columns and include options, so selecting
+        (e.g.) a_timeofday and b_timeofmonth keeps both columns and both include
+        options. The transformer may therefore still create extra features beyond
+        those selected.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DatetimeInfoExtractor(
+        ...     columns=["a", "b"],
+        ...     include=["timeofday", "timeofmonth"],
+        ... )
+        >>> transformer
+        DatetimeInfoExtractor(columns=['a', 'b'], datetime_mappings={},
+                              include=['timeofday', 'timeofmonth'])
+
+        >>> transformer.select(["a_timeofday"])
+        DatetimeInfoExtractor(columns=['a'], datetime_mappings={},
+                              include=['timeofday'])
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        selected_features = [feature for feature in features if feature in lineage]
+
+        # outputs are the cross product of columns and include options, so
+        # selecting (e.g.) a_hour and b_day keeps both columns and both options
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.include = [
+            include_option
+            for include_option in self.include
+            if any(
+                f"{col}_{include_option}" in selected_features for col in self.columns
+            )
+        ]
+
+        self.datetime_mappings = {
+            key: value
+            for key, value in self.datetime_mappings.items()
+            if key in self.include
+        }
+
+        return self
 
     def _check_provided_mappings(
         self,
@@ -1580,6 +1782,86 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
             for col in self.columns
             for include_option in self.include
         ]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DatetimeComponentExtractor(
+        ...     columns=["a", "b"],
+        ...     include=["hour", "day"],
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_hour': ['a'], 'a_day': ['a'], 'b_hour': ['b'], 'b_day': ['b']}
+
+        ```
+
+        """
+        return {
+            col + "_" + include_option: [col]
+            for col in self.columns
+            for include_option in self.include
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Outputs are the cross product of columns and include options, so selecting
+        (e.g.) a_hour and b_day keeps both columns and both include options. The
+        transformer may therefore still create extra features beyond those selected.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DatetimeComponentExtractor(
+        ...     columns=["a", "b"],
+        ...     include=["hour", "day"],
+        ... )
+        >>> transformer
+        DatetimeComponentExtractor(columns=['a', 'b'], include=['hour', 'day'])
+
+        >>> transformer.select(["a_hour"])
+        DatetimeComponentExtractor(columns=['a'], include=['hour'])
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        selected_features = [feature for feature in features if feature in lineage]
+
+        # outputs are the cross product of columns and include options, so
+        # selecting (e.g.) a_hour and b_day keeps both columns and both options
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.include = [
+            include_option
+            for include_option in self.include
+            if any(
+                f"{col}_{include_option}" in selected_features for col in self.columns
+            )
+        ]
+
+        return self
 
     def to_json(self) -> dict[str, Any]:
         """Convert transformer to JSON format.
@@ -1859,14 +2141,117 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
 
         """
         return [
-            get_datetime_sinusoid_transformed_col_name(
-                method=method,
-                unit=self.units_dict[column],
-                column=column,
-            )
+            self._get_output_name(method, column)
             for column in self.columns
             for method in self.method
         ]
+
+    def _get_output_name(self, method: str, column: str) -> str:
+        """Get name of output feature for a method/column combination.
+
+        Returns
+        -------
+        str:
+            name of output feature
+
+        """
+        return get_datetime_sinusoid_transformed_col_name(
+            method=method,
+            unit=self.units_dict[column],
+            column=column,
+        )
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DatetimeSinusoidCalculator(
+        ...     columns="a",
+        ...     method="sin",
+        ...     units="month",
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'sin_month_a': ['a']}
+
+        ```
+
+        """
+        return {
+            self._get_output_name(method, column): [column]
+            for column in self.columns
+            for method in self.method
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Outputs are the cross product of columns and methods, so selecting
+        (e.g.) sin_month_a and cos_month_b keeps both columns and both methods.
+        The transformer may therefore still create extra features beyond those
+        selected.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = DatetimeSinusoidCalculator(
+        ...     columns="a",
+        ...     method="sin",
+        ...     units="month",
+        ... )
+        >>> transformer
+        DatetimeSinusoidCalculator(columns=['a'], method=['sin'], units='month')
+
+        >>> transformer.select(["sin_month_a"])
+        DatetimeSinusoidCalculator(columns=['a'], method=['sin'], units='month')
+
+        ```
+
+        """
+        lineage = self.get_features_out_lineage()
+        selected_features = [feature for feature in features if feature in lineage]
+
+        # outputs are the cross product of columns and methods
+        self.columns = [
+            col
+            for col in self.columns
+            if any(lineage[feature] == [col] for feature in selected_features)
+        ]
+        self.method = [
+            method
+            for method in self.method
+            if any(
+                self._get_output_name(method, col) in selected_features
+                for col in self.columns
+            )
+        ]
+
+        # prune per column attributes, so nothing is retained (including in json)
+        # for dropped columns
+        if isinstance(self.units, dict):
+            self.units = _filter_column_dict(self.units, self.columns)
+        if isinstance(self.period, dict):
+            self.period = _filter_column_dict(self.period, self.columns)
+        self.units_dict = _filter_column_dict(self.units_dict, self.columns)
+        self.period_dict = _filter_column_dict(self.period_dict, self.columns)
+
+        return self
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:

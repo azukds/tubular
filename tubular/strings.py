@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Self
 
 import narwhals as nw
 from beartype import beartype
@@ -277,6 +277,71 @@ class ExtractStringComponentsTransformer(BaseTransformer):
             for col in self.columns
             for i in range(self.return_n_components)
         ]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = ExtractStringComponentsTransformer(
+        ...     columns=["a"], by="@", return_n_components=2
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_split_by_@_entry_0': ['a'], 'a_split_by_@_entry_1': ['a']}
+
+        ```
+
+        """
+        return {
+            f"{column}_split_by_{self.by}_entry_{i}": [column]
+            for column in self.columns
+            for i in range(self.return_n_components)
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Selection is done at the column level, so selecting a single component
+        of a column (e.g. ``a_split_by_@_entry_0``) will still output all
+        ``return_n_components`` components for that column.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = ExtractStringComponentsTransformer(
+        ...     columns=["a", "b"], by="@", return_n_components=2
+        ... )
+        >>> transformer
+        ExtractStringComponentsTransformer(by='@', columns=['a', 'b'],
+                                           return_n_components=2)
+
+        >>> transformer.select(["a_split_by_@_entry_0"])
+        ExtractStringComponentsTransformer(by='@', columns=['a'], return_n_components=2)
+
+        ```
+
+        """
+        selected_columns = self._get_columns_for_select(features)
+
+        self.columns = selected_columns
+
+        return self
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:
@@ -688,6 +753,81 @@ class StringContainsTransformer(BaseTransformer):
 
         """
         return [f"{col}_contains_{self.reference}" for col in self.columns]
+
+    def get_features_out_lineage(self) -> dict[str, list[str]]:
+        """Map output features to inputs which they depend on.
+
+        This covers the base case where output columns match input
+        columns exactly, transformers which break this pattern will
+        need to overload this method.
+
+        Returns
+        -------
+        dict[str, list[str]]:
+            dict mapping output features to input features which they depend on
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = StringContainsTransformer(columns=["a", "b"], reference="c")
+
+        >>> transformer.get_features_out_lineage()
+        {'a_contains_c': ['a'], 'b_contains_c': ['b']}
+
+        # reference is only a dependency if it is a column
+        >>> transformer = StringContainsTransformer(
+        ...     columns=["a", "b"], reference="c", reference_as_column=True
+        ... )
+
+        >>> transformer.get_features_out_lineage()
+        {'a_contains_c': ['a', 'c'], 'b_contains_c': ['b', 'c']}
+
+        ```
+
+        """
+        # reference is only an input column if reference_as_column, otherwise
+        # it is a literal value
+        return {
+            f"{column}_contains_{self.reference}": list(
+                dict.fromkeys(
+                    [column, self.reference] if self.reference_as_column else [column]
+                )
+            )
+            for column in self.columns
+        }
+
+    def select(self, features: list[str]) -> Self:
+        """Edit transformer to just create selected features.
+
+        Returns
+        -------
+        Self:
+            self, edited in place
+
+        Examples
+        --------
+        ```pycon
+        >>> transformer = StringContainsTransformer(columns=["a", "b"], reference="c")
+        >>> transformer
+        StringContainsTransformer(columns=['a', 'b'], reference='c')
+
+        >>> transformer.select(["a_contains_c"])
+        StringContainsTransformer(columns=['a'], reference='c')
+
+        ```
+
+        """
+        # reference may be a column which is also in columns, so can't use
+        # lineage to decide which columns to keep
+        selected_features = set(features)
+
+        self.columns = [
+            col
+            for col in self.columns
+            if f"{col}_contains_{self.reference}" in selected_features
+        ]
+
+        return self
 
     @block_from_json
     def to_json(self) -> dict[str, dict[str, Any]]:

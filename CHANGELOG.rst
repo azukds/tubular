@@ -44,6 +44,14 @@ Changed
 - feat: various recommended security changes
 - chore: raised minimum supported sklearn version, due to CVE
 - chore: dependabot updates to CI package versions
+- feat: added .select and .get_features_out_lineage methods to aid in filtering pipelines `#574 <https://github.com/azukds/tubular/issues/574>`_
+- bugfix: due to typo ToDatetimeTransformer was not running OtherBaseBehaviour tests, fixed this
+- bugfix: CompareTwoColumnsTransformer.get_feature_names_out now returns the column it creates (e.g. ['a>b']), rather than the input columns (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: BaseGenericDateTransformer and BaseDatetimeTransformer now raise a TypeError for get_feature_names_out (previously returned the input columns), get_features_out_lineage and select, as these methods only make sense for child classes (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: MeanResponseTransformer.get_feature_names_out now requires the transformer to be fitted whenever ``level`` is set (previously worked unfitted for a list of levels). For level='all', names are now ordered by column then level (previously sorted across all names), and fit now sorts the response levels so this is deterministic (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: CompareTwoColumnsTransformer, DifferenceTransformer, RatioTransformer, DateDifferenceTransformer, BetweenDatesTransformer and OneDKmeansTransformer now accept empty columns (previously an init error) and do nothing, so that select can remove all of their features (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- feat: OneDKmeansTransformer.transform now raises a NotFittedError if not fitted (previously an AttributeError) (`#836 <https://github.com/azukds/tubular/pull/836>`_)
+- bugfix: NullIndicator.get_feature_names_out now returns the columns it creates (e.g. ['a_nulls']), rather than the input columns (`#836 <https://github.com/azukds/tubular/pull/836>`_)
 - chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
 - chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 - chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
@@ -126,7 +134,7 @@ Changed
 Changed
 ^^^^^^^
 - chore: updated black on dependabot recommendation
-- bugfix: remove beartype from GroupRareLevelsTransformer._check_str_like_columns due to compatibility issue `#772 <https://github.com/azukds/tubular/issues/772>_`
+- bugfix: remove beartype from GroupRareLevelsTransformer._check_str_like_columns due to compatibility issue `#772 <https://github.com/azukds/tubular/issues/772>`_
 
 4.1.0 (23/09/2026)
 -------------------
@@ -144,15 +152,15 @@ Changed
 -------------------
 Changed
 ^^^^^^^
-- feat: added get_transform_exprs methods to NullIndicator transformer `#750 <https://github.com/azukds/tubular/issues/750>_`
-- feat: added get_transform_exprs methods to BaseImputer `#751 <https://github.com/azukds/tubular/issues/751>_`
+- feat: added get_transform_exprs methods to NullIndicator transformer `#750 <https://github.com/azukds/tubular/issues/750>`_
+- feat: added get_transform_exprs methods to BaseImputer `#751 <https://github.com/azukds/tubular/issues/751>`_
 - chore: refactored OtherBaseBehaviour test classes to make easier to maintain
-- feat: added tests for NumberImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>_`
-- feat: added tests for StringImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>_`
-- feat: added CategoricalImputer with tests and made public `#752 <https://github.com/azukds/tubular/issues/752>_`
-- feat: added private class _EnumImputer, utilised by ArbitraryImputer `#752 <https://github.com/azukds/tubular/issues/752>_`
+- feat: added tests for NumberImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>`_
+- feat: added tests for StringImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>`_
+- feat: added CategoricalImputer with tests and made public `#752 <https://github.com/azukds/tubular/issues/752>`_
+- feat: added private class _EnumImputer, utilised by ArbitraryImputer `#752 <https://github.com/azukds/tubular/issues/752>`_
 - chore: deprecated ArbitraryImputer
-- feat: added tests for BooleanImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>_`
+- feat: added tests for BooleanImputer and made public `#752 <https://github.com/azukds/tubular/issues/752>`_
 - chore: refactored GroupRareLevelsTransformer to pave way for splitting into type based classes with `get_transform_exprs` methods.
 - bugfix: MappingTransformer issues with all null mappings, or columns with null/nan values
   being mapped to string type.
@@ -165,9 +173,9 @@ Changed
 
 Changed
 ^^^^^^^
-- chore: removed drop_original functionality `#557 <https://github.com/azukds/tubular/issues/557>_`
+- chore: removed drop_original functionality `#557 <https://github.com/azukds/tubular/issues/557>`_
 - bugfix: sort dict attributes to ensure consistent json expressions
-- chore: added TRY ruleset to ruff config `#510 <https://github.com/azukds/tubular/issues/510>_`
+- chore: added TRY ruleset to ruff config `#510 <https://github.com/azukds/tubular/issues/510>`_
 - bugfix: added register decorator to DatetimeComponentExtractor
 
 3.8.4 (25/06/2026)
@@ -241,7 +249,7 @@ Changed
 ^^^^^^^
 - added LowerCaseTransformer and RemoveCharactersTransformer to string module
 - added functions module for stateless transforms
-- removed narwhals private import from nominal module `#725 <https://github.com/azukds/tubular/issues/725>_`
+- removed narwhals private import from nominal module `#725 <https://github.com/azukds/tubular/issues/725>`_
 - added get_transform_exprs methods to capping transformers
 - setup get_transform_exprs methods for aggregations/comparison/dates/misc/numeric, and OneHotEncoder/MeanResponseTransformer
 - bug: fixed MeanResponseTransformer.fit to accept both lazy X and lazy y `#731 <https://github.com/azukds/tubular/pull/731>`_
@@ -254,7 +262,7 @@ Changed
 ^^^^^^^
 - feat: added `check_is_fitted` to all transformers `#494 <https://github.com/azukds/tubular/issues/494>`_
 - chore: added python 3.14 on automated testing `#494 <https://github.com/azukds/tubular/issues/494>`_
-- converted MeanResponseTransformer to work with lazyframes `#533 <https://github.com/azukds/tubular/issues/533>_`
+- converted MeanResponseTransformer to work with lazyframes `#533 <https://github.com/azukds/tubular/issues/533>`_
 - updated pytest version on dependabot recommendation
 
 3.2.0 (14/04/2026)
@@ -262,13 +270,13 @@ Changed
 
 Changed
 ^^^^^^^
-- refactored ArbitraryImputer into separate type specific subclasses `#527 <https://github.com/azukds/tubular/issues/527>_`
+- refactored ArbitraryImputer into separate type specific subclasses `#527 <https://github.com/azukds/tubular/issues/527>`_
 - feat: made GroupRareLevelsTransformer lazyframe compatible `#531 <https://github.com/azukds/tubular/issues/531>`_
 - feat: edited dummy unit weight handling to be more lazy friendly
 - feat: updated CappingTransformers to work with lazyframes `#704 <https://github.com/azukds/tubular/issues/704>`_
-- feat: updated ModeImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>_`
-- feat: updated MedianImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>_`
-- feat: converted MeanImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>_`
+- feat: updated ModeImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>`_
+- feat: updated MedianImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>`_
+- feat: converted MeanImputer to work with lazyframes `#530 <https://github.com/azukds/tubular/issues/530>`_
 - chore: updated pre commit black version
 - chore: updated pygments version on dependabot recommendation
 - feat: turned on lazyframe_compatible for BetweenDatesTransformer, and setup lazy tests `#536 <https://github.com/azukds/tubular/issues/536>`_
@@ -278,7 +286,7 @@ Changed
 
 Changed
 ^^^^^^^
-- feat: allow suitable transformers to pass with empty columns `#478 <https://github.com/azukds/tubular/issues/478>_`
+- feat: allow suitable transformers to pass with empty columns `#478 <https://github.com/azukds/tubular/issues/478>`_
 
 3.0.0 (19/03/2026)
 ------------------
@@ -322,7 +330,7 @@ Changed
 ^^^^^^^
 - feat: added lazyframe testing for SetValueTransformer, BaseMappingTransformer, NullIndicator, BaseImputer, ArbitraryImputer, ToDatetimeTransformer, DatetimeInfoExtractor, DateDifferenceTransformer, BaseGenericDateTransformer, BaseDatetimeTransformer, AggregateColumnsOverRowTransformer, AggregateRowsOverColumnTransformer, BaseAggregationTransformer, BaseNumericTransformer, DifferenceTransformer, RatioTransformer, DatetimeComponentExtractor `#586 <https://github.com/azukds/tubular/issues/586>`_
 - bugfix - tests with staticmethod decorator were not being detected for earlier python versions, have removed this from test files
-- feat: add module for serializing and deserializing pipelines `#588 <https://github.com/azukds/tubular/issues/588>_`
+- feat: add module for serializing and deserializing pipelines `#588 <https://github.com/azukds/tubular/issues/588>`_
 - bug: fix issue with ``rare_levels_record_`` attr in to_json method of GroupRareLevelsTransformer
 
 2.5.0 (16/12/2025)
@@ -342,11 +350,11 @@ Changed
 - feat: added auto generated feature table to readme, to track transform support for e.g. polars/lazyframes/json `#595 <https://github.com/azukds/tubular/issues/595>`_
 - feat: added FEATURE_REGISTRY dict maintained by BaseTransformer, which records per-transformer functionality info
 - feat: added `deprecated` class attr to deprecated classes, useful to filter them out of e.g. feature table
-- feat: added `blacken-docs <https://github.com/adamchainz/blacken-docs>_` to CI to format code in docstrings/files `#524 <https://github.com/azukds/tubular/issues/524>`_
+- feat: added `blacken-docs <https://github.com/adamchainz/blacken-docs>`_ to CI to format code in docstrings/files `#524 <https://github.com/azukds/tubular/issues/524>`_
 - feat: turned on jsonable for OutOfRangeNullTransformer `#638 <https://github.com/azukds/tubular/issues/638>`_
 - feat: turned on jsonable for  CappingTransformer `#637 <https://github.com/azukds/tubular/issues/637>`_.
 - feat: added `to_json` method for ToDatetimeTransformer `#553 <https://github.com/azukds/tubular/issues/553>`_
-- feat: added 'to_json' method for OneDKmeansTransformer `#551 <https://github.com/azukds/tubular/issues/551>_`
+- feat: added 'to_json' method for OneDKmeansTransformer `#551 <https://github.com/azukds/tubular/issues/551>`_
 - bugfix: Fixed issue with OneHotEncodingTransformer when used with wanted_values and unseen levels at transform time
 
 2.4.0 (01/12/2025)
@@ -362,7 +370,7 @@ Changed
 - feat: added `to_json` method for `BetweenDatesTransformer` `#554 <https://github.com/azukds/tubular/issues/554>`_
 - feat: added a new transformer called DatetimeComponentExtractor
 - bugfix: MappingTransformer was hitting a recursion error for many mappings, adjusted logic to avoid this
-- feat: add a decorator to register transformer classes by name `#588 <https://github.com/azukds/tubular/issues/588>_`
+- feat: add a decorator to register transformer classes by name `#588 <https://github.com/azukds/tubular/issues/588>`_
 
 2.3.0 (18/11/2025)
 ------------------
@@ -370,7 +378,7 @@ Changed
 Changed
 ^^^^^^^
 
-- feat: converted BaseTransformer to support lazyframes, and added lazyframe testing `#535 <https://github.com/azukds/tubular/issues/535>_`
+- feat: converted BaseTransformer to support lazyframes, and added lazyframe testing `#535 <https://github.com/azukds/tubular/issues/535>`_
 - feat: added lazyframe testing for BaseTransformer
 - feat: introduced `lazyframe_compatible` class attr to all transformers
 - feat: as part of lazyframe work, transformers no longer error for emptyframes (they just return emptyframes)
@@ -387,7 +395,7 @@ Changed
 - chore: cleanup of ruff rules `#590 <https://github.com/azukds/tubular/issues/590>`_
 - feat: added `to_json` method for `SetValueTransformer` `#542 <https://github.com/azukds/tubular/issues/542>`_
 - feat: added 'to_json' method for GroupRareLevelsTransformer '#548 <https://github.com/azukds/tubular/issues/548>'
-- removed SeparatorColumnMixin `#562 <https://github.com/azukds/tubular/issues/562>_`
+- removed SeparatorColumnMixin `#562 <https://github.com/azukds/tubular/issues/562>`_
 - added a new transformer called DatetimeComponentExtractor
 
 2.1.0 (30/10/25)
@@ -403,9 +411,9 @@ Changed
 - feat: removed NewColumnNameMixin and converted associated transformers/tests to beartype
 - feat: removed TwoColumnMixin and BaseDateTwoColumnTransformer and replaced with beartype
 - feat: added `get_feature_names_out` method to all transformers, which gives back list of modified/created features. This follows the sklearn API.
-- feat: added `to_json` method for BaseGenericDateTransformer `#540 <https://github.com/azukds/tubular/issues/540>_`
-- feat: added `to_json` method for DateDifferenceTransformer `#552 <https://github.com/azukds/tubular/issues/552>_`
-- feat: added `to_json` method for BaseMappingTransformer, MappingTransformer `#541 <https://github.com/azukds/tubular/issues/541>_`
+- feat: added `to_json` method for BaseGenericDateTransformer `#540 <https://github.com/azukds/tubular/issues/540>`_
+- feat: added `to_json` method for DateDifferenceTransformer `#552 <https://github.com/azukds/tubular/issues/552>`_
+- feat: added `to_json` method for BaseMappingTransformer, MappingTransformer `#541 <https://github.com/azukds/tubular/issues/541>`_
 
 2.0.0 (16/10/2025)
 ------------------
@@ -414,29 +422,29 @@ Changed
 ^^^^^^^
 
 - chore: refactored unit weight handling into method of WeightColumnMixin, tightened up handling
-- feat: added AggregateColumnsOverRowTransformer `#385 <https://github.com/azukds/tubular/issues/385>_`
+- feat: added AggregateColumnsOverRowTransformer `#385 <https://github.com/azukds/tubular/issues/385>`_
 - chore: renamed AggregateRowOverColumnsTransformer to AggregateRowsOverColumnTransformer
 - feat: optimisation changes to GroupRareLevelsTransformer fit method
-- feat: optimisation changes to DatetimeSinusoidCalculator, added 'return_native_override' argument to DatetimeSinusoidCalculator, reduced with_columns being called many times. `<#465 <https://github.com/azukds/tubular/issues/465>_`
+- feat: optimisation changes to DatetimeSinusoidCalculator, added 'return_native_override' argument to DatetimeSinusoidCalculator, reduced with_columns being called many times. `#465 <https://github.com/azukds/tubular/issues/465>`_
 - chore: turned on doctest
 - chore: deprecated DataFrameMethodTransformer
 - chore: added doctest examples for BaseTransformer
 - chore: deleted stale example notebooks for BaseTransformer (replaced by doctest) and DataFrameMethodTransformer (deprecated)
 - bugfix: updated minimum narwhals version to 1.42.1 in toml, to avoid import issues for IntoDtype
-- chore: deprecated transformers that are not being converted to narwhals, and moved to bottom of their files. `#433 <https://github.com/azukds/tubular/issues/433>_`
+- chore: deprecated transformers that are not being converted to narwhals, and moved to bottom of their files. `#433 <https://github.com/azukds/tubular/issues/433>`_
 - chore: edited package init to only advertise non-deprecated transformers (and not base classes)
-- chore: added doctests for capping file and deleted stale example notebooks `#501 <https://github.com/azukds/tubular/issues/501>_`
-- chore: added doctests for aggregations file `#500 <https://github.com/azukds/tubular/issues/500>_`
-- chore: doctests for misc module, deleted old/stale example notebooks `#505  <https://github.com/azukds/tubular/issues/505>_`
-- chore: doctests for mapping module, deleted old/stale example notebooks `#504 <https://github.com/azukds/tubular/issues/504>_`
-- chore: doctests for numeric module `#507 <https://github.com/azukds/tubular/issues/507>_`
+- chore: added doctests for capping file and deleted stale example notebooks `#501 <https://github.com/azukds/tubular/issues/501>`_
+- chore: added doctests for aggregations file `#500 <https://github.com/azukds/tubular/issues/500>`_
+- chore: doctests for misc module, deleted old/stale example notebooks `#505  <https://github.com/azukds/tubular/issues/505>`_
+- chore: doctests for mapping module, deleted old/stale example notebooks `#504 <https://github.com/azukds/tubular/issues/504>`_
+- chore: doctests for numeric module `#507 <https://github.com/azukds/tubular/issues/507>`_
 - feat: added to/from json functionality for BaseTransformer and imputers file.
 - feat: introduced `jsonable` class attribute across package to control whether json tests run for given class
 - feat: introduced _version class attribute that stores package version
 - feat: introduced block_from_json decorator to block non-transform related methods for transformers which have been rebuilt from json
-- chore: doctests for dates module `#502 <https://github.com/azukds/tubular/issues/502>_`
-- chore: doctests for nominal module `#506 <https://github.com/azukds/tubular/issues/506>_`
-- chore: doctests for imputers module `#503 <https://github.com/azukds/tubular/issues/503>_`
+- chore: doctests for dates module `#502 <https://github.com/azukds/tubular/issues/502>`_
+- chore: doctests for nominal module `#506 <https://github.com/azukds/tubular/issues/506>`_
+- chore: doctests for imputers module `#503 <https://github.com/azukds/tubular/issues/503>`_
 
 1.4.8 (03/09/25)
 ----------------
@@ -445,7 +453,7 @@ Changed
 ^^^^^^^
 
 - feat: optimisation changes to OneHotEncodingTransformer
-- feat: optimisation changes to DatetimeSinusoidCalculator, added 'return_native_override' argument to DatetimeSinusoidCalculator, reduced with_columns being called many times. `<#465 https://github.com/azukds/tubular/issues/465>_`
+- feat: optimisation changes to DatetimeSinusoidCalculator, added 'return_native_override' argument to DatetimeSinusoidCalculator, reduced with_columns being called many times. `#465 <https://github.com/azukds/tubular/issues/465>`_
 - feat: optimisation changes to AggregateRowsOverColumnTransformer, BaseAggregationTransformer
 
 1.4.7 (21/08/25)
@@ -454,8 +462,8 @@ Changed
 Changed
 ^^^^^^^
 
-- feat: narwhalified DatetimeInfoExtractor `#378 <https://github.com/azukds/tubular/issues/378>_`
-- feat: optimisations for MeanResponseTransformer, further optimisations for  MappingTransformer `#451 <https://github.com/azukds/tubular/issues/451>_`
+- feat: narwhalified DatetimeInfoExtractor `#378 <https://github.com/azukds/tubular/issues/378>`_
+- feat: optimisations for MeanResponseTransformer, further optimisations for  MappingTransformer `#451 <https://github.com/azukds/tubular/issues/451>`_
 
 1.4.6 (19/08/2025)
 ------------------
@@ -473,15 +481,15 @@ Changed
 - bugfix: updated env to make package importable, added basic test for this
 - feat: added BaseAggregationTransformer and AggregateRowOverColumnsTransformer classes in new aggregations module
 - narwhalified DatetimeSinusoidCalculator '#425 <https://github.com/azukds/tubular/issues/425>_'
-- Added deprecated warning for DateDiffLeapYearTransformer `#244 <https://github.com/azukds/tubular/issues/244>_`
+- Added deprecated warning for DateDiffLeapYearTransformer `#244 <https://github.com/azukds/tubular/issues/244>`_
 - Added new units 'week', 'fornight', 'lunar_month', 'common_year' and 'custom_days' to DateDifferenceTransformer. The time component will be truncated for these units and for unit 'D'.
-- feat: optimisation changes to BaseTransformer and imputers file. Edited to reduce number of copies and type changes from to/from_native calls, and select/with_columns being called many times. `#444 <https://github.com/azukds/tubular/issues/444>_`
+- feat: optimisation changes to BaseTransformer and imputers file. Edited to reduce number of copies and type changes from to/from_native calls, and select/with_columns being called many times. `#444 <https://github.com/azukds/tubular/issues/444>`_
 - feat: added 'return_native' argument to BaseTransformer to control whether native or narwhals types are returned, and limit type changes. Idea is for this to be rolled out across transformers.
 - feat: made creation of copies in BaseTransformer optional, and default to False.
 - feat: optimisations to BaseDatetimeTransformer, BaseDateTransformer, DateDifferenceTransformer, DropOriginalMixin, CheckNumericMixin
-- feat: optimisation changes to BaseNominalTransformer, reduced select being called many times, added 'return_native_override' argument. `#450 <https://github.com/azukds/tubular/issues/450>_``
+- feat: optimisation changes to BaseNominalTransformer, reduced select being called many times, added 'return_native_override' argument. `#450 <https://github.com/azukds/tubular/issues/450>`_`
 - chore: import narwhals.typing.DType for Github in order to uncap narwhals `#455 <https://github.com/azukds/tubular/issues/455>`
-- feat: optimisation changes for GroupRareLevelsTransformer `#446 <https://github.com/azukds/tubular/issues/446>_`
+- feat: optimisation changes for GroupRareLevelsTransformer `#446 <https://github.com/azukds/tubular/issues/446>`_
 - feat: optimisations to BaseDatetimeTransformer, BaseDateTransformer, DateDifferenceTransformer, DropOriginalMixin
 - feat: optimisation changes to BaseNominalTransformer, reduced select being called many times, added 'return_native_override' argument.
 - feat: optimisation changes to WeightColumnMixin, combined all weight checks into a single .select call and used narhwals is_nan
@@ -493,7 +501,7 @@ Changed
 
 Changed
 ^^^^^^^
-- narwhalified ToDatetimeTransformer. Also made some usability improvements, e.g. to accept multiple columns `#379 <https://github.com/azukds/tubular/issues/379>_`
+- narwhalified ToDatetimeTransformer. Also made some usability improvements, e.g. to accept multiple columns `#379 <https://github.com/azukds/tubular/issues/379>`_
 - fixed bug with MappingTransformer, BaseMappingTransformerMixin where nullable boolean mappings were being converted to non-nullable booleans
 - Working on above, found additional bug with mapping null values.
   Considered removing this functionality, but it is actually needed for
@@ -504,16 +512,16 @@ Changed
 
 Changed
 ^^^^^^^
-- narwhalified ArbitraryImputer `#315 <https://github.com/azukds/tubular/issues/315>_`
-- narwhalified BetweenDatesTransformer `#377 <https://github.com/azukds/tubular/issues/377>_`
-- feat: narwhalified MeanResponseTransformer `373 <https://github.com/azukds/tubular/issues/373>_`
-- narhwalify SetValueTransformer `#398 <https://github.com/azukds/tubular/issues/398>_`
-- narwhalified DateDifferenceTransformer. `#376 <https://github.com/azukds/tubular/issues/376>_`
+- narwhalified ArbitraryImputer `#315 <https://github.com/azukds/tubular/issues/315>`_
+- narwhalified BetweenDatesTransformer `#377 <https://github.com/azukds/tubular/issues/377>`_
+- feat: narwhalified MeanResponseTransformer `373 <https://github.com/azukds/tubular/issues/373>`_
+- narhwalify SetValueTransformer `#398 <https://github.com/azukds/tubular/issues/398>`_
+- narwhalified DateDifferenceTransformer. `#376 <https://github.com/azukds/tubular/issues/376>`_
 - narwhalified DateDiffLeapYearTransformer.
-- narwhalified MappingTransformer `#374 <https://github.com/azukds/tubular/issues/374>_`
-- added OneDKmeansTransformer. `#406 <https://github.com/azukds/tubular/issues/406>_`
-- beartype typechecking for BaseTransformer init method `#417 <https://github.com/azukds/tubular/issues/417>_`
-- narwhalified ToDatetimeTransformer. Also made some usability improvements, e.g. to accept multiple columns `#379 <https://github.com/azukds/tubular/issues/379>_`
+- narwhalified MappingTransformer `#374 <https://github.com/azukds/tubular/issues/374>`_
+- added OneDKmeansTransformer. `#406 <https://github.com/azukds/tubular/issues/406>`_
+- beartype typechecking for BaseTransformer init method `#417 <https://github.com/azukds/tubular/issues/417>`_
+- narwhalified ToDatetimeTransformer. Also made some usability improvements, e.g. to accept multiple columns `#379 <https://github.com/azukds/tubular/issues/379>`_
 
 1.4.2 (18/03/2025)
 ------------------
@@ -521,29 +529,29 @@ Changed
 Changed
 ^^^^^^^
 
-- converted OneHotEncodingTransformer to narwhals `#355 <https://github.com/azukds/tubular/issues/355>_`
+- converted OneHotEncodingTransformer to narwhals `#355 <https://github.com/azukds/tubular/issues/355>`_
 - updated WeightsColumnMixin to use new narwhals 'is_finite' method
-- narwhalified ModeImputer `#321 <https://github.com/azukds/tubular/issues/321>_`
+- narwhalified ModeImputer `#321 <https://github.com/azukds/tubular/issues/321>`_
 - fixed issues with all null and nullable-bool column handling in dataframe_init_dispatch
 - added NaN error handling to WeightColumnMixin
-- narwhalified BaseNumericTransformer `#358 <https://github.com/azukds/tubular/issues/358>_`
-- narwhalified BaseCappingTransformer `#357 <https://github.com/azukds/tubular/issues/357>_`
-- narwhalified CappingTransformer `#361 <https://github.com/azukds/tubular/issues/361>_`
-- narwhalified OutOfRangeNullTransformer `#362 <https://github.com/azukds/tubular/issues/362>_`
+- narwhalified BaseNumericTransformer `#358 <https://github.com/azukds/tubular/issues/358>`_
+- narwhalified BaseCappingTransformer `#357 <https://github.com/azukds/tubular/issues/357>`_
+- narwhalified CappingTransformer `#361 <https://github.com/azukds/tubular/issues/361>`_
+- narwhalified OutOfRangeNullTransformer `#362 <https://github.com/azukds/tubular/issues/362>`_
 - narwhalified MeanImputer `#344 https://github.com/azukds/tubular/issues/344_`
 - narwhalified BaseGenericDateTransformer. As part of this updated test data handling of date columns
-  across repo `#365 <https://github.com/azukds/tubular/issues/365>_`
+  across repo `#365 <https://github.com/azukds/tubular/issues/365>`_
 - narwhalified BaseNumericTransformer `#358 https://github.com/azukds/tubular/issues/358`
-- narwhalified DropOriginalMixin `#352 <https://github.com/azukds/tubular/issues/352>_`
-- narwhalified BaseMappingTransformer `#367 <https://github.com/azukds/tubular/issues/367>_`
-- narwhalified BaseMappingTransformerMixin. As part of this made mapping transformers more type-conscious, they now rely on an input 'return_dtypes' dict arg.`#369 <https://github.com/azukds/tubular/issues/369>_`
+- narwhalified DropOriginalMixin `#352 <https://github.com/azukds/tubular/issues/352>`_
+- narwhalified BaseMappingTransformer `#367 <https://github.com/azukds/tubular/issues/367>`_
+- narwhalified BaseMappingTransformerMixin. As part of this made mapping transformers more type-conscious, they now rely on an input 'return_dtypes' dict arg.`#369 <https://github.com/azukds/tubular/issues/369>`_
 - As part of #369, updated OrdinalEncoderTransformer to output Int8 type
 - As part of #369, updated NominalToIntegerTransformer to output Int8 type. Removed inverse_mapping functionality, as this is more complicated when transform is opinionated on types.
-- narwhalified GroupRareLevelsTransformer. As part of this, had to make transformer more opinionated and refuse columns with nulls (raises an error directing to imputers.) `#372 <https://github.com/azukds/tubular/issues/372>_`
+- narwhalified GroupRareLevelsTransformer. As part of this, had to make transformer more opinionated and refuse columns with nulls (raises an error directing to imputers.) `#372 <https://github.com/azukds/tubular/issues/372>`_
 - narwhalified BaseDatetimeTransformer `#375 <https://github.com/azukds/tubular/issues/375>`
-- Optional wanted_levels feature has been integrated into the OneHotEncodingTransformer which allows users to specify which levels in a column they wish to encode. `#384 <https://github.com/azukds/tubular/issues/384>_`
+- Optional wanted_levels feature has been integrated into the OneHotEncodingTransformer which allows users to specify which levels in a column they wish to encode. `#384 <https://github.com/azukds/tubular/issues/384>`_
 - Created unit tests to check if the values provided for wanted_values are as expected and if the output is as expected.
-- fix: issue with falsey values not imputing for ArbitraryImputer `#391 <https://github.com/azukds/tubular/issues/391>_`
+- fix: issue with falsey values not imputing for ArbitraryImputer `#391 <https://github.com/azukds/tubular/issues/391>`_
 
 1.4.1 (02/12/2024)
 ------------------
@@ -551,10 +559,10 @@ Changed
 Changed
 ^^^^^^^
 
-- Refactored BaseImputer to utilise narwhals `#314 <https://github.com/azukds/tubular/issues/314>_`
+- Refactored BaseImputer to utilise narwhals `#314 <https://github.com/azukds/tubular/issues/314>`_
 - Converted test dfs to flexible pandas/polars setup
-- Converted BaseNominalTransformer to utilise narwhals `#334 <https://github.com/azukds/tubular/issues/334>_`
-- narwhalified CheckNumericMixin `#336 <https://github.com/azukds/tubular/issues/336>_`
+- Converted BaseNominalTransformer to utilise narwhals `#334 <https://github.com/azukds/tubular/issues/334>`_
+- narwhalified CheckNumericMixin `#336 <https://github.com/azukds/tubular/issues/336>`_
 - Changed behaviour of NearestMeanResponseImputer so that if there are no nulls at fit,
   it warns and has no effect at transform, as opposed to erroring. The error was problematic for e.g.
   lightweight test runs where nulls are less likely to be present.
@@ -585,13 +593,13 @@ Changed
 - Refactored DatetimeSinusoidCalculator tests in new format. `#310 <https://github.com/azukds/tubular/issues/310>`_
 - fixed a bug in CappingTransformer which was preventing use of .get_params method `#311 <https://github.com/azukds/tubular/issues/311>`_
 - Setup requirements for narwhals, remove python3.8 from our build pipelines as incompatible with polars
-- Narwhal-ified BaseTransformer `#313 <https://github.com/azukds/tubular/issues/313>_`
+- Narwhal-ified BaseTransformer `#313 <https://github.com/azukds/tubular/issues/313>`_
 - Refactored ToDatetimeTransformer tests in new format `#300 <https://github.com/azukds/tubular/issues/300>`_
-- Refactors tests for SeriesDtMethodTransformer in new format. Changed column arg to columns to fit generic format. `#299 <https://github.com/azukds/tubular/issues/299>_`
+- Refactors tests for SeriesDtMethodTransformer in new format. Changed column arg to columns to fit generic format. `#299 <https://github.com/azukds/tubular/issues/299>`_
 - Refactored OrdinalEncoderTransformer tests in new format `#330 <https://github.com/azukds/tubular/issues/330>`_
-- Narwhal-ified NullIndicator `#319 <https://github.com/azukds/tubular/issues/319>_`
-- Narwhal-ified NearestMeanResponseImputer `#320 <https://github.com/azukds/tubular/issues/320>_`
-- Narwhal-ified MedianImputer `#317 <https://github.com/azukds/tubular/issues/317>_`
+- Narwhal-ified NullIndicator `#319 <https://github.com/azukds/tubular/issues/319>`_
+- Narwhal-ified NearestMeanResponseImputer `#320 <https://github.com/azukds/tubular/issues/320>`_
+- Narwhal-ified MedianImputer `#317 <https://github.com/azukds/tubular/issues/317>`_
 
 
 1.3.1 (2024-07-18)

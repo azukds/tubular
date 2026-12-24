@@ -10,7 +10,7 @@ from beartype.roar import BeartypeCallHintParamViolation
 from tests import utils as u
 from tests.base_tests import (
     ColumnStrListInitTests,
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
     GenericTransformTests,
     OtherBaseBehaviourTests,
 )
@@ -45,7 +45,7 @@ def create_compare_str_test_df(library="pandas"):
 
 
 class TestCompareTwoColumnsTransformerInit(
-    ColumnStrListInitTests, EmptyColumnsFailTests
+    ColumnStrListInitTests, EmptyColumnsFitTransformPassTests
 ):
     """Tests for the initialization of CompareTwoColumnsTransformer."""
 

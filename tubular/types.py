@@ -39,19 +39,22 @@ ListOfStrs = Annotated[
 
 NonEmptyListOfStrs = Annotated[list[str], Is[lambda list_arg: len(list_arg) > 0]]
 
+# Note: the fixed length list types below also allow empty lists. This is so
+# transformers whose outputs depend on all of their columns can be reduced to
+# no columns by select (and rebuilt from json), at which point they do nothing.
 ListOfOneStr = Annotated[
     list[str],
-    Is[lambda list_arg: len(list_arg) == 1],
+    Is[lambda list_arg: len(list_arg) in {0, 1}],  # 0 allowed, see note
 ]
 
 ListOfTwoStrs = Annotated[
     list[str],
-    Is[lambda list_arg: len(list_arg) == 2],  # noqa: PLR2004
+    Is[lambda list_arg: len(list_arg) in {0, 2}],
 ]
 
 ListOfThreeStrs = Annotated[
     list[str],
-    Is[lambda list_arg: len(list_arg) == 3],  # noqa: PLR2004
+    Is[lambda list_arg: len(list_arg) in {0, 3}],
 ]
 
 ListOfMoreThanOneStrings = Annotated[

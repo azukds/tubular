@@ -1626,3 +1626,187 @@ class TestLazyYSupport:
         transformer_eager.fit(df, df["a"])
 
         assert transformer_lazy.mappings == transformer_eager.mappings
+
+
+class TestLineageAndSelectWithLevel:
+    """Tests for get_features_out_lineage and select with multi level encoding.
+
+    Columns b and c are encoded against the levels (blue, green, yellow) of
+    multi_level_response, giving output names like 'b_blue'.
+    """
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_lineage_list_level_fitted(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = MeanResponseTransformer(
+            columns=["b", "c"],
+            level=["blue", "green"],
+            prior=1,
+            unseen_level_handling="mean",
+        ).fit(df, df["multi_level_response"])
+
+        assert x.get_features_out_lineage() == {
+            "b_blue": ["b"],
+            "b_green": ["b"],
+            "c_blue": ["c"],
+            "c_green": ["c"],
+        }
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_lineage_all_fitted(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = MeanResponseTransformer(
+            columns=["b", "c"], level="all", prior=1, unseen_level_handling="mean"
+        ).fit(df, df["multi_level_response"])
+
+        assert x.get_features_out_lineage() == {
+            "b_blue": ["b"],
+            "b_green": ["b"],
+            "b_yellow": ["b"],
+            "c_blue": ["c"],
+            "c_green": ["c"],
+            "c_yellow": ["c"],
+        }
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_lineage_no_level_fitted(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = MeanResponseTransformer(columns=["b", "c"]).fit(df, df["a"])
+
+        assert x.get_features_out_lineage() == {"b": ["b"], "c": ["c"]}
+
+    def test_lineage_and_select_require_fit_with_level(self):
+        x = MeanResponseTransformer(columns=["b", "c"], level=["blue", "green"])
+
+        with pytest.raises(NotFittedError):
+            x.get_features_out_lineage()
+
+        with pytest.raises(NotFittedError):
+            x.select(["b_blue"])
+
+    def test_lineage_no_level_unfitted(self):
+        # without level, outputs overwrite inputs so no fit is needed,
+        # consistent with get_feature_names_out
+        x = MeanResponseTransformer(columns=["b", "c"])
+
+        assert x.get_feature_names_out() == ["b", "c"]
+        assert x.get_features_out_lineage() == {"b": ["b"], "c": ["c"]}
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_all_level_prunes_state_and_transform(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        full = MeanResponseTransformer(
+            columns=["b", "c"], level="all", prior=1, unseen_level_handling="mean"
+        ).fit(df, df["multi_level_response"])
+        expected = nw.from_native(full.transform(df)).select("b_yellow", "c_blue")
+
+        x = deepcopy(full).select(["c_blue", "b_yellow", "b_yellow"])
+
+        assert x.columns == ["b", "c"]
+        assert x.get_feature_names_out() == ["b_yellow", "c_blue"]
+        assert x.encoded_columns == ["b_yellow", "c_blue"]
+        assert x.column_to_encoded_columns == {"b": ["b_yellow"], "c": ["c_blue"]}
+        for attr in (
+            "mappings",
+            "return_dtypes",
+            "unseen_levels_encoding_dict",
+            "encoded_columns_to_columns",
+            "encoded_columns_to_response_columns",
+        ):
+            assert set(getattr(x, attr)) == {"b_yellow", "c_blue"}, attr
+
+        result = nw.from_native(x.transform(df))
+        assert result.columns == [*df.columns, "b_yellow", "c_blue"]
+        assert_frame_equal_dispatch(
+            result.select("b_yellow", "c_blue").to_native(), expected.to_native()
+        )
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_drops_unneeded_column(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = (
+            MeanResponseTransformer(
+                columns=["b", "c"], level="all", prior=1, unseen_level_handling="mean"
+            )
+            .fit(df, df["multi_level_response"])
+            .select(["b_blue", "b_green"])
+        )
+
+        assert x.columns == ["b"]
+        assert x.get_feature_names_out() == ["b_blue", "b_green"]
+        assert set(x.to_json()["fit"]["mappings"]) == {"b_blue", "b_green"}
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_list_level(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = (
+            MeanResponseTransformer(
+                columns=["b", "c"],
+                level=["blue", "green"],
+                prior=1,
+                unseen_level_handling="mean",
+            )
+            .fit(df, df["multi_level_response"])
+            .select(["c_green", "b_green"])
+        )
+
+        assert x.columns == ["b", "c"]
+        assert x.get_feature_names_out() == ["b_green", "c_green"]
+        assert nw.from_native(x.transform(df)).columns == [
+            *df.columns,
+            "b_green",
+            "c_green",
+        ]
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_list_level_mixed_levels(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        full = MeanResponseTransformer(
+            columns=["b", "c"],
+            level=["blue", "green"],
+            prior=1,
+            unseen_level_handling="mean",
+        ).fit(df, df["multi_level_response"])
+        expected = nw.from_native(full.transform(df)).select("b_blue", "c_green")
+
+        x = deepcopy(full).select(["b_blue", "c_green"])
+
+        assert x.columns == ["b", "c"]
+        assert x.get_feature_names_out() == ["b_blue", "c_green"]
+        assert x.get_features_out_lineage() == {
+            "b_blue": ["b"],
+            "c_green": ["c"],
+        }
+
+        result = nw.from_native(x.transform(df))
+        assert result.columns == [*df.columns, "b_blue", "c_green"]
+        assert_frame_equal_dispatch(
+            result.select("b_blue", "c_green").to_native(), expected.to_native()
+        )
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_nothing(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = (
+            MeanResponseTransformer(
+                columns=["b", "c"],
+                level=["blue", "green"],
+                prior=1,
+                unseen_level_handling="mean",
+            )
+            .fit(df, df["multi_level_response"])
+            .select([])
+        )
+
+        assert x.columns == []
+        assert x.encoded_columns == []
+        assert x.get_feature_names_out() == []
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_no_level(self, library):
+        df = create_MeanResponseTransformer_test_df(library=library)
+        x = MeanResponseTransformer(columns=["b", "c"]).fit(df, df["a"])
+        x.select(["c"])
+
+        assert x.columns == ["c"]
+        assert set(x.mappings) == {"c"}

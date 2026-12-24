@@ -4,7 +4,7 @@ from beartype.roar import BeartypeCallHintParamViolation
 import tests.test_data as d
 import tests.utils as u
 from tests.base_tests import (
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
     OtherBaseBehaviourTests,
 )
 from tests.numeric.test_BaseNumericTransformer import (
@@ -17,7 +17,7 @@ from tubular.numeric import OneDKmeansTransformer
 
 class TestInit(
     BaseNumericTransformerInitTests,
-    EmptyColumnsFailTests,
+    EmptyColumnsFitTransformPassTests,
 ):
     """Tests for OneDKmeansTransformer.init()"""
 

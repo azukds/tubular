@@ -302,6 +302,45 @@ class TestOtherBaseBehaviour(OtherBaseBehaviourTests):
     May need to overwrite specific tests in this class if the tested transformer modifies this behaviour.
     """
 
+    # abstract base class, cannot be fitted/transformed or list output features
+    select_tests_applicable = False
+
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "BaseGenericDateTransformer"
+
+    # method does not make sense for base class, so skip test
+    @pytest.mark.skip
+    def test_get_feature_names_out_matches_new_features(self):
+        return
+
+
+class TestChildClassOnlyMethods:
+    """Tests for methods which can only be called on child classes of BaseGenericDateTransformer."""
+
+    @classmethod
+    def setup_class(cls):
+        cls.transformer_name = "BaseGenericDateTransformer"
+
+    @pytest.mark.parametrize(
+        ("method", "args"),
+        [
+            ("get_feature_names_out", []),
+            ("get_features_out_lineage", []),
+            ("select", [["a"]]),
+        ],
+    )
+    def test_child_class_only_methods_raise_for_base_class(
+        self, uninitialized_transformers, minimal_attribute_dict, method, args
+    ):
+        """Methods which only make sense for child classes should raise a
+        TypeError naming the method called."""
+        x = uninitialized_transformers[self.transformer_name](
+            **minimal_attribute_dict[self.transformer_name]
+        )
+
+        with pytest.raises(
+            TypeError,
+            match=f"{self.transformer_name}: {method} method can only be called",
+        ):
+            getattr(x, method)(*args)

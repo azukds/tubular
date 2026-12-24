@@ -1,6 +1,7 @@
 import narwhals as nw
 import polars as pl
 import pytest
+from sklearn.exceptions import NotFittedError
 
 import tests.test_data as d
 from tests.base_tests import (
@@ -230,3 +231,48 @@ class TestSetReplacementValues:
         assert replacement_values == expected_replacement_values, (
             f"set_replacement_values output not as expected, expected {expected_replacement_values} but got {replacement_values}"
         )
+
+
+class TestSelect:
+    """Tests for select pruning of learnt values."""
+
+    @pytest.mark.parametrize("library", ["pandas", "polars"])
+    def test_select_prunes_quantile_values_from_json(self, library):
+        """Dropped columns should not be retained in learnt values, including
+        in json, and a reloaded transformer should match."""
+        df = d.create_numeric_df_1(library=library)
+        x = OutOfRangeNullTransformer(quantiles={"a": [0.1, 0.9], "b": [0.2, 0.8]}).fit(
+            df
+        )
+        full_output = nw.from_native(x.transform(df))
+
+        x.select(["a"])
+
+        json_dict = x.to_json()
+        assert set(json_dict["init"]["quantiles"]) == {"a"}
+        assert set(json_dict["fit"]["quantile_capping_values"]) == {"a"}
+        assert set(json_dict["fit"]["_replacement_values"]) == {"a"}
+
+        output = x.transform(df)
+        assert_frame_equal_dispatch(
+            nw.from_native(output).select("a").to_native(),
+            full_output.select("a").to_native(),
+        )
+
+        reloaded = OutOfRangeNullTransformer.from_json(json_dict)
+        assert_frame_equal_dispatch(reloaded.transform(df), output)
+
+    def test_select_unfitted(self):
+        """select needs fit if capping values come from quantiles, but not if
+        they are provided directly."""
+        quantiles_transformer = OutOfRangeNullTransformer(
+            quantiles={"a": [0.1, 0.9], "b": [0.2, 0.8]}
+        )
+        with pytest.raises(NotFittedError):
+            quantiles_transformer.select(["a"])
+
+        capping_values_transformer = OutOfRangeNullTransformer(
+            capping_values={"a": [1, 5], "b": [2, 6]},
+        )
+        capping_values_transformer.select(["a"])
+        assert capping_values_transformer.columns == ["a"]
