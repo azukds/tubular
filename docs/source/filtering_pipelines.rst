@@ -109,7 +109,7 @@ Things to be aware of
   instance, filtering raises a ``ValueError``, since narrowing one step would
   silently change the other.
 - If every requested feature is a raw input column, the returned pipeline is a
-  no-op (a single ``"passthrough"`` step).
+  no-op (a single step named ``"passthrough"``, which can still be dumped to JSON).
 
 Supporting filtering in custom transformers
 -------------------------------------------

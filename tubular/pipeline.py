@@ -5,7 +5,7 @@ from typing import Any
 
 from sklearn.pipeline import Pipeline
 
-from tubular.base import CLASS_REGISTRY
+from tubular.base import CLASS_REGISTRY, BaseTransformer
 
 
 def dump_pipeline_to_json(pipeline: Pipeline) -> dict[str, dict[str, Any]]:
@@ -219,7 +219,9 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
 
     if not needed_steps:
         # all requested features are untouched by the pipeline, so need no
-        # engineering. sklearn Pipeline cannot be empty, so use a no-op step
-        needed_steps = [("passthrough", "passthrough")]
+        # engineering. sklearn Pipeline cannot be empty, so use a no-op step.
+        # (a tubular transformer rather than sklearn's "passthrough" string, so
+        # the result can still be dumped to json)
+        needed_steps = [("passthrough", BaseTransformer(columns=[]))]
 
     return Pipeline(needed_steps)

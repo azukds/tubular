@@ -9,7 +9,11 @@ from tubular.imputers import MeanImputer
 from tubular.mapping import MappingTransformer
 from tubular.misc import RenameColumnsTransformer
 from tubular.numeric import DifferenceTransformer
-from tubular.pipeline import filter_pipeline_for_features
+from tubular.pipeline import (
+    dump_pipeline_to_json,
+    filter_pipeline_for_features,
+    load_pipeline_from_json,
+)
 
 
 @pytest.fixture
@@ -272,6 +276,15 @@ class TestFilterPipelineEdgeCases:
 
         assert [name for name, _ in filtered.steps] == ["passthrough"]
         assert_frame_equal(filtered.fit_transform(df), df)
+
+    def test_noop_pipeline_survives_json_round_trip(self, pipeline, df):
+        """The passthrough used when no engineering is needed must be jsonable."""
+        filtered = filter_pipeline_for_features(pipeline, ["does_not_exist"])
+
+        loaded = load_pipeline_from_json(dump_pipeline_to_json(filtered))
+
+        assert [name for name, _ in loaded.steps] == ["passthrough"]
+        assert_frame_equal(loaded.transform(df), df)
 
     def test_unfitted_pipeline_raises(self):
         unfitted = Pipeline([("impute", MeanImputer(columns=["a", "b"]))])
