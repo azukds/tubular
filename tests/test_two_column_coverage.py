@@ -1,10 +1,11 @@
 """Meta-test ensuring every transformer is either covered by the two column select tests or explicitly opted out."""
 
-from tests.conftest import TWO_COLUMN_OPT_OUTS, get_all_classes
+from tests.conftest import TWO_COLUMN_OPT_OUTS
+from tubular.base import CLASS_REGISTRY
 
 
 def test_every_transformer_has_two_column_config_or_opt_out(two_column_attribute_dict):
-    all_names = {x[0] for x in get_all_classes()}
+    all_names = set(CLASS_REGISTRY)
     configured = set(two_column_attribute_dict)
 
     assert not configured & set(TWO_COLUMN_OPT_OUTS), (
