@@ -112,11 +112,34 @@ def load_pipeline_from_json(pipeline_json: dict[str, dict[str, Any]]) -> Pipelin
     return Pipeline(steps)
 
 
+def _is_noop_step(step: Any) -> bool:  # noqa: ANN401
+    """Check if pipeline step is one of sklearn's built in no-op steps.
+
+    sklearn allows steps to be set to None or "passthrough", in which case
+    the step does nothing.
+
+    Parameters
+    ----------
+    step: Any
+        pipeline step to check
+
+    Returns
+    -------
+    bool
+        True if step is None or "passthrough"
+
+    """
+    return step is None or (isinstance(step, str) and step == "passthrough")
+
+
 def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pipeline:
     """Filter down pipeline to just produce specified features.
 
     Useful to slim down feature selection pipeline to production
     pipeline, without having to rewrite.
+
+    Steps set to None or "passthrough" (as sklearn allows) do nothing, so are
+    always dropped.
 
     Requested features which no step produces are assumed to be raw input
     columns that need no engineering, so are passed through untouched (note
@@ -173,6 +196,9 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
     """
     seen_steps: dict[int, str] = {}
     for name, step in pipeline.steps:
+        # skip noop steps
+        if _is_noop_step(step):
+            continue
         if id(step) in seen_steps:
             msg = (
                 f"steps '{seen_steps[id(step)]}' and '{name}' share the same "
@@ -189,6 +215,10 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
 
     # walk backwards, so each step only has to produce what later steps need
     for name, step in reversed(pipeline.steps):
+        if _is_noop_step(step):
+            # does nothing, so can be dropped
+            continue
+
         step_lineage = step.get_features_out_lineage()
 
         # outputs of this step which are needed downstream

@@ -277,6 +277,30 @@ class TestFilterPipelineEdgeCases:
         assert [name for name, _ in filtered.steps] == ["passthrough"]
         assert_frame_equal(filtered.fit_transform(df), df)
 
+    @pytest.mark.parametrize("noop", ["passthrough", None])
+    def test_sklearn_noop_steps_are_dropped(self, df, noop):
+        """sklearn allows steps to be None or "passthrough", which do nothing."""
+        pipe = Pipeline(
+            [
+                ("skip_1", noop),
+                ("impute", MeanImputer(columns=["a", "b"])),
+                ("skip_2", noop),
+            ],
+        ).fit(df)
+
+        filtered = filter_pipeline_for_features(pipe, ["a"])
+
+        assert [name for name, _ in filtered.steps] == ["impute"]
+        assert dict(filtered.steps)["impute"].columns == ["a"]
+
+    def test_only_sklearn_noop_steps_gives_noop_pipeline(self, df):
+        pipe = Pipeline([("skip_1", "passthrough"), ("skip_2", None)]).fit(df)
+
+        filtered = filter_pipeline_for_features(pipe, ["a"])
+
+        assert [name for name, _ in filtered.steps] == ["passthrough"]
+        assert_frame_equal(filtered.transform(df), df)
+
     def test_noop_pipeline_survives_json_round_trip(self, pipeline, df):
         """The passthrough used when no engineering is needed must be jsonable."""
         filtered = filter_pipeline_for_features(pipeline, ["does_not_exist"])

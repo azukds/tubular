@@ -108,6 +108,8 @@ Things to be aware of
 - Each step must be its own transformer instance. If two steps share one
   instance, filtering raises a ``ValueError``, since narrowing one step would
   silently change the other.
+- Steps set to ``None`` or ``"passthrough"`` (as sklearn allows) do nothing, so
+  are always dropped.
 - If every requested feature is a raw input column, the returned pipeline is a
   no-op (a single step named ``"passthrough"``, which can still be dumped to JSON).
 
