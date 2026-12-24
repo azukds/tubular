@@ -388,13 +388,16 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         ... )
 
         >>> transformer.get_features_out_lineage()
-        {'a_min': ['a'], 'a_max': ['a']}
+        {'a_min': ['a', 'b'], 'a_max': ['a', 'b']}
 
         ```
 
         """
+        # each output is aggregated over groups defined by key, so depends on it too
         return {
-            col + "_" + agg: [col] for col in self.columns for agg in self.aggregations
+            col + "_" + agg: list(dict.fromkeys([col, self.key]))
+            for col in self.columns
+            for agg in self.aggregations
         }
 
     def select(self, features: list[str]) -> Self:
@@ -431,11 +434,13 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         selected_features = [feature for feature in features if feature in lineage]
 
         # outputs are the cross product of columns and aggregations, so selecting
-        # (e.g.) a_min and b_max keeps both columns and both aggregations
+        # (e.g.) a_min and b_max keeps both columns and both aggregations.
+        # lineage also contains key, which is not itself an aggregated column
+        # (unless also in columns), so match on output names rather than lineage
         self.columns = [
             col
             for col in self.columns
-            if any(lineage[feature] == [col] for feature in selected_features)
+            if any(f"{col}_{agg}" in selected_features for agg in self.aggregations)
         ]
         self.aggregations = [
             agg

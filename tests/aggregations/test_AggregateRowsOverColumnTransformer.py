@@ -14,6 +14,7 @@ from tests.base_tests import (
     OtherBaseBehaviourTests,
 )
 from tests.test_data import create_aggregate_over_rows_test_df
+from tubular.aggregations import AggregateRowsOverColumnTransformer
 
 
 class TestAggregateRowsOverColumnTransformerInit(TestBaseAggregationTransformerInit):
@@ -378,3 +379,46 @@ class TestOtherBaseBehaviour(
     @classmethod
     def setup_class(cls):
         cls.transformer_name = "AggregateRowsOverColumnTransformer"
+
+
+class TestLineageAndSelect:
+    """Tests that lineage includes the key column and select keeps it usable."""
+
+    def test_lineage_includes_key(self):
+        transformer = AggregateRowsOverColumnTransformer(
+            columns=["a", "c"],
+            aggregations=["min", "max"],
+            key="b",
+        )
+
+        assert transformer.get_features_out_lineage() == {
+            "a_min": ["a", "b"],
+            "a_max": ["a", "b"],
+            "c_min": ["c", "b"],
+            "c_max": ["c", "b"],
+        }
+
+    def test_select_keeps_only_needed_columns_and_key(self):
+        transformer = AggregateRowsOverColumnTransformer(
+            columns=["a", "c"],
+            aggregations=["min", "max"],
+            key="b",
+        )
+
+        transformer.select(["a_min"])
+
+        assert transformer.columns == ["a"]
+        assert transformer.aggregations == ["min"]
+        assert transformer.key == "b"
+
+    def test_select_does_not_keep_key_as_aggregated_column(self):
+        """key appears in lineage, but should not be kept as a column unless selected."""
+        transformer = AggregateRowsOverColumnTransformer(
+            columns=["a", "c"],
+            aggregations=["min"],
+            key="c",
+        )
+
+        transformer.select(["a_min"])
+
+        assert transformer.columns == ["a"]
