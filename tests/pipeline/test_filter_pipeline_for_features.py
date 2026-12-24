@@ -310,6 +310,24 @@ class TestFilterPipelineEdgeCases:
         assert [name for name, _ in loaded.steps] == ["passthrough"]
         assert_frame_equal(loaded.transform(df), df)
 
+    def test_pipeline_loaded_from_json_can_be_filtered_but_not_reexported(
+        self,
+        pipeline,
+        df,
+    ):
+        """transformers rebuilt from json only support
+        transform, so a filtered loaded pipeline can transform but not be dumped."""
+        loaded = load_pipeline_from_json(dump_pipeline_to_json(pipeline))
+
+        filtered = filter_pipeline_for_features(loaded, ["b"])
+
+        assert_frame_equal(
+            filtered.transform(df).select("b"),
+            pipeline.transform(df).select("b"),
+        )
+        with pytest.raises(RuntimeError, match="reconstructed from json"):
+            dump_pipeline_to_json(filtered)
+
     def test_unfitted_pipeline_raises(self):
         unfitted = Pipeline([("impute", MeanImputer(columns=["a", "b"]))])
 

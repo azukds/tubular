@@ -6,9 +6,10 @@ candidate features. Once you have decided which features you want, you rarely
 want to run every step in production.
 :func:`~tubular.pipeline.filter_pipeline_for_features` slims a fitted pipeline
 down so it only produces the features you ask for, without rewriting it by hand.
-This also lets you **slim down a saved JSON pipeline**: filter the fitted
+This also lets you **save a slimmed down pipeline to JSON**: filter the fitted
 pipeline, then dump the smaller pipeline to JSON for production (see
-`Slimming down a saved JSON pipeline`_).
+`Saving a slimmed down pipeline to JSON`_). Note this has to be done on the
+fitted pipeline itself, not on one loaded back from JSON.
 
 Basic usage
 -----------
@@ -38,8 +39,8 @@ Basic usage
 The ratio step is dropped entirely, because nothing requested depends on it,
 and the imputer is trimmed to only handle ``a_minus_b``.
 
-Slimming down a saved JSON pipeline
------------------------------------
+Saving a slimmed down pipeline to JSON
+--------------------------------------
 
 A common workflow is to fit a large feature selection pipeline, decide which
 features you need, and then save only what is required for production. Because
@@ -47,7 +48,7 @@ features you need, and then save only what is required for production. Because
 pipeline, you can pass the result straight to
 :func:`~tubular.pipeline.dump_pipeline_to_json`. The unneeded steps, and the
 unneeded columns and learned state within the remaining steps, are not written
-to the JSON at all:
+to the JSON at all. Filter the pipeline you fitted, before dumping it:
 
 .. code-block:: python
 
@@ -105,6 +106,11 @@ Things to be aware of
 - Requested features that no step produces are assumed to be raw input
   columns, and are passed through untouched. This means **a mistyped feature
   name will not raise an error**.
+- Pipelines **loaded from JSON cannot be re-exported**. Filtering one works, and
+  the result can be used to ``transform``, but ``dump_pipeline_to_json`` raises a
+  ``RuntimeError`` because transformers rebuilt from JSON only support
+  ``transform``. To slim down a saved pipeline, filter the original fitted
+  pipeline and dump it again.
 - Each step must be its own transformer instance. If two steps share one
   instance, filtering raises a ``ValueError``, since narrowing one step would
   silently change the other.
