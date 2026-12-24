@@ -28,7 +28,7 @@ def test_warning(verbose, recwarn):
             This warning can be silenced by setting verbose=False."""
 
     if not verbose:
-        assert ~any(msg in str(w.message) for w in recwarn), (
+        assert not any(msg in str(w.message) for w in recwarn), (
             "unexpected warning raised from map_boolean_columns"
         )
 
