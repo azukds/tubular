@@ -139,7 +139,6 @@ class BaseGenericDateTransformer(
          'classname': 'BaseGenericDateTransformer',
          'init': {'columns': ['a', 'b'],
          'copy': False,
-         'verbose': False,
          'return_native': True},
          'fit': {'is_fitted_': True}}
 
@@ -630,7 +629,6 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
      'classname': 'DateDifferenceTransformer',
      'init': {'columns': ['a', 'b'],
      'copy': False,
-     'verbose': False,
      'return_native': True,
      'units': 'common_year',
      'custom_days_divider': None},
@@ -672,7 +670,7 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         custom_days_divider : int, optional
             Integer value for the "custom_days" unit.
         **kwargs
-            Bool arguments for base class, e.g. verbose.
+            Bool arguments for base class, e.g. return_native.
 
         """
         self.units = units
@@ -714,7 +712,7 @@ class DateDifferenceTransformer(BaseGenericDateTransformer):
         {'tubular_version': ...,
          'classname': 'DateDifferenceTransformer',
          'init': {'columns': ['a', 'b'],
-         'copy': False, 'verbose': False,
+         'copy': False,
          'return_native': True,
          'units': 'D',
          'custom_days_divider': None},
@@ -856,7 +854,6 @@ class ToDatetimeTransformer(BaseTransformer):
      'classname': 'ToDatetimeTransformer',
      'init': {'columns': ['a'],
      'copy': False,
-     'verbose': False,
      'return_native': True,
      'time_format': '%d/%m/%Y'},
      'fit': {'is_fitted_': True}}
@@ -931,7 +928,6 @@ class ToDatetimeTransformer(BaseTransformer):
          'classname': 'ToDatetimeTransformer',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'time_format': '%d/%m/%Y'},
          'fit': {'is_fitted_': True}}
@@ -1154,7 +1150,6 @@ class BetweenDatesTransformer(BaseGenericDateTransformer):
          'classname': 'BetweenDatesTransformer',
          'init': {'columns': ['a', 'b', 'c'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'lower_inclusive': True,
          'upper_inclusive': False},
@@ -1319,7 +1314,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
                           include=['timeofday'])
 
     >>> transformer.to_json()
-    {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'include': ['timeofday'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+    {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'return_native': True, 'include': ['timeofday'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
 
     ```
 
@@ -1416,7 +1411,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         >>> transformer=DatetimeInfoExtractor(columns='a')
 
         >>> transformer.to_json()
-        {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'verbose': False, 'return_native': True, 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
+        {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'return_native': True, 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
 
         """  # noqa: E501
         json_dict = super().to_json()
@@ -1708,7 +1703,6 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
      'classname': 'DatetimeComponentExtractor',
      'init': {'columns': ['a'],
      'copy': False,
-     'verbose': False,
      'return_native': True,
      'include': ['hour', 'day']},
      'fit': {'is_fitted_': True}}
@@ -1890,7 +1884,6 @@ class DatetimeComponentExtractor(BaseDatetimeTransformer):
          'classname': 'DatetimeComponentExtractor',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'include': ['hour', 'day']},
          'fit': {'is_fitted_': True}}
@@ -2076,7 +2069,7 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
             containing key-value pairs of column name and period to be
             used for that column.
         **kwargs
-            Arguments for base classes, e.g. verbose.
+            Arguments for base classes, e.g. return_native.
 
         Raises
         ------
@@ -2283,7 +2276,6 @@ class DatetimeSinusoidCalculator(BaseDatetimeTransformer):
          'classname': 'DatetimeSinusoidCalculator',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'method': ['sin'],
          'units': 'month',

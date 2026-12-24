@@ -252,10 +252,8 @@ class DifferenceTransformer(BaseNumericTransformer):
         columns : ListOfTwoStrs
             List of exactly two column names to operate on. The second
             column is subtracted from the first.
-        verbose : bool, default=False
-            Whether to print verbose output during transformation.
         kwargs
-            Bool arguments for base class, e.g. verbose.
+            Bool arguments for base class, e.g. return_native.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -426,7 +424,6 @@ class RatioTransformer(BaseNumericTransformer):
          'classname': 'RatioTransformer',
          'init': {'columns': ['a', 'b'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'return_dtype': 'Float32'},
          'fit': {'is_fitted_': True}}
@@ -458,7 +455,7 @@ class RatioTransformer(BaseNumericTransformer):
             The dtype of the resulting column, either 'Float32' or
             'Float64'.
         kwargs: bool
-            Bool arguments for base class, e.g. verbose.
+            Bool arguments for base class, e.g. return_native.
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -647,7 +644,6 @@ class OneDKmeansTransformer(BaseNumericTransformer):
          'classname': 'OneDKmeansTransformer',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'n_init': 'auto',
          'n_clusters': 2,

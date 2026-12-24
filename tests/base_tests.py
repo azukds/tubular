@@ -48,23 +48,6 @@ class GenericInitTests:
 
         b.clone(initialized_transformers[self.transformer_name])
 
-    @pytest.mark.parametrize("non_bool", [1, "True", {"a": 1}, [1, 2], None])
-    def test_verbose_non_bool_error(
-        self,
-        non_bool,
-        minimal_attribute_dict,
-        uninitialized_transformers,
-    ):
-        """Test an error is raised if verbose is not specified as a bool."""
-
-        with pytest.raises(
-            BeartypeCallHintParamViolation,
-        ):
-            uninitialized_transformers[self.transformer_name](
-                verbose=non_bool,
-                **minimal_attribute_dict[self.transformer_name],
-            )
-
     def test_unexpected_kwarg_error(
         self,
         minimal_attribute_dict,
@@ -861,7 +844,6 @@ class DummyWeightColumnMixinTests:
         ):
             transformer.fit(df, df["a"])
 
-    @pytest.mark.parametrize("verbose", [True, False])
     @pytest.mark.parametrize(
         "minimal_dataframe_lookup",
         ["pandas", "polars"],
@@ -872,14 +854,12 @@ class DummyWeightColumnMixinTests:
         minimal_attribute_dict,
         minimal_dataframe_lookup,
         uninitialized_transformers,
-        verbose,
         recwarn,
     ):
-        """Test that a warning is raised is unit_weight_column is reused (if verbose)"""
+        """Test that a warning is raised is unit_weight_column is reused"""
 
         args = minimal_attribute_dict[self.transformer_name].copy()
         args["weights_column"] = None
-        args["verbose"] = verbose
 
         df = minimal_dataframe_lookup[self.transformer_name]
         uninitialized_transformer = uninitialized_transformers[self.transformer_name]
@@ -908,15 +888,9 @@ class DummyWeightColumnMixinTests:
         unit_weights_column = "unit_weights_column"
         msg = f"column {unit_weights_column} is present in X, transformer logic will assume this column contains all 1 values."
 
-        if not verbose:
-            assert ~any(msg in str(w.message) for w in recwarn), (
-                "unexpected warning raised from _create_unit_weights_column"
-            )
-
-        else:
-            assert any(msg in str(w.message) for w in recwarn), (
-                "expected warning not raised from _create_unit_weights_column"
-            )
+        assert any(msg in str(w.message) for w in recwarn), (
+            "expected warning not raised from _create_unit_weights_column"
+        )
 
 
 class FailedFitWeightFilterTest:

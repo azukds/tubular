@@ -36,9 +36,6 @@ class BaseAggregationTransformer(BaseTransformer):
     aggregations : list[str]
         Aggregation methods to apply.
 
-    verbose : bool
-        Indicator for verbose output.
-
     built_from_json: bool
         indicates if transformer was reconstructed from json,
         which limits it's supported functionality to .transform
@@ -95,7 +92,7 @@ class BaseAggregationTransformer(BaseTransformer):
             List of aggregation methods to apply. Valid methods include 'min', 'max',
             'mean', 'median', and 'count'.
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -127,8 +124,7 @@ class BaseAggregationTransformer(BaseTransformer):
          'init': {'aggregations': ['min', 'max'],
                   'columns': ['a'],
                   'copy': False,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
@@ -297,7 +293,7 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
             Column name to group by for aggregation.
 
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(
@@ -332,7 +328,6 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
          'classname': 'AggregateRowsOverColumnTransformer',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'aggregations': ['min', 'max'],
          'key': 'c'},
@@ -388,13 +383,16 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         ... )
 
         >>> transformer.get_features_out_lineage()
-        {'a_min': ['a'], 'a_max': ['a']}
+        {'a_min': ['a', 'b'], 'a_max': ['a', 'b']}
 
         ```
 
         """
+        # each output is aggregated over groups defined by key, so depends on it too
         return {
-            col + "_" + agg: [col] for col in self.columns for agg in self.aggregations
+            col + "_" + agg: list(dict.fromkeys([col, self.key]))
+            for col in self.columns
+            for agg in self.aggregations
         }
 
     def select(self, features: list[str]) -> Self:
@@ -431,11 +429,13 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
         selected_features = [feature for feature in features if feature in lineage]
 
         # outputs are the cross product of columns and aggregations, so selecting
-        # (e.g.) a_min and b_max keeps both columns and both aggregations
+        # (e.g.) a_min and b_max keeps both columns and both aggregations.
+        # lineage also contains key, which is not itself an aggregated column
+        # (unless also in columns), so match on output names rather than lineage
         self.columns = [
             col
             for col in self.columns
-            if any(lineage[feature] == [col] for feature in selected_features)
+            if any(f"{col}_{agg}" in selected_features for agg in self.aggregations)
         ]
         self.aggregations = [
             agg
@@ -601,7 +601,7 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
             Subset of `columns` that are boolean.
 
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(
@@ -635,7 +635,6 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
             'classname': 'AggregateColumnsOverRowTransformer',
             'init': {'columns': ['a'],
             'copy': False,
-            'verbose': False,
             'return_native': True,
             'aggregations': ['min', 'max'],
             'bool_columns': []},

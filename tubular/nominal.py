@@ -311,12 +311,11 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
             X, weights_column = WeightColumnMixin._create_unit_weights_column(
                 X,
                 return_native=False,
-                verbose=self.verbose,
             )
 
         WeightColumnMixin.check_weights_column(self, X, weights_column)
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-            weights_column, self.verbose
+            weights_column, warn=self.weights_column is not None
         )
         non_null_values = [~nw.col(col).is_null() for col in self.columns]
         X = X.filter(valid_weights_filter_expr, *non_null_values)
@@ -772,7 +771,6 @@ class MeanResponseTransformer(
      'classname': 'MeanResponseTransformer',
      'init': {'columns': ['a'],
               'copy': False,
-              'verbose': False,
               'return_native': True,
               'weights_column': None,
               'prior': 1,
@@ -899,7 +897,7 @@ class MeanResponseTransformer(
         {'tubular_version': ...,
          'classname': 'MeanResponseTransformer',
          'init': {'columns': ['a'],
-                  'copy': False, 'verbose': False,
+                  'copy': False,
                   'return_native': True,
                   'weights_column': None,
                   'prior': 0,
@@ -1259,12 +1257,11 @@ class MeanResponseTransformer(
             X, weights_column = WeightColumnMixin._create_unit_weights_column(
                 X,
                 return_native=False,
-                verbose=self.verbose,
             )
 
         WeightColumnMixin.check_weights_column(self, X, weights_column)
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-            weights_column, self.verbose
+            weights_column, warn=self.weights_column is not None
         )
 
         if (response_null_count := y.is_null().sum()) > 0:
@@ -1837,7 +1834,6 @@ class OneHotEncodingTransformer(
      'classname': 'OneHotEncodingTransformer',
      'init': {'columns': ['a'],
               'copy': False,
-              'verbose': False,
               'return_native': True,
               'wanted_values': None,
               'separator': '_'},
@@ -1938,7 +1934,6 @@ class OneHotEncodingTransformer(
          'classname': 'OneHotEncodingTransformer',
          'init': {'columns': ['a'],
                   'copy': False,
-                  'verbose': False,
                   'return_native': True,
                   'wanted_values': None,
                   'separator': '_'},
@@ -2220,7 +2215,7 @@ class OneHotEncodingTransformer(
         for c in self.columns:
             results_list = results_dict[c].unique().to_list()
             non_null_results_list = [val for val in results_list if not _is_null(val)]
-            if self.verbose and len(non_null_results_list) < len(results_list):
+            if len(non_null_results_list) < len(results_list):
                 msg = (
                     f"{self.classname()}: Column {c} contains null values which will "
                     "be ignored during fitting"

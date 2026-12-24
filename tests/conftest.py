@@ -435,6 +435,10 @@ def two_column_attribute_dict():
             "mappings": {"a": {True: 1, False: 0}, "b": {True: 1, False: 0}},
             "return_dtypes": {"a": "Int8", "b": "Int8"},
         },
+        "MapStringColumnsTransformer": {
+            "mappings": {"b": {"f": "x"}, "d": {"k": "y"}},
+            "return_dtypes": {"b": "String", "d": "String"},
+        },
         "OneHotEncodingTransformer": {"columns": ["b", "d"], "separator": "-"},
         "GroupRareLevelsTransformer": {"columns": ["b", "d"]},
         "GroupRareStringLevelsTransformer": {"columns": ["b", "d"]},
@@ -500,6 +504,7 @@ def two_column_dataframe_lookup(request) -> dict[str, pd.DataFrame]:
             [
                 "StringImputer",
                 "MappingTransformer",
+                "MapStringColumnsTransformer",
                 "OneHotEncodingTransformer",
                 "GroupRareLevelsTransformer",
                 "GroupRareStringLevelsTransformer",

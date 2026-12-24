@@ -212,7 +212,6 @@ class WhenThenOtherwiseTransformer(BaseTransformer):
                   'copy': False,
                   'return_native': True,
                   'then_column': 'update_col',
-                  'verbose': False,
                   'when_column': 'condition_col'},
          'tubular_version': ...}
 
@@ -425,8 +424,7 @@ class CompareTwoColumnsTransformer(BaseTransformer):
          'init': {'columns': ['a', 'b'],
                   'condition': '>',
                   'copy': False,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```

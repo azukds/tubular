@@ -65,10 +65,7 @@ class LowerCaseTransformer(BaseTransformer):
     >>> pprint(json_dump)
     {'classname': 'LowerCaseTransformer',
      'fit': {'is_fitted_': False},
-     'init': {'columns': ['a'],
-              'copy': False,
-              'return_native': True,
-              'verbose': False},
+     'init': {'columns': ['a'], 'copy': False, 'return_native': True},
      'tubular_version': ...}
 
     >>> LowerCaseTransformer.from_json(json_dump)
@@ -208,8 +205,7 @@ class ExtractStringComponentsTransformer(BaseTransformer):
               'columns': ['a'],
               'copy': False,
               'return_n_components': 2,
-              'return_native': True,
-              'verbose': False},
+              'return_native': True},
      'tubular_version': ...}
 
     >>> ExtractStringComponentsTransformer.from_json(json_dump)
@@ -372,8 +368,7 @@ class ExtractStringComponentsTransformer(BaseTransformer):
                   'columns': ['a'],
                   'copy': False,
                   'return_n_components': 2,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
@@ -494,8 +489,7 @@ class RemoveCharactersTransformer(BaseTransformer):
      'init': {'characters': ['\\d'],
               'columns': ['a'],
               'copy': False,
-              'return_native': True,
-              'verbose': False},
+              'return_native': True},
      'tubular_version': ...}
 
     >>> RemoveCharactersTransformer.from_json(json_dump)
@@ -562,8 +556,7 @@ class RemoveCharactersTransformer(BaseTransformer):
          'init': {'characters': ['a'],
                   'columns': ['a', 'b'],
                   'copy': False,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
@@ -691,8 +684,7 @@ class StringContainsTransformer(BaseTransformer):
               'copy': False,
               'reference': 'b',
               'reference_as_column': True,
-              'return_native': True,
-              'verbose': False},
+              'return_native': True},
      'tubular_version': ...}
 
     >>> StringContainsTransformer.from_json(json_dump)
@@ -862,8 +854,7 @@ class StringContainsTransformer(BaseTransformer):
                   'copy': False,
                   'reference': 'b',
                   'reference_as_column': True,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
