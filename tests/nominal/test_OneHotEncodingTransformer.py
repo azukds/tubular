@@ -147,28 +147,23 @@ class TestFit(GenericFitTests):
     def setup_class(cls):
         cls.transformer_name = "OneHotEncodingTransformer"
 
-    @pytest.mark.parametrize("verbose", [True, False])
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize(
         "library",
         ["pandas", "polars"],
     )
-    def test_nulls_handled_successfully_error(self, library, lazy, verbose, recwarn):
-        """Test that fit issues warning if columns contain nulls (and verbose is True)"""
+    def test_nulls_handled_successfully_error(self, library, lazy, recwarn):
+        """Test that fit issues warning if columns contain nulls"""
         df = d.create_df_2(library=library)
 
-        transformer = OneHotEncodingTransformer(columns=["b"], verbose=verbose)
+        transformer = OneHotEncodingTransformer(columns=["b"])
 
         if _check_if_skip_test(transformer, df, lazy=lazy):
             return
 
         transformer.fit(_convert_to_lazy(df, lazy=lazy))
         msg = f"{self.transformer_name}: Column b contains null values which will be ignored during fitting"
-        if not verbose:
-            assert ~any(msg in str(w.message) for w in recwarn)
-
-        else:
-            assert any(msg in str(w.message) for w in recwarn)
+        assert any(msg in str(w.message) for w in recwarn)
 
     @pytest.mark.parametrize("lazy", [True, False])
     @pytest.mark.parametrize(
@@ -360,8 +355,8 @@ class TestTransform(
         df_train = d.create_df_1(library=library)
         df_test = d.create_df_7(library=library)
 
-        transformer = OneHotEncodingTransformer(columns=["a", "b"], verbose=False)
-        transformer2 = OneHotEncodingTransformer(columns=["a", "b"], verbose=False)
+        transformer = OneHotEncodingTransformer(columns=["a", "b"])
+        transformer2 = OneHotEncodingTransformer(columns=["a", "b"])
 
         if _check_if_skip_test(transformer, df_train, lazy=lazy, from_json=from_json):
             return
@@ -423,7 +418,7 @@ class TestTransform(
         df_train = d.create_df_7(library=library)
 
         columns = ["a", "b", "c"]
-        transformer = OneHotEncodingTransformer(columns=columns, verbose=False)
+        transformer = OneHotEncodingTransformer(columns=columns)
 
         if _check_if_skip_test(transformer, df_train, lazy=lazy, from_json=from_json):
             return

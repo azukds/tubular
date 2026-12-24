@@ -90,7 +90,6 @@ pipeline_json
 #     'init': {
 #          'columns': ['b'],
 #          'copy': False,
-#          'verbose': False,
 #          'return_native': True,
 #          'weights_column': None
 #          },
@@ -104,7 +103,6 @@ pipeline_json
 #      'init': {
 #          'columns': ['b'],
 #          'copy': False,
-#          'verbose': False,
 #          'return_native': True,
 #          'weights_column': None
 #           },

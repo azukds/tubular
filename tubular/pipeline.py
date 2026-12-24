@@ -45,7 +45,6 @@ def dump_pipeline_to_json(pipeline: Pipeline) -> dict[str, dict[str, Any]]:
     'classname': 'MedianImputer',
     'init': {'columns': ['b'],
     'copy': False,
-    'verbose': False,
     'return_native': True,
     'weights_column': None},
     'fit': {'is_fitted_': True, 'impute_values_': {'b': 15.0}}},
@@ -53,7 +52,6 @@ def dump_pipeline_to_json(pipeline: Pipeline) -> dict[str, dict[str, Any]]:
     'classname': 'MeanImputer',
     'init': {'columns': ['b'],
     'copy': False,
-    'verbose': False,
     'return_native': True,
     'weights_column': None},
         'fit': {'is_fitted_': True, 'impute_values_': {'b': 15.0}}}}

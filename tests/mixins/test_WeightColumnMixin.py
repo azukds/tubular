@@ -49,12 +49,10 @@ class TestCreateUnitWeightsColumn:
 
         assert unit_weights_column == "unit_weights_column"
 
-    @pytest.mark.parametrize("verbose", [True, False])
     @pytest.mark.parametrize("library", ["pandas", "polars"])
     def test_existing_column_used_if_possible(
         self,
         library,
-        verbose,
         recwarn,
     ):
         """Test existing unit weights column used if possible"""
@@ -78,24 +76,16 @@ class TestCreateUnitWeightsColumn:
             library=library,
         )
 
-        output, unit_weights_column = obj._create_unit_weights_column(
-            df, verbose=verbose
-        )
+        output, unit_weights_column = obj._create_unit_weights_column(df)
 
         assert_frame_equal_dispatch(expected, output)
 
         assert unit_weights_column == "unit_weights_column"
 
-        if not verbose:
-            assert len(recwarn) == 0, (
-                "unexpected warning raised from _create_unit_weights_column"
-            )
-
-        else:
-            assert (
-                str(recwarn[0].message)
-                == f"column {unit_weights_column} is present in X, transformer logic will assume this column contains all 1 values."
-            ), "expected warning not raised from _create_unit_weights_column"
+        assert (
+            str(recwarn[0].message)
+            == f"column {unit_weights_column} is present in X, transformer logic will assume this column contains all 1 values."
+        ), "expected warning not raised from _create_unit_weights_column"
 
     @pytest.mark.parametrize("library", ["pandas", "polars"])
     def test_errors_if_bad_column_exists(
@@ -204,15 +194,15 @@ class TestGetValidWeightsFilterExpr:
 
         assert_frame_equal_dispatch(df.to_native(), expected_df.to_native())
 
-    @pytest.mark.parametrize("verbose", [True, False])
-    def test_warning(self, verbose, recwarn):
-        "test expected warning is given (depending on verbose)"
+    @pytest.mark.parametrize("warn", [True, False])
+    def test_warning(self, warn, recwarn):
+        "test expected warning is given (depending on warn)"
 
         obj = WeightColumnMixin()
 
-        obj.get_valid_weights_filter_expr(weights_column="weights", verbose=verbose)
+        obj.get_valid_weights_filter_expr(weights_column="weights", warn=warn)
 
-        if not verbose:
+        if not warn:
             assert len(recwarn) == 0
 
         else:

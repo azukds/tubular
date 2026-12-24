@@ -325,12 +325,11 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
             X, weights_column = WeightColumnMixin._create_unit_weights_column(
                 X,
                 return_native=False,
-                verbose=self.verbose,
             )
         WeightColumnMixin.check_weights_column(self, X, weights_column)
 
         valid_weights_filter_expr = WeightColumnMixin.get_valid_weights_filter_expr(
-            weights_column, self.verbose
+            weights_column, warn=self.weights_column is not None
         )
 
         X = X.filter(valid_weights_filter_expr)
@@ -668,7 +667,6 @@ class CappingTransformer(BaseCappingTransformer):
     {'tubular_version': ...,
      'classname': 'CappingTransformer',
      'init': {'copy': False,
-              'verbose': False,
               'return_native': True,
               'capping_values': {'a': [10, 20], 'b': [1, 3]},
               'quantiles': None,
@@ -883,7 +881,6 @@ class OutOfRangeNullTransformer(BaseCappingTransformer):
     {'tubular_version': ...,
      'classname': 'OutOfRangeNullTransformer',
      'init': {'copy': False,
-              'verbose': False,
               'return_native': True,
               'capping_values': {'a': [10, 20], 'b': [1, 3]},
               'quantiles': None,

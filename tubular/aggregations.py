@@ -36,9 +36,6 @@ class BaseAggregationTransformer(BaseTransformer):
     aggregations : list[str]
         Aggregation methods to apply.
 
-    verbose : bool
-        Indicator for verbose output.
-
     built_from_json: bool
         indicates if transformer was reconstructed from json,
         which limits it's supported functionality to .transform
@@ -95,7 +92,7 @@ class BaseAggregationTransformer(BaseTransformer):
             List of aggregation methods to apply. Valid methods include 'min', 'max',
             'mean', 'median', and 'count'.
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(columns=columns, **kwargs)
@@ -127,8 +124,7 @@ class BaseAggregationTransformer(BaseTransformer):
          'init': {'aggregations': ['min', 'max'],
                   'columns': ['a'],
                   'copy': False,
-                  'return_native': True,
-                  'verbose': False},
+                  'return_native': True},
          'tubular_version': ...}
 
         ```
@@ -297,7 +293,7 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
             Column name to group by for aggregation.
 
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(
@@ -332,7 +328,6 @@ class AggregateRowsOverColumnTransformer(BaseAggregationTransformer):
          'classname': 'AggregateRowsOverColumnTransformer',
          'init': {'columns': ['a'],
          'copy': False,
-         'verbose': False,
          'return_native': True,
          'aggregations': ['min', 'max'],
          'key': 'c'},
@@ -526,7 +521,7 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
             Subset of `columns` that are boolean.
 
         kwargs: bool
-            parameters for base class, e.g. verbose
+            parameters for base class, e.g. return_native
 
         """
         super().__init__(
@@ -560,7 +555,6 @@ class AggregateColumnsOverRowTransformer(BaseAggregationTransformer):
             'classname': 'AggregateColumnsOverRowTransformer',
             'init': {'columns': ['a'],
             'copy': False,
-            'verbose': False,
             'return_native': True,
             'aggregations': ['min', 'max'],
             'bool_columns': []},

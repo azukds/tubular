@@ -47,6 +47,7 @@ Changed
 - chore: removed the README feature table, as every transformer now supports all features, along with its generator script, pre-commit hook, CI job and dependency group. Added a test that all registered transformers support all features instead
 - chore: remove new_column_name arg from remaining transformers (BetweenDatesTransformer, DateDifferenceTransformer, OneDKmeansTransformer)
 - chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
+- feat: removed ``verbose`` from transformers and ``to_json``. ``BaseTransformer`` prints now use ``logging``, and warnings it gated are always raised (the invalid weights warning only when ``weights_column`` is given) (`#844 <https://github.com/azukds/tubular/pull/844>`_)
 
 7.2.0 (10/12/2026)
 -------------------
