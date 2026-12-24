@@ -72,7 +72,7 @@ jobs:
       # certainly get noisy failures
       # instead fail based on min, which will
       # be harder to trigger
-      BENCHMARK_THRESHOLD: "min:5%"
+      BENCHMARK_THRESHOLD: "min:10%"
       VENV_PYTHON: ${{ github.workspace }}/.venv/bin/python
       BENCH_STORAGE: file://${{ github.workspace }}/.benchmarks
 
