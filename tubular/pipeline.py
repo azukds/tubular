@@ -136,6 +136,11 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
     -------
     Filtered pipeline
 
+    Raises
+    ------
+    ValueError
+        if two steps share the same transformer instance
+
     Examples
     --------
     ```pycon
@@ -166,6 +171,18 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
     ```
 
     """
+    seen_steps: dict[int, str] = {}
+    for name, step in pipeline.steps:
+        if id(step) in seen_steps:
+            msg = (
+                f"steps '{seen_steps[id(step)]}' and '{name}' share the same "
+                "transformer instance. Filtering narrows each step in place, so "
+                "pruning one would silently change the other. Use a separate "
+                "instance for each step."
+            )
+            raise ValueError(msg)
+        seen_steps[id(step)] = name
+
     pipeline = deepcopy(pipeline)
     needed_steps = []
     needed_columns = set(features)

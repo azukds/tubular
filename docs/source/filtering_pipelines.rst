@@ -105,6 +105,9 @@ Things to be aware of
 - Requested features that no step produces are assumed to be raw input
   columns, and are passed through untouched. This means **a mistyped feature
   name will not raise an error**.
+- Each step must be its own transformer instance. If two steps share one
+  instance, filtering raises a ``ValueError``, since narrowing one step would
+  silently change the other.
 - If every requested feature is a raw input column, the returned pipeline is a
   no-op (a single ``"passthrough"`` step).
 

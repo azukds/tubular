@@ -284,3 +284,11 @@ class TestFilterPipelineEdgeCases:
 
         with pytest.raises(AttributeError, match="get_features_out_lineage"):
             filter_pipeline_for_features(pipe, ["a"])
+
+    def test_shared_transformer_instance_raises(self, df):
+        """Steps sharing an instance would be narrowed together, so is rejected."""
+        shared = MeanImputer(columns=["a", "b"])
+        pipe = Pipeline([("first", shared), ("second", shared)]).fit(df)
+
+        with pytest.raises(ValueError, match="'first' and 'second' share the same"):
+            filter_pipeline_for_features(pipe, ["a"])
