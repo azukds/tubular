@@ -51,11 +51,25 @@ to the JSON at all:
 
 .. code-block:: python
 
+   import polars as pl
+   from sklearn.pipeline import Pipeline
+   from tubular.imputers import MeanImputer
+   from tubular.numeric import DifferenceTransformer, RatioTransformer
    from tubular.pipeline import (
        dump_pipeline_to_json,
        filter_pipeline_for_features,
        load_pipeline_from_json,
    )
+
+   df = pl.DataFrame({"a": [1, 2, None], "b": [4, 5, 6]})
+
+   pipeline = Pipeline(
+       [
+           ("difference", DifferenceTransformer(columns=["a", "b"])),
+           ("ratio", RatioTransformer(columns=["a", "b"])),
+           ("imputer", MeanImputer(columns=["a_minus_b", "a_divided_by_b"])),
+       ]
+   ).fit(df)
 
    full_json = dump_pipeline_to_json(pipeline)
    list(full_json)  # ['difference', 'ratio', 'imputer']
