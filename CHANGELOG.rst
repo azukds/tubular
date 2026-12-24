@@ -57,6 +57,7 @@ Changed
 - chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
 - feat: removed ``verbose`` from transformers and ``to_json``. ``BaseTransformer`` prints now use ``logging``, and warnings it gated are always raised (the invalid weights warning only when ``weights_column`` is given) (`#844 <https://github.com/azukds/tubular/pull/844>`_)
 - chore: raised the CI benchmark fail limit from 5% to 10%, to reduce noisy failures (`#846 <https://github.com/azukds/tubular/issues/846>`_)
+- chore: replaced ``get_all_classes`` in the test conftest with ``CLASS_REGISTRY``
 
 7.2.0 (10/12/2026)
 -------------------
