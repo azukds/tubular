@@ -198,9 +198,17 @@ def filter_pipeline_for_features(pipeline: Pipeline, features: list[str]) -> Pip
             # step contributes nothing needed, so drop it
             continue
 
-        # inputs needed to create these outputs become needed in turn
-        for output_column in needed_outputs:
-            needed_columns.update(step_lineage[output_column])
+        # columns this step reads to create the needed outputs
+        step_inputs = {
+            input_column
+            for output_column in needed_outputs
+            for input_column in step_lineage[output_column]
+        }
+
+        # this step provides its outputs, so any earlier step producing them is
+        # redundant (unless this step reads them, e.g. imputing in place). earlier
+        # steps do need to provide whatever this step reads.
+        needed_columns = (needed_columns - set(needed_outputs)) | step_inputs
 
         # filter step to just produce needed outputs
         step.select(needed_outputs)

@@ -8,6 +8,7 @@ from sklearn.preprocessing import StandardScaler
 from tubular.imputers import MeanImputer
 from tubular.mapping import MappingTransformer
 from tubular.misc import RenameColumnsTransformer
+from tubular.numeric import DifferenceTransformer
 from tubular.pipeline import filter_pipeline_for_features
 
 
@@ -292,3 +293,37 @@ class TestFilterPipelineEdgeCases:
 
         with pytest.raises(ValueError, match="'first' and 'second' share the same"):
             filter_pipeline_for_features(pipe, ["a"])
+
+    def test_overwritten_feature_drops_earlier_producer(self):
+        """If a later step overwrites a feature without reading it, the earlier
+        step producing it is not needed."""
+        numeric_df = pl.DataFrame({"a": [1.0, 2.0], "b": [3.0, 5.0], "c": [7.0, 9.0]})
+        pipe = Pipeline(
+            [
+                ("first", DifferenceTransformer(columns=["a", "b"])),
+                ("second", DifferenceTransformer(columns=["a", "b"])),
+            ],
+        ).fit(numeric_df)
+
+        filtered = filter_pipeline_for_features(pipe, ["a_minus_b"])
+
+        assert [name for name, _ in filtered.steps] == ["second"]
+
+    def test_feature_read_before_overwrite_keeps_earlier_producer(self):
+        """a_minus_b is overwritten by 'third', but 'second' reads the earlier
+        a_minus_b to make a_minus_b_minus_c, so 'first' is still needed."""
+        numeric_df = pl.DataFrame({"a": [1.0, 2.0], "b": [3.0, 5.0], "c": [7.0, 9.0]})
+        pipe = Pipeline(
+            [
+                ("first", DifferenceTransformer(columns=["a", "b"])),
+                ("second", DifferenceTransformer(columns=["a_minus_b", "c"])),
+                ("third", DifferenceTransformer(columns=["a", "b"])),
+            ],
+        ).fit(numeric_df)
+
+        filtered = filter_pipeline_for_features(
+            pipe,
+            ["a_minus_b", "a_minus_b_minus_c"],
+        )
+
+        assert [name for name, _ in filtered.steps] == ["first", "second", "third"]
