@@ -124,6 +124,48 @@ print(pipeline)
 #                 ('MeanImputer', MeanImputer(columns=['b']))])
 ```
 
+If you only need some of the features a pipeline creates (e.g. when slimming down a feature selection pipeline to a production one), you can filter it down with `filter_pipeline_for_features`. This keeps only the steps needed to create the requested features, and prunes each step (and any learned state) down to just what those features need:
+
+```python
+import polars as pl
+from sklearn.pipeline import Pipeline
+from tubular.numeric import DifferenceTransformer, RatioTransformer
+from tubular.imputers import MeanImputer
+from tubular.pipeline import filter_pipeline_for_features
+
+df = pl.DataFrame({"a": [1, 2, None], "b": [4, 5, 6]})
+
+pipeline = Pipeline(
+    [
+        ("difference", DifferenceTransformer(columns=["a", "b"])),
+        ("ratio", RatioTransformer(columns=["a", "b"])),
+        ("imputer", MeanImputer(columns=["a_minus_b", "a_divided_by_b"])),
+    ]
+)
+pipeline = pipeline.fit(df)
+
+# only keep what is needed to create a_minus_b
+filtered_pipeline = filter_pipeline_for_features(pipeline, ["a_minus_b"])
+print(filtered_pipeline)
+
+# Printed value:
+# Pipeline(steps=[('difference', DifferenceTransformer(columns=['a', 'b'])),
+#                 ('imputer', MeanImputer(columns=['a_minus_b']))])
+
+filtered_pipeline.transform(df)
+# ->
+# shape: (3, 3)
+# ┌──────┬─────┬───────────┐
+# │ a    ┆ b   ┆ a_minus_b │
+# │ ---  ┆ --- ┆ ---       │
+# │ i64  ┆ i64 ┆ f64       │
+# ╞══════╪═════╪═══════════╡
+# │ 1    ┆ 4   ┆ -3.0      │
+# │ 2    ┆ 5   ┆ -3.0      │
+# │ null ┆ 6   ┆ -3.0      │
+# └──────┴─────┴───────────┘
+```
+
 ## Installation
 
 The easiest way to get `tubular` is directly from [pypi](https://pypi.org/project/tubular/) with;
