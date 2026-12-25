@@ -4,7 +4,7 @@ import datetime as dt
 import narwhals as nw
 import numpy as np
 import pytest
-from dateutil.tz import gettz
+from dateutil.tz import tzlocal, tzoffset
 
 from tests.base_tests import (
     ColumnStrListInitTests,
@@ -157,10 +157,8 @@ class GenericDatesMixinTransformTests:
     @pytest.mark.parametrize("library", ["pandas"])
     @pytest.mark.parametrize(
         "bad_timezone",
-        [
-            "Factory",
-            "localtime",
-        ],
+        [tzoffset("invalid", 3600), tzlocal()],
+        ids=["tzoffset", "tzlocal"],
     )
     def test_bad_timezones_error(
         self,
@@ -188,12 +186,12 @@ class GenericDatesMixinTransformTests:
 
         df_dict = {
             "a": [
-                dt.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
-                dt.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
+                dt.datetime(1993, 9, 27, tzinfo=bad_timezone),
+                dt.datetime(2000, 3, 19, tzinfo=bad_timezone),
             ],
             "b": [
-                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=dt.timezone.utc),
+                dt.datetime(2000, 3, 19, tzinfo=dt.timezone.utc),
             ],
         }
 

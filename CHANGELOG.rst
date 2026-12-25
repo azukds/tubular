@@ -60,6 +60,7 @@ Changed
 - chore: dependabot updates to python dependencies (ruff 0.17.8, auto-walrus 0.4.1, pytest-cov and others), with lint fixes for newly stable ruff rules: ``noqa`` -> ``ruff: ignore``, rule names rather than codes in ruff config, and ``import datetime as dt`` in tests (`#851 <https://github.com/azukds/tubular/pull/851>`_)
 - chore: fixed ``assert ~any(...)`` warning checks in the mapping function tests, which could never fail (`#849 <https://github.com/azukds/tubular/pull/849>`_)
 - chore: replaced ``get_all_classes`` in the test conftest with ``CLASS_REGISTRY`` (`#850 <https://github.com/azukds/tubular/pull/850>`_)
+- fix: bad timezone date tests now build their timezones without ``gettz``, so they no longer fail on machines without a ``localtime`` file (e.g. Windows)
 
 7.2.0 (10/12/2026)
 -------------------
