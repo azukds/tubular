@@ -46,7 +46,7 @@ classifiers=[
 test = [
     "pytest>=5.4.1, !=9.0.2",
     "pytest-mock>=3.5.1",
-    "pytest-cov<=2.10.1",
+    "pytest-cov<=7.1.0",
     "pyarrow>=17.0.0",
 ]
 
@@ -64,8 +64,8 @@ benchmark = [
 
 lint = [
     "prek",
-    "ruff==0.15.6",
-    "auto-walrus==0.3.4",
+    "ruff==0.17.8",
+    "auto-walrus==0.4.1",
     "codespell",
     "typos",
     "blacken-docs",
