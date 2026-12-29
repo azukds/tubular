@@ -370,7 +370,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
 
         ```
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         if not self.jsonable:
             msg = (
                 "This transformer has not yet had to/from json functionality developed"
@@ -539,7 +539,7 @@ class BaseTransformer(BaseEstimator, TransformerMixin):
 
         ```
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         X = _convert_dataframe_to_narwhals(X)
         y = _convert_series_to_narwhals(y)
 

@@ -7,7 +7,7 @@ test job ignores this directory; they run in the dedicated ``benchmark`` job
 in .github/workflows/python-package.yml, which compares a PR against its base.
 """
 
-import datetime
+import datetime as dt
 
 import narwhals as nw
 import pytest
@@ -25,9 +25,9 @@ def get_single_row_dates_df(request):
 
     # middle date is between the bounds
     dates_dict = {
-        "a": [datetime.datetime(1990, 9, 27, tzinfo=datetime.timezone.utc)],
-        "b": [datetime.datetime(1991, 5, 22, tzinfo=datetime.timezone.utc)],
-        "c": [datetime.datetime(1993, 4, 20, tzinfo=datetime.timezone.utc)],
+        "a": [dt.datetime(1990, 9, 27, tzinfo=dt.timezone.utc)],
+        "b": [dt.datetime(1991, 5, 22, tzinfo=dt.timezone.utc)],
+        "c": [dt.datetime(1993, 4, 20, tzinfo=dt.timezone.utc)],
     }
 
     df = dataframe_init_dispatch(dates_dict, library=library)

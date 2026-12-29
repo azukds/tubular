@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import numpy as np
 import pandas as pd
@@ -50,11 +50,11 @@ def test_type_alignment():
         # None
         "h": [None, None],
         # date
-        "i": [datetime.date(2020, 5, 1), datetime.date(2021, 5, 1)],
+        "i": [dt.date(2020, 5, 1), dt.date(2021, 5, 1)],
         # datetime
         "j": [
-            datetime.datetime(1993, 9, 27, tzinfo=datetime.timezone.utc),
-            datetime.datetime(1995, 9, 27, tzinfo=datetime.timezone.utc),
+            dt.datetime(1993, 9, 27, tzinfo=dt.timezone.utc),
+            dt.datetime(1995, 9, 27, tzinfo=dt.timezone.utc),
         ],
         # falsey bool case
         "k": [False, None],

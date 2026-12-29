@@ -374,7 +374,7 @@ class BaseCappingTransformer(BaseNumericTransformer, WeightColumnMixin):
 
     @block_from_json
     @beartype
-    def weighted_quantile(  # noqa: PLR6301, self is implicitly used by block_from_json
+    def weighted_quantile(  # ruff: ignore[unused-self], self is implicitly used by block_from_json
         self,
         X: DataFrame,
         quantiles: list[Number],

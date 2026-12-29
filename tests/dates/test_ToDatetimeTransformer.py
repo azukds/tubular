@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import pandas as pd
 import pytest
@@ -61,43 +61,43 @@ class TestTransform(GenericTransformTests):
             "a": [
                 # ignore the rule that insists on timezones for following,
                 # as complicates tests and lack of tz is not meaningful here
-                datetime.datetime(1950, 1, 1),  # noqa: DTZ001
-                datetime.datetime(1960, 1, 1),  # noqa: DTZ001
-                datetime.datetime(2000, 1, 1),  # noqa: DTZ001
-                datetime.datetime(2001, 1, 1),  # noqa: DTZ001
+                dt.datetime(1950, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(1960, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2000, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2001, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
-                datetime.datetime(2010, 1, 1),  # noqa: DTZ001
+                dt.datetime(2010, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
             ],
             "b": [
-                datetime.datetime(2001, 1, 1),  # noqa: DTZ001
+                dt.datetime(2001, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
-                datetime.datetime(2002, 1, 1),  # noqa: DTZ001
-                datetime.datetime(2004, 1, 1),  # noqa: DTZ001
+                dt.datetime(2002, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2004, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
-                datetime.datetime(2010, 1, 1),  # noqa: DTZ001
+                dt.datetime(2010, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
             ],
             "c": [
-                datetime.datetime(2025, 2, 1),  # noqa: DTZ001
-                datetime.datetime(1996, 4, 3),  # noqa: DTZ001
-                datetime.datetime(2023, 12, 3),  # noqa: DTZ001
-                datetime.datetime(1980, 8, 20),  # noqa: DTZ001
+                dt.datetime(2025, 2, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(1996, 4, 3),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2023, 12, 3),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(1980, 8, 20),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
                 None,
             ],
             "d": [
-                datetime.datetime(2020, 5, 3),  # noqa: DTZ001
-                datetime.datetime(1990, 10, 2),  # noqa: DTZ001
-                datetime.datetime(2004, 11, 5),  # noqa: DTZ001
+                dt.datetime(2020, 5, 3),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(1990, 10, 2),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2004, 11, 5),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
                 None,
-                datetime.datetime(1997, 9, 5),  # noqa: DTZ001
+                dt.datetime(1997, 9, 5),  # ruff: ignore[call-datetime-without-tzinfo]
             ],
             "e": [
-                datetime.datetime(2020, 1, 1, 0, 0, 0),  # noqa: DTZ001
-                datetime.datetime(2021, 2, 2, 1, 1, 1),  # noqa: DTZ001
-                datetime.datetime(2022, 3, 3, 2, 2, 2),  # noqa: DTZ001
-                datetime.datetime(2023, 4, 4, 3, 3, 3),  # noqa: DTZ001
-                datetime.datetime(2024, 5, 5, 4, 4, 4),  # noqa: DTZ001
+                dt.datetime(2020, 1, 1, 0, 0, 0),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2021, 2, 2, 1, 1, 1),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2022, 3, 3, 2, 2, 2),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2023, 4, 4, 3, 3, 3),  # ruff: ignore[call-datetime-without-tzinfo]
+                dt.datetime(2024, 5, 5, 4, 4, 4),  # ruff: ignore[call-datetime-without-tzinfo]
                 None,
             ],
         }

@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import narwhals as nw
 import pandas as pd
@@ -359,9 +359,9 @@ class TestTransform(
         x = _handle_from_json(x, from_json)
 
         df_dict = {
-            "a": [datetime.date(1990, 1, 1), datetime.date(1990, 1, 1)],
-            "b": [datetime.date(1990, 1, 2), datetime.date(1990, 1, 1)],
-            "c": [datetime.date(1989, 1, 1), datetime.date(1990, 1, 2)],
+            "a": [dt.date(1990, 1, 1), dt.date(1990, 1, 1)],
+            "b": [dt.date(1990, 1, 2), dt.date(1990, 1, 1)],
+            "c": [dt.date(1989, 1, 1), dt.date(1990, 1, 2)],
         }
 
         df = dataframe_init_dispatch(df_dict, library="polars")
@@ -541,16 +541,16 @@ class TestTransform(
 
         df_dict = {
             "a": [
-                datetime.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
-                datetime.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
+                dt.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
+                dt.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
             ],
             "b": [
-                datetime.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                datetime.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
+                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
             ],
             "c": [
-                datetime.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                datetime.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
+                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
             ],
         }
 

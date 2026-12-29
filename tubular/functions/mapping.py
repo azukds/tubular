@@ -101,7 +101,7 @@ def _get_full_mapping_expr(
 
 
 @beartype
-def _get_partial_mapping_expr(  # noqa: PLR0917, PLR0913
+def _get_partial_mapping_expr(  # ruff: ignore[too-many-positional-parameters, too-many-parameters]
     col: str,
     mappings: dict[str, dict[Any, Any]],
     mappings_from_null: dict[str, Any],

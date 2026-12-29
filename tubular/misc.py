@@ -113,7 +113,7 @@ class SetValueTransformer(BaseTransformer):
 
         ```
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         json_dict = super().to_json()
 
         json_dict["init"]["value"] = self.value
@@ -275,7 +275,7 @@ class RenameColumnsTransformer(BaseTransformer):
         """
         super().__init__(columns=columns, **kwargs)
 
-        msg = f"{self.classname()}: all provided columns must appear as keys in new_column_names"  # noqa: E501
+        msg = f"{self.classname()}: all provided columns must appear as keys in new_column_names"  # ruff: ignore[line-too-long]
         for column in self.columns:
             if column not in new_column_names:
                 raise ValueError(msg)
@@ -475,7 +475,7 @@ class RenameColumnsTransformer(BaseTransformer):
             set(self.new_column_names.values()).intersection(X.columns)
         )
         if new_column_names_already_present:
-            msg = f"{self.classname()}: The following new_column_names are already present in X, {new_column_names_already_present}"  # noqa: E501
+            msg = f"{self.classname()}: The following new_column_names are already present in X, {new_column_names_already_present}"  # ruff: ignore[line-too-long]
             raise ValueError(msg)
 
         X = _convert_dataframe_to_narwhals(X)

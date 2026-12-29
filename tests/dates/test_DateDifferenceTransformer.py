@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import numpy as np
 import polars as pl
@@ -53,45 +53,45 @@ def expected_df_7(library="pandas"):
 
     df_dict = {
         "a": [
-            datetime.datetime(
+            dt.datetime(
                 1993,
                 9,
                 27,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 1985,
                 7,
                 23,
                 11,
                 59,
                 59,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
         "b": [
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 2019,
                 12,
                 25,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
-            datetime.datetime(
+            dt.datetime(
                 2015,
                 7,
                 23,
                 11,
                 59,
                 59,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
         "a_b_difference_D": [
@@ -109,45 +109,45 @@ def create_datediff_test_nulls_df(library="pandas"):
 
     df_dict = {
         "a": [
-            datetime.datetime(
+            dt.datetime(
                 1993,
                 9,
                 27,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 1985,
                 7,
                 23,
                 11,
                 59,
                 59,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
         "b": [
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 2019,
                 12,
                 25,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
-            datetime.datetime(
+            dt.datetime(
                 2015,
                 7,
                 23,
                 11,
                 59,
                 59,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
     }
@@ -160,27 +160,27 @@ def expected_df_8(library="pandas"):
 
     df_dict = {
         "a": [
-            datetime.datetime(
+            dt.datetime(
                 1993,
                 9,
                 27,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
             np.nan if library == "pandas" else None,
         ],
         "b": [
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 2019,
                 12,
                 25,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
         "a_b_difference_D": [
@@ -200,27 +200,27 @@ def create_datediff_test_nulls_df2(library="pandas"):
 
     df_dict = {
         "a": [
-            datetime.datetime(
+            dt.datetime(
                 1993,
                 9,
                 27,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
             np.nan if library == "pandas" else None,
         ],
         "b": [
             np.nan if library == "pandas" else None,
-            datetime.datetime(
+            dt.datetime(
                 2019,
                 12,
                 25,
                 11,
                 58,
                 58,
-                tzinfo=datetime.timezone.utc,
+                tzinfo=dt.timezone.utc,
             ),
         ],
     }
@@ -232,24 +232,24 @@ def create_datediff_test_nulls_df2(library="pandas"):
 def generic_expected_df():
     def _expected_df(unit, library="pandas"):
         a = [
-            datetime.datetime(1993, 9, 27, 11, 58, 58, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2000, 3, 19, 12, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 11, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 10, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 10, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 10, 10, 10, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 12, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(1985, 7, 23, 11, 59, 59, tzinfo=datetime.timezone.utc),
+            dt.datetime(1993, 9, 27, 11, 58, 58, tzinfo=dt.timezone.utc),
+            dt.datetime(2000, 3, 19, 12, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 11, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 10, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 10, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 10, 10, 10, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 12, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(1985, 7, 23, 11, 59, 59, tzinfo=dt.timezone.utc),
         ]
         b = [
-            datetime.datetime(2020, 5, 1, 12, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2019, 12, 25, 11, 58, 58, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 11, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 11, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2018, 9, 10, 9, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2015, 11, 10, 11, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2015, 11, 10, 12, 59, 59, tzinfo=datetime.timezone.utc),
-            datetime.datetime(2015, 7, 23, 11, 59, 59, tzinfo=datetime.timezone.utc),
+            dt.datetime(2020, 5, 1, 12, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2019, 12, 25, 11, 58, 58, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 11, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 11, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2018, 9, 10, 9, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2015, 11, 10, 11, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2015, 11, 10, 12, 59, 59, tzinfo=dt.timezone.utc),
+            dt.datetime(2015, 7, 23, 11, 59, 59, tzinfo=dt.timezone.utc),
         ]
         values = {
             "D": [9713.0, 7220.0, 0.0, 31.0, -30.0, -1065.0, -1126.0, 10957.0],
