@@ -55,6 +55,7 @@ def register(cls: BaseTransformer) -> BaseTransformer:
     ...
     >>> CLASS_REGISTRY["MyTransformer"]
     <class 'tubular.base.MyTransformer'>
+    >>> del CLASS_REGISTRY["MyTransformer"]
 
     ```
 
