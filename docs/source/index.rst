@@ -18,6 +18,7 @@ polars dataframes (and lazyframes).
    Choosing a transformer <transformers>
    DataFrame backends <backends>
    Pipelines and saving to JSON <pipelines>
+   Filtering pipelines for features <filtering_pipelines>
    Validation philosophy <validation>
 
 .. toctree::
