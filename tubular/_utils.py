@@ -296,7 +296,7 @@ def block_from_json(
     return wrapper
 
 
-def _is_null(value: Any) -> bool:  # noqa: ANN401
+def _is_null(value: Any) -> bool:  # ruff: ignore[any-type]
     """Check if value if None/NaN.
 
     Returns

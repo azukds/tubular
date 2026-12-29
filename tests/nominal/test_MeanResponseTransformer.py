@@ -370,7 +370,7 @@ class TestFit(GenericFitTests, WeightColumnFitMixinTests, DummyWeightColumnMixin
             (["yellow", "blue"], "multi_level_response", "mean"),
         ],
     )
-    def test_correct_unseen_levels_encoding_dict_stored(  # noqa: PLR0912
+    def test_correct_unseen_levels_encoding_dict_stored(  # ruff: ignore[too-many-branches]
         self,
         learnt_unseen_levels_encoding_dict_mean,
         learnt_unseen_levels_encoding_dict_median,

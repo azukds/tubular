@@ -117,7 +117,7 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
     transform_function: callable
 
     @beartype
-    def __init__(  # noqa: PLR0917, PLR0913
+    def __init__(  # ruff: ignore[too-many-positional-parameters, too-many-parameters]
         self,
         columns: str | ListOfStrs | None = None,
         cut_off_percent: FloatBetweenZeroOne | dict[str, FloatBetweenZeroOne] = 0.01,
@@ -240,8 +240,8 @@ class BaseGroupRareLevelsTransformer(BaseTransformer, WeightColumnMixin):
 
         return json_dict
 
-    # have removed beartype due to compatibility issue between nw.Schema/DType and beartype  # noqa: E501
-    def _check_column_types(self, schema) -> None:  # noqa: ANN001
+    # have removed beartype due to compatibility issue between nw.Schema/DType and beartype  # ruff: ignore[line-too-long]
+    def _check_column_types(self, schema) -> None:  # ruff: ignore[unannotated-parameter]
         """Check that transformer being called on only columns of allowed types.
 
         Parameters
@@ -799,7 +799,7 @@ class MeanResponseTransformer(
     FITS = True
 
     @beartype
-    def __init__(  # noqa: PLR0917, PLR0913
+    def __init__(  # ruff: ignore[too-many-positional-parameters, too-many-parameters]
         self,
         columns: str | list[str] | None = None,
         weights_column: str | None = None,
@@ -1193,7 +1193,7 @@ class MeanResponseTransformer(
 
     @block_from_json
     @beartype
-    def fit(self, X: DataFrame, y: Series | LazyFrame) -> MeanResponseTransformer:  # noqa:PLR0914, will simplify in future issue
+    def fit(self, X: DataFrame, y: Series | LazyFrame) -> MeanResponseTransformer:  # ruff: ignore[too-many-locals], will simplify in future issue
         """Identify mapping of categorical levels to mean response values.
 
         If the user specified the weights_column arg in when
@@ -2369,7 +2369,7 @@ class OneHotEncodingTransformer(
     """This transformer has been deprecated and replaced with type specific transformer
     classes, please use GroupRareStringLevelsTransformer/GroupRareCategoricalLevelsTransformer
     from this file instead.
-    """,  # noqa: E501
+    """,  # ruff: ignore[line-too-long]
 )
 @register
 class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
@@ -2443,7 +2443,7 @@ class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
 
     ```
 
-    """  # noqa: E501
+    """  # ruff: ignore[line-too-long]
 
     # preserves legacy behaviour of accepting a mix of str-like column types
     allowed_types = (nw.String, nw.Categorical, nw.Enum)
@@ -2458,7 +2458,7 @@ class GroupRareLevelsTransformer(BaseGroupRareLevelsTransformer):
         NotImplementedError: always, for this class
 
         """
-        msg = f"{self.classname()}: get_transform_exprs is not implemented for this class, use a type specific subclass"  # noqa: E501
+        msg = f"{self.classname()}: get_transform_exprs is not implemented for this class, use a type specific subclass"  # ruff: ignore[line-too-long]
         raise NotImplementedError(msg)
 
     @beartype

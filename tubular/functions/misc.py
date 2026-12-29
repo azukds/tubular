@@ -10,7 +10,7 @@ from beartype.vale import Is
 
 
 @beartype
-def set_columns_to_value(columns: list[str], value: Any) -> list[nw.Expr]:  # noqa: ANN401
+def set_columns_to_value(columns: list[str], value: Any) -> list[nw.Expr]:  # ruff: ignore[any-type]
     """Set columns to fixed value.
 
     Parameters

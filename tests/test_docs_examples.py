@@ -52,4 +52,4 @@ def test_examples_found():
 @pytest.mark.parametrize("code", EXAMPLES)
 def test_example_runs(code):
     """Each documented example should run without error."""
-    exec(code, {"__name__": "__docs_example__"})  # noqa: S102
+    exec(code, {"__name__": "__docs_example__"})  # ruff: ignore[exec]

@@ -57,6 +57,7 @@ Changed
 - chore: enabled E501 (line too long) lint for mapping.py (`#842 <https://github.com/azukds/tubular/pull/842>`_)
 - feat: removed ``verbose`` from transformers and ``to_json``. ``BaseTransformer`` prints now use ``logging``, and warnings it gated are always raised (the invalid weights warning only when ``weights_column`` is given) (`#844 <https://github.com/azukds/tubular/pull/844>`_)
 - chore: raised the CI benchmark fail limit from 5% to 10%, to reduce noisy failures (`#846 <https://github.com/azukds/tubular/issues/846>`_)
+- chore: dependabot updates to python dependencies (ruff 0.17.8, auto-walrus 0.4.1, pytest-cov and others), with lint fixes for newly stable ruff rules: ``noqa`` -> ``ruff: ignore``, rule names rather than codes in ruff config, and ``import datetime as dt`` in tests (`#851 <https://github.com/azukds/tubular/pull/851>`_)
 - chore: fixed ``assert ~any(...)`` warning checks in the mapping function tests, which could never fail (`#849 <https://github.com/azukds/tubular/pull/849>`_)
 - chore: replaced ``get_all_classes`` in the test conftest with ``CLASS_REGISTRY`` (`#850 <https://github.com/azukds/tubular/pull/850>`_)
 

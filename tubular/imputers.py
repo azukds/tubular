@@ -1904,7 +1904,7 @@ class ArbitraryImputer(BaseImputer):
 
     ```
 
-    """  # noqa: E501
+    """  # ruff: ignore[line-too-long]
 
     polars_compatible = True
 
@@ -1981,7 +1981,7 @@ class ArbitraryImputer(BaseImputer):
 
         ```
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         self.check_is_fitted("is_fitted_")
         X = _convert_dataframe_to_narwhals(X)
         schema = X.schema

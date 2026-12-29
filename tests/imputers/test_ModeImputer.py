@@ -133,7 +133,7 @@ class TestFit(WeightColumnFitMixinTests, GenericFitTests, FailedFitWeightFilterT
         }
 
         with pytest.warns(
-            UserWarning,  # noqa: PT030
+            UserWarning,  # ruff: ignore[pytest-warns-too-broad]
         ) as warnings:
             x.fit(_convert_to_lazy(df, lazy=lazy))
 

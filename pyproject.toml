@@ -46,7 +46,7 @@ classifiers=[
 test = [
     "pytest>=5.4.1, !=9.0.2",
     "pytest-mock>=3.5.1",
-    "pytest-cov<=2.10.1",
+    "pytest-cov<=7.1.0",
     "pyarrow>=17.0.0",
 ]
 
@@ -64,8 +64,8 @@ benchmark = [
 
 lint = [
     "prek",
-    "ruff==0.15.6",
-    "auto-walrus==0.3.4",
+    "ruff==0.17.8",
+    "auto-walrus==0.4.1",
     "codespell",
     "typos",
     "blacken-docs",
@@ -147,7 +147,7 @@ select = [
     "SIM",
     "SLOT",
     "T10",
-    "TCH",
+    "TC",
     "TID",
     "TRY",
     "UP",
@@ -159,11 +159,11 @@ select = [
 preview = true
 
 ignore = [
-    "PYI041", # clashes with beartype
-    "TC001", # clashes with beartype, was previously "TCH001"
-    "D203", # clashes with D211
-    "D213", # clashes with D212
-    "COM812", # conflicts with ruff formatter, which enforces this rule by default, produces a warning if used
+    "redundant-numeric-union", # clashes with beartype
+    "typing-only-first-party-import", # clashes with beartype, was previously "TCH001"
+    "incorrect-blank-line-before-class-docstring", # clashes with D211
+    "multiline-docstring-summary-on-first-line", # clashes with D212
+    "missing-trailing-comma", # conflicts with ruff formatter, which enforces this rule by default, produces a warning if used
 ]
 
 # Allow autofix for all enabled rules (when `--fix`) is provided.
@@ -178,23 +178,23 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
 # Ignore `E402` (import violations) in all `__init__.py` file.
 [tool.ruff.lint.per-file-ignores]
-"__init__.py" = ["E402", "F401"]
+"__init__.py" = ["module-import-not-at-top-of-file", "unused-import"]
 "tests/*" = [
     "ANN",
-    "S101",
-    "PLC2701", # complains about private imports, which we test
-    "E501",
+    "assert",
+    "import-private-name", # complains about private imports, which we test
+    "line-too-long",
     "D",
     "DOC",
     # below two complain about n arguments, with fixtures our tests
     # often have many args and am less concerned about this than in
     # main code
-    "PLR0917",
-    "PLR0913",
-    "PLR0914",
-    "PLR6301", # converting to e.g. staticmethod can interfere with pytest detecting tests
+    "too-many-positional-parameters",
+    "too-many-parameters",
+    "too-many-locals",
+    "unused-self", # converting to e.g. staticmethod can interfere with pytest detecting tests
 ]
-"profiling/*"=["D", "DOC", "E501"]
+"profiling/*"=["D", "DOC", "line-too-long"]
 
 [tool.ruff.lint.pyupgrade]
 keep-runtime-typing=true

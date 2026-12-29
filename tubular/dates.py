@@ -197,7 +197,7 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """  # noqa: DOC502, raised via _check_is_child_class
+        """  # ruff: ignore[extraneous-docstring-exception], raised via _check_is_child_class
         self._check_is_child_class("get_feature_names_out")
 
         # nothing created if columns have been removed by select
@@ -235,7 +235,7 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """  # noqa: DOC502, raised via _check_is_child_class
+        """  # ruff: ignore[extraneous-docstring-exception], raised via _check_is_child_class
         self._check_is_child_class("get_features_out_lineage")
 
         return {feature: list(self.columns) for feature in self.get_feature_names_out()}
@@ -272,7 +272,7 @@ class BaseGenericDateTransformer(
 
         ```
 
-        """  # noqa: DOC502, raised via _check_is_child_class
+        """  # ruff: ignore[extraneous-docstring-exception], raised via _check_is_child_class
         self._check_is_child_class("select")
 
         selected_columns = None
@@ -1318,7 +1318,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
 
     ```
 
-    """  # noqa: E501
+    """  # ruff: ignore[line-too-long]
 
     polars_compatible = True
 
@@ -1374,7 +1374,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         **kwargs
             Arbitrary keyword arguments passed onto BaseTransformer.init method.
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         if include is None:
             include = self.INCLUDE_OPTIONS
 
@@ -1413,7 +1413,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         >>> transformer.to_json()
         {'tubular_version': ..., 'classname': 'DatetimeInfoExtractor', 'init': {'columns': ['a'], 'copy': False, 'return_native': True, 'include': ['timeofday', 'timeofmonth', 'timeofyear', 'dayofweek'], 'datetime_mappings': {}}, 'fit': {'is_fitted_': True}}
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         json_dict = super().to_json()
 
         json_dict["init"].update(
@@ -1582,12 +1582,12 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
         if datetime_mappings:
             for key in datetime_mappings:
                 if key not in self.include:
-                    msg = f"{self.classname()}: keys in datetime_mappings should be in include"  # noqa: E501
+                    msg = f"{self.classname()}: keys in datetime_mappings should be in include"  # ruff: ignore[line-too-long]
                     raise ValueError(msg)
 
                 # check provided mappings fit required format
                 if set(datetime_mappings[key].keys()) != self.RANGE_TO_MAP[key]:
-                    msg = f"{self.classname()}: {key} mapping dictionary should contain mapping for all values between {min(self.RANGE_TO_MAP[key])}-{max(self.RANGE_TO_MAP[key])}. {self.RANGE_TO_MAP[key] - set(datetime_mappings[key].keys())} are missing"  # noqa: E501
+                    msg = f"{self.classname()}: {key} mapping dictionary should contain mapping for all values between {min(self.RANGE_TO_MAP[key])}-{max(self.RANGE_TO_MAP[key])}. {self.RANGE_TO_MAP[key] - set(datetime_mappings[key].keys())} are missing"  # ruff: ignore[line-too-long]
                     raise ValueError(msg)
 
     def get_transform_exprs(self) -> list[nw.Expr]:
@@ -1649,7 +1649,7 @@ class DatetimeInfoExtractor(BaseDatetimeTransformer):
 
         ```
 
-        """  # noqa: E501
+        """  # ruff: ignore[line-too-long]
         X = super().transform(X, return_native_override=False)
 
         transform_exprs = self.get_transform_exprs()

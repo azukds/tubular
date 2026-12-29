@@ -211,7 +211,7 @@ def one_hot_encode_columns(
 
 
 @beartype
-def numerically_encode_columns(  # noqa: PLR0917, PLR0913
+def numerically_encode_columns(  # ruff: ignore[too-many-positional-parameters, too-many-parameters]
     columns: list[str],
     mappings: dict[str, dict[str, float | int]],
     unseen_levels_encodings: dict[

@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import narwhals as nw
 import pytest
@@ -84,68 +84,68 @@ class TestTransform(
                 name="b",
                 values=[
                     None,
-                    datetime.datetime(
+                    dt.datetime(
                         2019,
                         12,
                         25,
                         12,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         11,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         10,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         9,
                         10,
                         18,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         22,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         19,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         7,
                         23,
                         3,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
                 ],
                 backend=backend,
@@ -237,68 +237,68 @@ class TestTransform(
                 name="b",
                 values=[
                     None,
-                    datetime.datetime(
+                    dt.datetime(
                         2019,
                         12,
                         25,
                         12,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         11,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         10,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         9,
                         10,
                         18,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         22,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         19,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         7,
                         23,
                         3,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
                 ],
                 backend=backend,

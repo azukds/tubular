@@ -55,12 +55,12 @@ _FENCE_OPEN = "```pycon"
 _FENCE_CLOSE = "```"
 
 
-def _convert_fences(  # noqa: PLR0913, PLR0917
-    app: object,  # noqa: ARG001
-    what: str,  # noqa: ARG001
-    name: str,  # noqa: ARG001
-    obj: object,  # noqa: ARG001
-    options: object,  # noqa: ARG001
+def _convert_fences(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
+    app: object,  # ruff: ignore[unused-function-parameter]
+    what: str,  # ruff: ignore[unused-function-parameter]
+    name: str,  # ruff: ignore[unused-function-parameter]
+    obj: object,  # ruff: ignore[unused-function-parameter]
+    options: object,  # ruff: ignore[unused-function-parameter]
     lines: list[str],
 ) -> None:
     """Convert markdown ```pycon fences in docstrings to rst code blocks.
@@ -107,13 +107,13 @@ def _convert_fences(  # noqa: PLR0913, PLR0917
     lines[:] = out
 
 
-def _skip_sklearn_request_methods(  # noqa: PLR0913, PLR0917
-    app: object,  # noqa: ARG001
-    what: str,  # noqa: ARG001
+def _skip_sklearn_request_methods(  # ruff: ignore[too-many-parameters, too-many-positional-parameters]
+    app: object,  # ruff: ignore[unused-function-parameter]
+    what: str,  # ruff: ignore[unused-function-parameter]
     name: str,
-    obj: object,  # noqa: ARG001
+    obj: object,  # ruff: ignore[unused-function-parameter]
     skip: bool,
-    options: object,  # noqa: ARG001
+    options: object,  # ruff: ignore[unused-function-parameter]
 ) -> bool:
     """Skip sklearn generated set_*_request methods, which use sklearn-only refs.
 
@@ -126,7 +126,7 @@ def _skip_sklearn_request_methods(  # noqa: PLR0913, PLR0917
     return skip or (name.startswith("set_") and name.endswith("_request"))
 
 
-def setup(app) -> None:  # noqa: ANN001
+def setup(app) -> None:  # ruff: ignore[unannotated-parameter]
     """Register sphinx hooks."""
     app.connect("autodoc-skip-member", _skip_sklearn_request_methods)
     app.connect("autodoc-process-docstring", _convert_fences)

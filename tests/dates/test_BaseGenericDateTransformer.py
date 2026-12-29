@@ -1,5 +1,5 @@
 import copy
-import datetime
+import datetime as dt
 
 import narwhals as nw
 import numpy as np
@@ -188,12 +188,12 @@ class GenericDatesMixinTransformTests:
 
         df_dict = {
             "a": [
-                datetime.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
-                datetime.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
+                dt.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
+                dt.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
             ],
             "b": [
-                datetime.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                datetime.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
+                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
             ],
         }
 

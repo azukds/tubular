@@ -1,6 +1,6 @@
 import pytest
 
-import tubular  # noqa: F401  (imports all transformers, populating the registry)
+import tubular  # ruff: ignore[unused-import]  (imports all transformers, populating the registry)
 from tubular.base import FEATURE_REGISTRY
 
 FEATURES = [

@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 
 import narwhals as nw
 import pytest
@@ -223,68 +223,68 @@ class TestTransform(
                 name="b",
                 values=[
                     None,
-                    datetime.datetime(
+                    dt.datetime(
                         2019,
                         12,
                         25,
                         12,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         11,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         11,
                         10,
                         10,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         9,
                         10,
                         18,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         22,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         11,
                         10,
                         19,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         7,
                         23,
                         3,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
                 ],
                 backend=backend,
@@ -416,68 +416,68 @@ class TestTransform(
                 name="b",
                 values=[
                     None,
-                    datetime.datetime(
+                    dt.datetime(
                         2017,
                         11,
                         2,
                         9,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         4,
                         11,
                         19,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2018,
                         10,
                         12,
                         1,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2000,
                         9,
                         10,
                         18,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2007,
                         11,
                         15,
                         22,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         8,
                         5,
                         14,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2015,
                         7,
                         23,
                         10,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
                 ],
                 backend=backend,
@@ -487,68 +487,68 @@ class TestTransform(
                 name="a",
                 values=[
                     None,
-                    datetime.datetime(
+                    dt.datetime(
                         2006,
                         10,
                         4,
                         10,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2011,
                         7,
                         12,
                         20,
                         1,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2003,
                         10,
                         22,
                         6,
                         6,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         1999,
                         2,
                         17,
                         14,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2004,
                         9,
                         15,
                         22,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2001,
                         8,
                         5,
                         17,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
-                    datetime.datetime(
+                    dt.datetime(
                         2011,
                         7,
                         21,
                         15,
                         0,
                         0,
-                        tzinfo=datetime.timezone.utc,
+                        tzinfo=dt.timezone.utc,
                     ),
                 ],
                 backend=backend,
@@ -635,52 +635,52 @@ class TestTransform(
         df_dict = {
             "b": [
                 None,
-                datetime.datetime(
+                dt.datetime(
                     2017,
                     11,
                     2,
                     9,
                     0,
                     0,
-                    tzinfo=datetime.timezone.utc,
+                    tzinfo=dt.timezone.utc,
                 ),
-                datetime.datetime(
+                dt.datetime(
                     2015,
                     4,
                     11,
                     19,
                     0,
                     0,
-                    tzinfo=datetime.timezone.utc,
+                    tzinfo=dt.timezone.utc,
                 ),
             ],
             "a": [
-                datetime.datetime(
+                dt.datetime(
                     2006,
                     10,
                     4,
                     10,
                     0,
                     0,
-                    tzinfo=datetime.timezone.utc,
+                    tzinfo=dt.timezone.utc,
                 ),
-                datetime.datetime(
+                dt.datetime(
                     2011,
                     7,
                     12,
                     20,
                     1,
                     0,
-                    tzinfo=datetime.timezone.utc,
+                    tzinfo=dt.timezone.utc,
                 ),
-                datetime.datetime(
+                dt.datetime(
                     2003,
                     10,
                     22,
                     6,
                     6,
                     0,
-                    tzinfo=datetime.timezone.utc,
+                    tzinfo=dt.timezone.utc,
                 ),
             ],
         }
