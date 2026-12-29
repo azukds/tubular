@@ -304,7 +304,11 @@ class TestTransform(BaseMappingTransformerTransformTests):
         "library",
         ["pandas", "polars"],
     )
-    def test_can_handle_lots_of_mappings(self, library, lazy):
+    @pytest.mark.parametrize(
+        "from_json",
+        [True, False],
+    )
+    def test_can_handle_lots_of_mappings(self, library, lazy, from_json):
         """older implementations had issues erroring for too many mappings, include
         this stress test
         """
@@ -324,8 +328,10 @@ class TestTransform(BaseMappingTransformerTransformTests):
             mappings=mappings, return_dtypes={"a": "Int64"}
         )
 
-        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=False):
+        if _check_if_skip_test(transformer, df, lazy=lazy, from_json=from_json):
             return
+
+        transformer = _handle_from_json(transformer, from_json)
 
         output = transformer.transform(_convert_to_lazy(df, lazy=lazy))
 
