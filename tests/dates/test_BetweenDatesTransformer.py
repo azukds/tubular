@@ -5,7 +5,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from beartype.roar import BeartypeCallHintParamViolation
-from dateutil.tz import gettz
+from dateutil.tz import tzlocal, tzoffset
 
 import tests.test_data as d
 from tests.base_tests import (
@@ -508,10 +508,8 @@ class TestTransform(
     @pytest.mark.parametrize("library", ["pandas"])
     @pytest.mark.parametrize(
         "bad_timezone",
-        [
-            "Factory",
-            "localtime",
-        ],
+        [tzoffset("invalid", 3600), tzlocal()],
+        ids=["tzoffset", "tzlocal"],
     )
     @pytest.mark.parametrize("from_json", [True, False])
     def test_bad_timezones_error(
@@ -541,16 +539,16 @@ class TestTransform(
 
         df_dict = {
             "a": [
-                dt.datetime(1993, 9, 27, tzinfo=gettz(bad_timezone)),
-                dt.datetime(2000, 3, 19, tzinfo=gettz(bad_timezone)),
+                dt.datetime(1993, 9, 27, tzinfo=bad_timezone),
+                dt.datetime(2000, 3, 19, tzinfo=bad_timezone),
             ],
             "b": [
-                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=dt.timezone.utc),
+                dt.datetime(2000, 3, 19, tzinfo=dt.timezone.utc),
             ],
             "c": [
-                dt.datetime(1993, 9, 27, tzinfo=gettz("UTC")),
-                dt.datetime(2000, 3, 19, tzinfo=gettz("UTC")),
+                dt.datetime(1993, 9, 27, tzinfo=dt.timezone.utc),
+                dt.datetime(2000, 3, 19, tzinfo=dt.timezone.utc),
             ],
         }
 
